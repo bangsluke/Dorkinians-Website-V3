@@ -7,6 +7,7 @@ import {
 	selectPlayer,
 	setupPlayerStatsPage,
 	toggleDataTable,
+	waitForStatsContentWithRecovery,
 } from "../utils/testHelpers";
 
 // Default player for stats flows; override with E2E_PLAYER_NAME when testing another roster entry.
@@ -295,6 +296,8 @@ test.describe("Stats Page Tests", () => {
 	});
 
 	test("3.7. should navigate to Team Stats sub-page", async ({ page }) => {
+		// Headroom for one cold-start recovery (backoff + reload + re-navigate) on top of the normal waits.
+		test.setTimeout(120000);
 		if (!(await openStatsFromHome(page))) {
 			test.skip(true, "Stats page did not become ready - skipping Team Stats navigation.");
 			return;
@@ -311,9 +314,13 @@ test.describe("Stats Page Tests", () => {
 			return;
 		}
 		// Either top-players loaded or valid empty state (no team selected yet).
-		await expect(
-			teamTopPlayersHeading.or(page.getByText(/Please select a team to view stats/i).first()),
-		).toBeVisible({ timeout: 25000 });
+		const teamContent = teamTopPlayersHeading.or(page.getByText(/Please select a team to view stats/i).first());
+		// Retry once if the API hit a cold-start 500 or stayed on skeletons; a persistent failure still fails below.
+		await waitForStatsContentWithRecovery(page, teamContent, async () => {
+			await page.reload({ waitUntil: "domcontentloaded" });
+			await clickStatsSubPage(page, "team-stats");
+		});
+		await expect(teamContent).toBeVisible({ timeout: 5000 });
 	});
 
 	test("3.8. should navigate to Club Stats sub-page", async ({ page }) => {

@@ -387,6 +387,8 @@ export default function TeamStats() {
 	const [teamData, setTeamData] = useState<TeamData | null>(null);
 	const [isLoadingTeamData, setIsLoadingTeamData] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by the error state's "Try Again" button to force the team data fetch to re-run.
+	const [teamDataRetryNonce, setTeamDataRetryNonce] = useState(0);
 	const { showError } = useToast();
 	
 	// Top players table state
@@ -634,7 +636,7 @@ export default function TeamStats() {
 		};
 
 		fetchTeamData();
-	}, [filtersKey, selectedTeam, playerFilters, hasUnsavedFilters, isFilterSidebarOpen]);
+	}, [filtersKey, selectedTeam, playerFilters, hasUnsavedFilters, isFilterSidebarOpen, teamDataRetryNonce]);
 
 
 	// Priority 1: Above fold on mobile - Top Players section
@@ -1068,7 +1070,12 @@ export default function TeamStats() {
 						showToast={true}
 						onRetry={() => {
 							setError(null);
-							// Data will refresh when selectedTeam or filters change
+							// Show the skeleton straight away (not "No team data available") until the refetch settles.
+							// Only when the fetch effect will actually run, otherwise the skeleton would never clear.
+							if (selectedTeam && playerFilters && !hasUnsavedFilters && !isFilterSidebarOpen) {
+								setIsLoadingTeamData(true);
+							}
+							setTeamDataRetryNonce((n) => n + 1);
 						}}
 					/>
 				</div>

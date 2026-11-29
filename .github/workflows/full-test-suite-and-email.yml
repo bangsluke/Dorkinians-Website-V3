@@ -13,9 +13,12 @@ on:
   - cron: "17 2 * * 2"
  workflow_dispatch:
 
+# One e2e suite at a time across ALL branches/events: every run targets the same deployed
+# site + Neo4j instance, and overlapping suites (e.g. develop push + main merge seconds apart)
+# caused a window of 500s from the API. Queue instead of cancelling so each push still gets a result.
 concurrency:
- group: full-test-suite-${{ github.ref }}-${{ github.event_name }}
- cancel-in-progress: true
+ group: full-test-suite-e2e
+ cancel-in-progress: false
 
 jobs:
  dev_e2e:
