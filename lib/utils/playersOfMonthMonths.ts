@@ -14,26 +14,14 @@ export const CALENDAR_MONTH_NAMES = [
 	"December",
 ] as const;
 
-/** Football season order: August through July. */
-export const FOOTBALL_SEASON_MONTH_ORDER = [
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-] as const;
-
 const MONTH_NAME_SET = new Set<string>(CALENDAR_MONTH_NAMES);
-const FOOTBALL_ORDER_INDEX = new Map(
-	FOOTBALL_SEASON_MONTH_ORDER.map((name, index) => [name, index]),
-);
+const MONTH_INDEX = new Map(CALENDAR_MONTH_NAMES.map((name, index) => [name, index]));
+
+export type PomMonthOccurrence = {
+	monthName: string;
+	/** Sort key: year * 12 + monthIndex (0=Jan). Lower = earlier. */
+	sortKey: number;
+};
 
 /**
  * Extract a calendar month name from MatchDetail.seasonMonth values
@@ -56,16 +44,41 @@ export function monthNameFromSeasonMonth(seasonMonth: string | null | undefined)
 }
 
 /**
- * Extract a calendar month name from a PlayersOfTheMonth date value.
- * Supports ISO dates, YYYY-MM-DD, and values like "Sat, 11 Aug 2026".
+ * Infer calendar year for a month name within a football season label (e.g. "2026/27").
+ * Aug–Dec → start year; Jan–Jun → start year + 1; July → start year (preseason / early season).
  */
-export function monthNameFromAwardDate(dateValue: unknown): string | null {
+export function inferCalendarYearForSeasonMonth(
+	season: string | null | undefined,
+	monthName: string,
+): number | null {
+	if (!season) return null;
+	const match = String(season).trim().match(/^(\d{4})[\/\-]/);
+	if (!match) return null;
+	const startYear = Number(match[1]);
+	if (!Number.isFinite(startYear)) return null;
+
+	const monthIndex = MONTH_INDEX.get(monthName);
+	if (monthIndex == null) return null;
+
+	// Jan (0) … Jun (5) fall in the second calendar year of the season.
+	if (monthIndex <= 5) return startYear + 1;
+	// Jul (6) … Dec (11): treat July as early-season (start year), same as Aug–Dec.
+	return startYear;
+}
+
+export function sortKeyForYearMonth(year: number, monthIndex: number): number {
+	return year * 12 + monthIndex;
+}
+
+/**
+ * Parse an award/match date into a Date, or null if invalid.
+ */
+export function parseFlexibleDate(dateValue: unknown): Date | null {
 	if (dateValue == null) return null;
 
 	let dateStr = String(dateValue).trim();
 	if (!dateStr) return null;
 
-	// Neo4j Date / DateTime-like objects often stringify usefully; also handle toString.
 	if (typeof dateValue === "object" && dateValue !== null && "toString" in dateValue) {
 		dateStr = String((dateValue as { toString: () => string }).toString()).trim();
 	}
@@ -80,38 +93,106 @@ export function monthNameFromAwardDate(dateValue: unknown): string | null {
 	}
 
 	if (isNaN(date.getTime())) return null;
+	return date;
+}
 
+/**
+ * Extract a calendar month name from a PlayersOfTheMonth date value.
+ */
+export function monthNameFromAwardDate(dateValue: unknown): string | null {
+	const date = parseFlexibleDate(dateValue);
+	if (!date) return null;
 	const monthIndex = date.getMonth();
 	if (monthIndex < 0 || monthIndex > 11) return null;
 	return CALENDAR_MONTH_NAMES[monthIndex];
 }
 
+function occurrenceFromDate(dateValue: unknown): PomMonthOccurrence | null {
+	const date = parseFlexibleDate(dateValue);
+	if (!date) return null;
+	const monthIndex = date.getMonth();
+	if (monthIndex < 0 || monthIndex > 11) return null;
+	return {
+		monthName: CALENDAR_MONTH_NAMES[monthIndex],
+		sortKey: sortKeyForYearMonth(date.getFullYear(), monthIndex),
+	};
+}
+
+function occurrenceFromSeasonMonth(
+	seasonMonth: string | null | undefined,
+	season?: string | null,
+	earliestDate?: unknown,
+): PomMonthOccurrence | null {
+	// Prefer a real date when available (factors in calendar year correctly).
+	if (earliestDate != null) {
+		const fromDate = occurrenceFromDate(earliestDate);
+		if (fromDate) return fromDate;
+	}
+
+	const monthName = monthNameFromSeasonMonth(seasonMonth);
+	if (!monthName) return null;
+
+	const monthIndex = MONTH_INDEX.get(monthName);
+	if (monthIndex == null) return null;
+
+	const seasonLabel =
+		season ??
+		(seasonMonth ? String(seasonMonth).slice(0, String(seasonMonth).lastIndexOf("-")) : null);
+	const year = inferCalendarYearForSeasonMonth(seasonLabel, monthName);
+	if (year == null) return null;
+
+	return {
+		monthName,
+		sortKey: sortKeyForYearMonth(year, monthIndex),
+	};
+}
+
 /**
- * Union month names from MatchDetail seasonMonth values and award dates,
- * then return them in football season order (August → July).
+ * Union month names from MatchDetail seasonMonth values (optionally with earliest dates)
+ * and award dates, ordered chronologically by calendar year + month.
  */
 export function buildOrderedPomMonths(input: {
+	season?: string | null;
 	seasonMonths?: Array<string | null | undefined>;
+	/** Parallel to seasonMonths: earliest MatchDetail.date for that seasonMonth, when known. */
+	seasonMonthEarliestDates?: unknown[];
 	awardDates?: unknown[];
 }): string[] {
-	const seen = new Set<string>();
+	const byMonth = new Map<string, number>();
 
-	for (const seasonMonth of input.seasonMonths ?? []) {
-		const name = monthNameFromSeasonMonth(seasonMonth);
-		if (name) seen.add(name);
+	const upsert = (occurrence: PomMonthOccurrence | null) => {
+		if (!occurrence) return;
+		const existing = byMonth.get(occurrence.monthName);
+		if (existing == null || occurrence.sortKey < existing) {
+			byMonth.set(occurrence.monthName, occurrence.sortKey);
+		}
+	};
+
+	const seasonMonths = input.seasonMonths ?? [];
+	const earliestDates = input.seasonMonthEarliestDates ?? [];
+	for (let i = 0; i < seasonMonths.length; i++) {
+		upsert(occurrenceFromSeasonMonth(seasonMonths[i], input.season, earliestDates[i]));
 	}
 
 	for (const awardDate of input.awardDates ?? []) {
-		const name = monthNameFromAwardDate(awardDate);
-		if (name) seen.add(name);
+		upsert(occurrenceFromDate(awardDate));
 	}
 
-	return FOOTBALL_SEASON_MONTH_ORDER.filter((name) => seen.has(name));
+	return Array.from(byMonth.entries())
+		.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+		.map(([monthName]) => monthName);
 }
 
-/** Compare two month names using football season order. Unknown months sort last. */
-export function compareFootballSeasonMonths(a: string, b: string): number {
-	const ai = FOOTBALL_ORDER_INDEX.get(a) ?? Number.MAX_SAFE_INTEGER;
-	const bi = FOOTBALL_ORDER_INDEX.get(b) ?? Number.MAX_SAFE_INTEGER;
-	return ai - bi;
+/** Compare two month names using calendar sort keys when years are inferred from season. */
+export function comparePomMonthsBySeason(
+	a: string,
+	b: string,
+	season: string,
+): number {
+	const yearA = inferCalendarYearForSeasonMonth(season, a);
+	const yearB = inferCalendarYearForSeasonMonth(season, b);
+	const indexA = MONTH_INDEX.get(a) ?? 0;
+	const indexB = MONTH_INDEX.get(b) ?? 0;
+	if (yearA == null || yearB == null) return indexA - indexB;
+	return sortKeyForYearMonth(yearA, indexA) - sortKeyForYearMonth(yearB, indexB);
 }

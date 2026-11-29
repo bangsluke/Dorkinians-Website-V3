@@ -29,11 +29,11 @@ export async function GET(request: NextRequest) {
 
 		const graphLabel = neo4jService.getGraphLabel();
 
-		// Primary source: months that have MatchDetail FTP rankings (same key as month-rankings).
+		// Primary source: months with MatchDetail FTP data, plus earliest date for chronological order.
 		const matchMonthsQuery = `
 			MATCH (md:MatchDetail {graphLabel: $graphLabel, season: $season})
 			WHERE md.seasonMonth IS NOT NULL AND md.seasonMonth <> ''
-			RETURN DISTINCT md.seasonMonth as seasonMonth
+			RETURN md.seasonMonth as seasonMonth, min(md.date) as earliestDate
 		`;
 
 		// Secondary source: published PlayersOfTheMonth award rows (covers award-only months).
@@ -48,14 +48,23 @@ export async function GET(request: NextRequest) {
 			neo4jService.runQuery(awardDatesQuery, { graphLabel, season }),
 		]);
 
-		const seasonMonths = matchMonthsResult.records.map((record: Record) => {
+		const seasonMonths: Array<string | null> = [];
+		const seasonMonthEarliestDates: unknown[] = [];
+
+		matchMonthsResult.records.forEach((record: Record) => {
 			const value = record.get("seasonMonth");
-			return value == null ? null : String(value);
+			seasonMonths.push(value == null ? null : String(value));
+			seasonMonthEarliestDates.push(record.get("earliestDate"));
 		});
 
 		const awardDates = awardDatesResult.records.map((record: Record) => record.get("date"));
 
-		const months = buildOrderedPomMonths({ seasonMonths, awardDates });
+		const months = buildOrderedPomMonths({
+			season,
+			seasonMonths,
+			seasonMonthEarliestDates,
+			awardDates,
+		});
 
 		return NextResponse.json({ months }, { headers: corsHeaders });
 	} catch (error) {
