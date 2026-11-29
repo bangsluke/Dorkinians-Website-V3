@@ -21,7 +21,9 @@ jobs:
  dev_e2e:
   name: Dev branch E2E
   if: github.event_name == 'push' && github.ref_name == 'develop'
-  runs-on: ubuntu-latest
+  # Playwright 1.57 has no Chromium build for Ubuntu 26.04 (current ubuntu-latest).
+  # 1.61+ supports it; until then keep this job on 24.04.
+  runs-on: ubuntu-24.04
   timeout-minutes: 60
 
   steps:
@@ -67,7 +69,9 @@ jobs:
  full_test_suite:
   name: Full test suite and email
   if: github.event_name != 'push' || github.ref_name != 'develop'
-  runs-on: ubuntu-latest
+  # Playwright 1.57 has no Chromium build for Ubuntu 26.04 (current ubuntu-latest).
+  # 1.61+ supports it; until then keep this job on 24.04.
+  runs-on: ubuntu-24.04
   timeout-minutes: 90
 
   steps:
