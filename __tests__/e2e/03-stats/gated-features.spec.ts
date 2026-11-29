@@ -5,6 +5,7 @@ import {
 	navigateToMainPage,
 	setupPlayerStatsPage,
 	toggleDataTable,
+	waitForStatsContentWithRecovery,
 } from "../utils/testHelpers";
 
 /**
@@ -281,10 +282,16 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 	});
 
 	test("playerStatsDataTablePer90: Per 90 table tab works", async ({ page }) => {
+		test.setTimeout(120_000);
 		await openStatsReady(page);
 		await toggleDataTable(page, "table");
 		const table = page.locator("table").first();
-		await expect(table, "Player Stats data table must render after toggle.").toBeVisible({ timeout: 15000 });
+		// Table mode persists in localStorage, so a reload is enough to retry a cold-start 500 / stuck skeleton.
+		// Not a skip: the hard assertion below still fails if the table never renders.
+		await waitForStatsContentWithRecovery(page, table, () => page.reload({ waitUntil: "domcontentloaded" }), {
+			timeout: 15000,
+		});
+		await expect(table, "Player Stats data table must render after toggle.").toBeVisible({ timeout: 5000 });
 		const per90Button = page.getByRole("button", { name: /^Per 90$/ }).first();
 		await expect(per90Button, "Per 90 tab must be present when playerStatsDataTablePer90 is on.").toBeVisible({
 			timeout: 10000,

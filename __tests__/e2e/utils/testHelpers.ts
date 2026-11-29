@@ -1,4 +1,4 @@
-import { Page, TestInfo, expect } from '@playwright/test';
+import { Page, TestInfo, Locator, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -951,6 +951,43 @@ export async function verifySectionVisible(page: Page, sectionId: string, sectio
 		);
 		await expect(combined.first()).toBeVisible({ timeout: 5000 });
 	}
+}
+
+/**
+ * Wait for Stats content, recovering ONCE from a transient backend failure.
+ *
+ * The deployed site's API can return 500s for a short window after a Neo4j / function cold start
+ * (UI shows "Failed to load ... stats" or sits on skeletons). When that happens we back off,
+ * run `recover` (e.g. reload + re-navigate) and wait again. This does NOT hide real outages:
+ * the caller must still assert on `content` afterwards, so a persistent failure fails the test.
+ *
+ * Returns true if `content` became visible.
+ */
+export async function waitForStatsContentWithRecovery(
+	page: Page,
+	content: Locator,
+	recover: () => Promise<unknown>,
+	options: { timeout?: number; attempts?: number; backoffMs?: number } = {},
+): Promise<boolean> {
+	const { timeout = 25000, attempts = 2, backoffMs = 5000 } = options;
+	const loadError = page.getByRole('heading', { name: /Failed to load (team|player|club) stats/i }).first();
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		await content.or(loadError).first().waitFor({ state: 'visible', timeout }).catch(() => {});
+		if (await content.isVisible().catch(() => false)) {
+			return true;
+		}
+		if (attempt === attempts || page.isClosed()) {
+			break;
+		}
+		const sawError = await loadError.isVisible().catch(() => false);
+		console.warn(
+			`[e2e] Stats content not visible (${sawError ? 'API load error' : 'still loading'}); ` +
+				`backing off ${backoffMs}ms and recovering (attempt ${attempt + 1}/${attempts}).`,
+		);
+		await page.waitForTimeout(backoffMs);
+		await recover();
+	}
+	return false;
 }
 
 /**
