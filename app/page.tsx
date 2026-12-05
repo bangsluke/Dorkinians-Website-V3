@@ -68,6 +68,7 @@ import {
 	setColdStartNotifier,
 } from "@/lib/services/coldStartNotifier";
 import { log } from "@/lib/utils/logger";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 
 const RECENT_PLAYERS_KEY = "dorkinians-recent-players";
 const recentPlayersListeners = new Set<() => void>();
@@ -378,6 +379,7 @@ export default function HomePage() {
 											</button>
 											</HoverTooltip>
 										</div>
+										<PlayerPhoto playerName={selectedPlayer} size={120} priority className='mx-auto mt-3' />
 									</motion.div>
 								)}
 							</AnimatePresence>

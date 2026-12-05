@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { HistoryPopupSkeleton } from "@/components/skeletons";
 import ModalWrapper from "@/components/modals/ModalWrapper";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 
 interface AwardHistory {
 	season: string;
@@ -70,6 +71,8 @@ export default function AwardHistoryPopup({ playerName, onClose }: AwardHistoryP
 						<XMarkIcon className="w-6 h-6 text-white" />
 					</button>
 				</div>
+
+				<PlayerPhoto playerName={playerName} size={112} className="mx-auto mt-4" />
 
 				{/* Summary Count */}
 				<div className="flex-shrink-0 text-center mb-4 pt-4">
