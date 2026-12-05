@@ -97,6 +97,10 @@ export default function UsefulLinks() {
 					);
 				})}
 			</div>
+
+			<p className='mt-2 text-center text-xs md:text-sm text-white/70' data-testid='useful-links-photo-credit'>
+				Player photos courtesy of Simon Roe.
+			</p>
 		</div>
 	);
 }
