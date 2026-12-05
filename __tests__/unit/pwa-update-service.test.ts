@@ -55,20 +55,18 @@ describe("Unit - pwaUpdateService", () => {
 		expect(result.releaseNotes).toBeUndefined();
 	});
 
-	test("checkForUpdates takes version and notes from the SiteDetail changelog", async () => {
-		(global as any).fetch = jest.fn((url: string) =>
-			Promise.resolve(
-				String(url).startsWith("/api/site-details")
-					? {
-							ok: true,
-							json: async () => ({
-								versionNumber: "v3.6",
-								versionReleaseDetails: "v3.6 - Player images being added\nv3.5 - Speed improvements",
-							}),
-						}
-					: { ok: true },
-			),
-		);
+	/** A waiting worker plus fetch answering /api/app-version and /api/site-details (null = that endpoint fails). */
+	function setUpWaitingUpdate(appVersion: string | null, siteDetails: Record<string, unknown> | null) {
+		(global as any).fetch = jest.fn((url: string) => {
+			const u = String(url);
+			if (u.startsWith("/api/app-version")) {
+				return Promise.resolve(appVersion ? { ok: true, json: async () => ({ version: appVersion }) } : { ok: false });
+			}
+			if (u.startsWith("/api/site-details")) {
+				return Promise.resolve(siteDetails ? { ok: true, json: async () => siteDetails } : { ok: false });
+			}
+			return Promise.resolve({ ok: true });
+		});
 		const registration: any = {
 			waiting: { postMessage: jest.fn() },
 			installing: null,
@@ -91,13 +89,35 @@ describe("Unit - pwaUpdateService", () => {
 			},
 			configurable: true,
 		});
+	}
 
+	const CHANGELOG = "v3.7.0 - Fixture previews\nv3.6.0 - Player images being added\nv3.5.0 - Speed improvements";
+
+	test("checkForUpdates shows the new build's version with its changelog entry", async () => {
+		// SiteDetail.versionNumber not bumped yet: the deployed build's own version still wins.
+		setUpWaitingUpdate("3.7.0", { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG });
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
 		expect(result.isUpdateAvailable).toBe(true);
-		expect(result.version).toBe("3.6");
-		expect(result.releaseNotes).toBe("Player images being added");
+		expect(result.version).toBe("3.7.0");
+		expect(result.releaseNotes).toBe("Fixture previews");
 		expect((global as any).fetch).toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
+	});
+
+	test("checkForUpdates omits notes when the changelog has no entry for the new version", async () => {
+		setUpWaitingUpdate("3.8.0", { versionNumber: "v3.7.0", versionReleaseDetails: CHANGELOG });
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		const result = await pwaUpdateService.checkForUpdates();
+		expect(result.version).toBe("3.8.0");
+		expect(result.releaseNotes).toBeUndefined();
+	});
+
+	test("checkForUpdates falls back to SiteDetail when the version endpoint fails", async () => {
+		setUpWaitingUpdate(null, { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG });
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		const result = await pwaUpdateService.checkForUpdates();
+		expect(result.version).toBe("3.6.0");
+		expect(result.releaseNotes).toBe("Player images being added");
 	});
 
 	test("activateUpdate waits for controllerchange before reload and returns success", async () => {

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
-import { appConfig } from "@/config/config";
+import { APP_VERSION } from "@/lib/config/appVersion";
 import Input from "@/components/ui/Input";
 import FullscreenModalContent from "./FullscreenModalContent";
 import ModalWrapper from "./ModalWrapper";
@@ -74,7 +74,7 @@ export default function DataPrivacyModal({ isOpen, onClose }: DataPrivacyModalPr
 				},
 				body: JSON.stringify({
 					name: name.trim(),
-					version: appConfig.version,
+					version: APP_VERSION,
 					timestamp: new Date().toISOString(),
 				}),
 			});
