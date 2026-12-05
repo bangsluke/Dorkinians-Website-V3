@@ -1,0 +1,94 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { usePlayerPhoto } from "@/lib/hooks/usePlayerPhotos";
+import { getPlayerPhotoUrls } from "@/lib/utils/playerPhoto";
+import { cn } from "@/lib/utils/cn";
+import PlayerPhotoLightbox from "@/components/ui/PlayerPhotoLightbox";
+
+interface PlayerPhotoProps {
+	playerName: string | null | undefined;
+	/** Rendered width and height in CSS px. */
+	size?: number;
+	className?: string;
+	/** Load eagerly (above-the-fold placements). */
+	priority?: boolean;
+}
+
+/**
+ * Square, rounded player photo that opens a full-screen lightbox when clicked.
+ * Renders nothing when the player has no hosted photo (or while the manifest loads).
+ */
+export default function PlayerPhoto({ playerName, size = 96, className, priority = false }: PlayerPhotoProps) {
+	const photo = usePlayerPhoto(playerName);
+	const [open, setOpen] = useState(false);
+	// Track which thumbnail has loaded (not a boolean) so switching player re-runs the fade-in.
+	const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const preloadedRef = useRef<string | null>(null);
+
+	const urls = photo.status === "ready" ? getPlayerPhotoUrls(photo.slug, photo.entry, size) : null;
+
+	// Start fetching the full-size image as soon as the user shows intent.
+	const preloadFull = useCallback(() => {
+		if (!urls || preloadedRef.current === urls.full) return;
+		preloadedRef.current = urls.full;
+		const img = new Image();
+		img.decoding = "async";
+		img.src = urls.full;
+	}, [urls]);
+
+	const close = useCallback(() => {
+		setOpen(false);
+		setTimeout(() => triggerRef.current?.focus({ preventScroll: true }), 0);
+	}, []);
+
+	if (photo.status !== "ready" || !urls || !playerName) return null;
+
+	return (
+		<>
+			<button
+				ref={triggerRef}
+				type='button'
+				data-testid='player-photo'
+				aria-label={`View larger photo of ${playerName}`}
+				onPointerEnter={preloadFull}
+				onPointerDown={preloadFull}
+				onFocus={preloadFull}
+				onClick={(e) => {
+					e.stopPropagation();
+					setOpen(true);
+				}}
+				className={cn(
+					"block shrink-0 overflow-hidden rounded-xl bg-white/10 cursor-zoom-in transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+					className,
+				)}
+				style={{ width: size, height: size }}>
+				{/* eslint-disable-next-line @next/next/no-img-element -- remote CDN image, resized by Netlify Image CDN */}
+				<img
+					src={urls.thumb}
+					alt={`Photo of ${playerName}`}
+					width={size}
+					height={size}
+					loading={priority ? "eager" : "lazy"}
+					fetchPriority={priority ? "high" : "auto"}
+					decoding='async'
+					onLoad={() => setLoadedSrc(urls.thumb)}
+					className={cn(
+						"h-full w-full object-cover transition-opacity duration-300",
+						loadedSrc === urls.thumb ? "opacity-100" : "opacity-0",
+					)}
+				/>
+			</button>
+			{open && (
+				<PlayerPhotoLightbox
+					playerName={playerName}
+					thumbSrc={urls.thumb}
+					fullSrc={urls.full}
+					credit={photo.entry.credit}
+					onClose={close}
+				/>
+			)}
+		</>
+	);
+}

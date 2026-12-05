@@ -18,6 +18,7 @@ import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip,
 import { RadarChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface, TooltipArrow, HoverTooltip } from "@/components/ui/Tooltip";
 import Button from "@/components/ui/Button";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 
 interface Player {
 	playerName: string;
@@ -882,6 +883,7 @@ export default function Comparison() {
 						<div className='py-3 text-left text-yellow-300 text-sm md:text-base truncate'>
 							{selectedPlayer}
 						</div>
+						<PlayerPhoto playerName={selectedPlayer} size={80} className='mt-2' />
 					</div>
 
 					{/* Player 2 Selection - 60% width */}
@@ -970,6 +972,7 @@ export default function Comparison() {
 								</Listbox.Options>
 							</div>
 						</Listbox>
+						<PlayerPhoto playerName={secondPlayer} size={80} className='mt-2' />
 					</div>
 				</div>
 			</div>

@@ -44,6 +44,7 @@ import { formatXiTeamLabel } from "@/lib/utils/formatXiTeamLabel";
 import { sortPartnershipRows, type PartnershipSortMode } from "@/lib/stats/partnershipSort";
 import { getDropdownChartStatValue } from "@/lib/stats/dropdownChartStatValue";
 import RecordingsSection from "@/components/stats/RecordingsSection";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import type { RecordingFixture } from "@/lib/utils/recordingsDisplay";
 
 // Dynamically import OppositionMap to reduce initial bundle size (includes Google Maps)
@@ -4628,6 +4629,7 @@ export default function PlayerStats() {
 							</button>
 						</HoverTooltip>
 					</div>
+					<PlayerPhoto playerName={selectedPlayer} size={120} priority />
 				</div>
 				<div className='flex justify-center mb-2 md:mb-4'>
 					<Button

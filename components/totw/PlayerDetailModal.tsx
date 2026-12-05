@@ -5,6 +5,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { createPortal } from "react-dom";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import { matchRatingCircleClass } from "@/lib/utils/matchRatingDisplay";
 
 interface FTPBreakdown {
@@ -290,6 +291,8 @@ export default function PlayerDetailModal({ playerName, matchDetails, aggregated
 								paddingBottom: '1rem'
 							}}
 						>
+							<PlayerPhoto playerName={playerName} size={112} className='mx-auto mb-4' />
+
 							{/* Season Context for Aggregated Stats */}
 							{isAggregatedMode && aggregatedStats && (
 								<div className='text-center mb-4'>

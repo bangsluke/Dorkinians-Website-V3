@@ -16,6 +16,7 @@ import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 import type { PlayerData } from "@/lib/stores/navigation";
 import type { EarnedBadgeRow, ProgressRow } from "@/components/stats/PlayerBadgeMilestoneGrid";
 import { HoverTooltip } from "@/components/ui/Tooltip";
+import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import { featureFlags } from "@/config/config";
 
 const PlayerBadgeMilestoneGrid = dynamic(() => import("@/components/stats/PlayerBadgeMilestoneGrid"), {
@@ -446,6 +447,7 @@ export default function PlayerProfileView({
 							</HoverTooltip>
 						) : null}
 					</div>
+					<PlayerPhoto playerName={playerName} size={140} priority />
 				</div>
 
 				{isLoading ? (

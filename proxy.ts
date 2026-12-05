@@ -58,7 +58,7 @@ export function proxy(request: NextRequest) {
 		`script-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googleapis.com https://*.umami.is${fullTimeSources}`,
 		`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com${fullTimeSources}`,
 		`font-src 'self' https://fonts.gstatic.com data:${fullTimeSources}`,
-		`img-src 'self' data: https://docs.google.com https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com blob:${fullTimeSources}`,
+		`img-src 'self' data: https://docs.google.com https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://bangsluke-assets.netlify.app blob:${fullTimeSources}`,
 		`connect-src 'self' https://*.herokuapp.com https://*.netlify.app https://*.umami.is https://api-gateway.umami.dev https://*.databases.neo4j.io https://accounts.google.com https://oauth2.googleapis.com https://*.googleapis.com${fullTimeConnect}`,
 		`frame-src 'self' https://docs.google.com https://accounts.google.com${fullTimeSources}`,
 		"object-src 'none'",
