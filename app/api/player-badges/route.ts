@@ -7,10 +7,39 @@ import { logError } from "@/lib/utils/logger";
 import { BADGE_DEFINITIONS } from "@/lib/badges/catalog";
 import { playerPropsFromNeo4j, type BadgePlayer } from "@/lib/badges/neo4jProps";
 import { evaluateAllBadges, getBadgeProgress, highestTierFromEarned } from "@/lib/badges/evaluate";
+import { apiCache, getCacheTTL } from "@/lib/utils/apiCache";
 
 const corsHeaders = getCorsHeadersWithSecurity();
 
+/** Allow longer Neo4j work on Netlify/serverless for club-wide badge aggregates on cache miss. */
+export const maxDuration = 60;
+
 const VALID_TIERS = new Set(["bronze", "silver", "gold", "diamond"]);
+
+type ClubBadgeAggregates = {
+	achieverCountsByBadgeKey: Record<string, number>;
+	tierCountsByBadgeKey: Record<string, Record<string, number>>;
+	milestoneLeadersByBadgeKey: Record<string, { playerName: string; value: number }>;
+};
+
+/**
+ * Mon–Fri count without collecting every match date into the function. Neo4j dayOfWeek: 1=Mon … 7=Sun.
+ * date() only runs inside a branch whose pattern already matched, so an unparseable value counts as 0
+ * instead of failing the whole query. Mirrors parseFixtureDate (ISO first, then dd/mm/yyyy).
+ */
+const WEEKDAY_GAMES_CYPHER = `
+	sum(CASE
+		WHEN toString(md.date) =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}.*' THEN
+			CASE WHEN date(substring(toString(md.date), 0, 10)).dayOfWeek <= 5 THEN 1 ELSE 0 END
+		WHEN trim(toString(md.date)) =~ '^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$' THEN
+			CASE WHEN date({
+				day: toInteger(split(trim(toString(md.date)), "/")[0]),
+				month: toInteger(split(trim(toString(md.date)), "/")[1]),
+				year: toInteger(split(trim(toString(md.date)), "/")[2])
+			}).dayOfWeek <= 5 THEN 1 ELSE 0 END
+		ELSE 0
+	END) AS weekdayGames
+`;
 
 export function parseBadgeId(badgeId: string): { badgeKey: string; tier: string } | null {
 	const parts = String(badgeId).split("_");
@@ -86,6 +115,169 @@ function isoWeekKey(date: Date): string {
 	const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
 	const week = Math.ceil((((dt.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
 	return `${dt.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+async function loadClubBadgeAggregates(graphLabel: string): Promise<ClubBadgeAggregates> {
+	const cacheKey = apiCache.generateKey("/api/player-badges/club-aggregates", { graphLabel });
+	const cached = await apiCache.getAsync<ClubBadgeAggregates>(cacheKey);
+	if (cached) {
+		return cached;
+	}
+
+	const achieverCountsByBadgeKey: Record<string, number> = {};
+	const achieverQuery = `
+		MATCH (pb:PlayerBadge {graphLabel: $graphLabel})
+		WITH pb.playerName as playerName, split(pb.badgeId, "_") as parts
+		WITH playerName, parts[0..size(parts)-1] as keyParts
+		WITH playerName, reduce(k = "", part IN keyParts | k + CASE WHEN k = "" THEN "" ELSE "_" END + part) as badgeKey
+		WHERE badgeKey <> ""
+		RETURN badgeKey, count(DISTINCT playerName) as achieverCount
+	`;
+	const achieverResult = await neo4jService.runQuery(achieverQuery, { graphLabel });
+	for (const row of achieverResult.records) {
+		const badgeKey = str(row.get("badgeKey")).trim();
+		if (!badgeKey) continue;
+		achieverCountsByBadgeKey[badgeKey] = num(row.get("achieverCount"));
+	}
+
+	const pbRows = await neo4jService.runQuery(
+		`
+		MATCH (pb:PlayerBadge {graphLabel: $graphLabel})
+		RETURN pb.badgeId AS badgeId, pb.playerName AS playerName
+		`,
+		{ graphLabel },
+	);
+	const tierSets: Record<string, Record<string, Set<string>>> = {};
+	for (const row of pbRows.records) {
+		const badgeId = str(row.get("badgeId"));
+		const pn = str(row.get("playerName"));
+		const parsed = parseBadgeId(badgeId);
+		if (!parsed) continue;
+		const { badgeKey, tier } = parsed;
+		if (!tierSets[badgeKey]) tierSets[badgeKey] = {};
+		if (!tierSets[badgeKey][tier]) tierSets[badgeKey][tier] = new Set();
+		tierSets[badgeKey][tier].add(pn);
+	}
+	const tierCountsByBadgeKey: Record<string, Record<string, number>> = {};
+	for (const bk of Object.keys(tierSets)) {
+		tierCountsByBadgeKey[bk] = {};
+		for (const t of Object.keys(tierSets[bk])) {
+			tierCountsByBadgeKey[bk][t] = tierSets[bk][t].size;
+		}
+	}
+
+	const allForLeaders = await neo4jService.runQuery(
+		`
+		MATCH (p:Player {graphLabel: $graphLabel})
+		WHERE coalesce(p.allowOnSite, true) = true
+		OPTIONAL MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})<-[:HAS_MATCH_DETAILS]-(f:Fixture {graphLabel: $graphLabel})
+		WITH
+			p,
+			sum(CASE WHEN f.homeOrAway = "Home" AND f.result = "W" THEN 1 ELSE 0 END) AS homeWins,
+			sum(CASE WHEN f.homeOrAway = "Away" AND f.result = "W" THEN 1 ELSE 0 END) AS awayWins,
+			sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "LEAGUE" AND f.result = "W" THEN 1 ELSE 0 END) AS leagueWins,
+			sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "CUP" AND f.result = "W" THEN 1 ELSE 0 END) AS cupWins,
+			sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "FRIENDLY" AND f.result = "W" THEN 1 ELSE 0 END) AS friendlyWins,
+			sum(CASE WHEN f.result = "W" AND (coalesce(md.penaltyShootoutPenaltiesScored, 0) > 0 OR coalesce(md.penaltyShootoutPenaltiesSaved, 0) > 0) THEN 1 ELSE 0 END) AS penaltyShootoutWins,
+			sum(CASE WHEN f.result = "W" AND toLower(coalesce(f.opposition, "")) CONTAINS "reigations" THEN 1 ELSE 0 END) AS derbyWinsReigations,
+			sum(CASE WHEN f.result = "W" AND toLower(coalesce(f.opposition, "")) CONTAINS "dorkinian" THEN 1 ELSE 0 END) AS betrayalWinsDorkinians,
+			sum(CASE WHEN trim(coalesce(f.veoLink, "")) <> "" THEN 1 ELSE 0 END) AS veoLinkedGames,
+			sum(CASE WHEN toLower(trim(coalesce(md.team, ""))) IN ['1s', '1st xi', '1st'] THEN 1 ELSE 0 END) AS firstXiGames,
+			sum(CASE WHEN toLower(trim(coalesce(md.team, ""))) = 'vet xi' THEN 1 ELSE 0 END) AS vetXiGames,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "GK" THEN 1 ELSE 0 END) AS gkAppearances,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "DEF" THEN 1 ELSE 0 END) AS defAppearances,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "MID" THEN 1 ELSE 0 END) AS midAppearances,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "FWD" THEN 1 ELSE 0 END) AS fwdAppearances,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "GK" THEN coalesce(md.conceded, 0) ELSE 0 END) AS gkConceded,
+			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "DEF" THEN coalesce(md.conceded, 0) ELSE 0 END) AS defConceded,
+			sum(CASE WHEN coalesce(md.assists, 0) >= 2 THEN 1 ELSE 0 END) AS assistGames2Plus,
+			sum(coalesce(md.penaltyShootoutPenaltiesSaved, 0)) AS penaltyShootoutPenaltiesSaved,
+			${WEEKDAY_GAMES_CYPHER}
+		RETURN
+			p.playerName AS playerName,
+			properties(p) AS props,
+			homeWins,
+			awayWins,
+			leagueWins,
+			cupWins,
+			friendlyWins,
+			penaltyShootoutWins,
+			derbyWinsReigations,
+			betrayalWinsDorkinians,
+			veoLinkedGames,
+			firstXiGames,
+			vetXiGames,
+			gkAppearances,
+			defAppearances,
+			midAppearances,
+			fwdAppearances,
+			gkConceded,
+			defConceded,
+			assistGames2Plus,
+			penaltyShootoutPenaltiesSaved,
+			weekdayGames
+		`,
+		{ graphLabel },
+	);
+
+	const enrichedLeaders: Array<{ playerName: string; player: BadgePlayer }> = [];
+	for (const row of allForLeaders.records) {
+		const nm = str(row.get("playerName"));
+		const props = row.get("props") as Record<string, unknown>;
+		const pl = playerPropsFromNeo4j(props);
+		enrichedLeaders.push({
+			playerName: nm,
+			player: {
+				...pl,
+				homeWins: num(row.get("homeWins")),
+				awayWins: num(row.get("awayWins")),
+				leagueWins: num(row.get("leagueWins")),
+				cupWins: num(row.get("cupWins")),
+				friendlyWins: num(row.get("friendlyWins")),
+				penaltyShootoutWins: num(row.get("penaltyShootoutWins")),
+				derbyWinsReigations: num(row.get("derbyWinsReigations")),
+				betrayalWinsDorkinians: num(row.get("betrayalWinsDorkinians")),
+				veoLinkedGames: num(row.get("veoLinkedGames")),
+				firstXiGames: num(row.get("firstXiGames")),
+				vetXiGames: num(row.get("vetXiGames")),
+				gkAppearances: num(row.get("gkAppearances")),
+				defAppearances: num(row.get("defAppearances")),
+				midAppearances: num(row.get("midAppearances")),
+				fwdAppearances: num(row.get("fwdAppearances")),
+				gkConceded: num(row.get("gkConceded")),
+				defConceded: num(row.get("defConceded")),
+				assistGames2Plus: num(row.get("assistGames2Plus")),
+				penaltyShootoutPenaltiesSaved: num(row.get("penaltyShootoutPenaltiesSaved")),
+				weekdayGames: num(row.get("weekdayGames")),
+			},
+		});
+	}
+
+	const milestoneLeadersByBadgeKey: Record<string, { playerName: string; value: number }> = {};
+	for (const [badgeKey, definition] of Object.entries(BADGE_DEFINITIONS)) {
+		let bestName = "";
+		let bestVal = Number.NEGATIVE_INFINITY;
+		for (const { playerName: nm, player } of enrichedLeaders) {
+			const raw = definition.evaluate(player);
+			const v = typeof raw === "number" && !Number.isNaN(raw) ? raw : raw ? 1 : 0;
+			if (v > bestVal) {
+				bestVal = v;
+				bestName = nm;
+			}
+		}
+		milestoneLeadersByBadgeKey[badgeKey] = {
+			playerName: bestName,
+			value: bestVal === Number.NEGATIVE_INFINITY ? 0 : bestVal,
+		};
+	}
+
+	const payload: ClubBadgeAggregates = {
+		achieverCountsByBadgeKey,
+		tierCountsByBadgeKey,
+		milestoneLeadersByBadgeKey,
+	};
+	await apiCache.setAsync(cacheKey, payload, getCacheTTL("/api/player-badges/club-aggregates"));
+	return payload;
 }
 
 export async function GET(request: NextRequest) {
@@ -348,58 +540,6 @@ export async function GET(request: NextRequest) {
 		const progress = getBadgeProgress(enrichedPlayer);
 		const totalBadges = earned.length;
 		const highestBadgeTier = highestTierFromEarned(earned);
-		const achieverCountsByBadgeKey: Record<string, number> = {};
-
-		const achieverQuery = `
-			MATCH (pb:PlayerBadge {graphLabel: $graphLabel})
-			WITH pb.playerName as playerName, split(pb.badgeId, "_") as parts
-			WITH playerName, parts[0..size(parts)-1] as keyParts
-			WITH playerName, reduce(k = "", part IN keyParts | k + CASE WHEN k = "" THEN "" ELSE "_" END + part) as badgeKey
-			WHERE badgeKey <> ""
-			RETURN badgeKey, count(DISTINCT playerName) as achieverCount
-		`;
-		const achieverResult = await neo4jService.runQuery(achieverQuery, { graphLabel });
-		for (const row of achieverResult.records) {
-			const badgeKey = str(row.get("badgeKey")).trim();
-			if (!badgeKey) continue;
-			const raw = row.get("achieverCount");
-			let achieverCount = 0;
-			if (typeof raw === "number") {
-				achieverCount = Number.isFinite(raw) ? raw : 0;
-			} else if (raw && typeof raw === "object" && "toNumber" in raw && typeof (raw as { toNumber: () => number }).toNumber === "function") {
-				achieverCount = (raw as { toNumber: () => number }).toNumber();
-			} else {
-				const n = Number(raw);
-				achieverCount = Number.isFinite(n) ? n : 0;
-			}
-			achieverCountsByBadgeKey[badgeKey] = achieverCount;
-		}
-
-		const pbRows = await neo4jService.runQuery(
-			`
-			MATCH (pb:PlayerBadge {graphLabel: $graphLabel})
-			RETURN pb.badgeId AS badgeId, pb.playerName AS playerName
-			`,
-			{ graphLabel },
-		);
-		const tierSets: Record<string, Record<string, Set<string>>> = {};
-		for (const row of pbRows.records) {
-			const badgeId = str(row.get("badgeId"));
-			const pn = str(row.get("playerName"));
-			const parsed = parseBadgeId(badgeId);
-			if (!parsed) continue;
-			const { badgeKey, tier } = parsed;
-			if (!tierSets[badgeKey]) tierSets[badgeKey] = {};
-			if (!tierSets[badgeKey][tier]) tierSets[badgeKey][tier] = new Set();
-			tierSets[badgeKey][tier].add(pn);
-		}
-		const tierCountsByBadgeKey: Record<string, Record<string, number>> = {};
-		for (const bk of Object.keys(tierSets)) {
-			tierCountsByBadgeKey[bk] = {};
-			for (const t of Object.keys(tierSets[bk])) {
-				tierCountsByBadgeKey[bk][t] = tierSets[bk][t].size;
-			}
-		}
 
 		const milestoneValuesByBadgeKey: Record<string, number> = {};
 		for (const [badgeKey, definition] of Object.entries(BADGE_DEFINITIONS)) {
@@ -408,108 +548,11 @@ export async function GET(request: NextRequest) {
 			milestoneValuesByBadgeKey[badgeKey] = v;
 		}
 
-		const allForLeaders = await neo4jService.runQuery(
-			`
-			MATCH (p:Player {graphLabel: $graphLabel})
-			WHERE coalesce(p.allowOnSite, true) = true
-			OPTIONAL MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})<-[:HAS_MATCH_DETAILS]-(f:Fixture {graphLabel: $graphLabel})
-			WITH
-				p,
-				sum(CASE WHEN f.homeOrAway = "Home" AND f.result = "W" THEN 1 ELSE 0 END) AS homeWins,
-				sum(CASE WHEN f.homeOrAway = "Away" AND f.result = "W" THEN 1 ELSE 0 END) AS awayWins,
-				sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "LEAGUE" AND f.result = "W" THEN 1 ELSE 0 END) AS leagueWins,
-				sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "CUP" AND f.result = "W" THEN 1 ELSE 0 END) AS cupWins,
-				sum(CASE WHEN toUpper(coalesce(f.compType, "")) = "FRIENDLY" AND f.result = "W" THEN 1 ELSE 0 END) AS friendlyWins,
-				sum(CASE WHEN f.result = "W" AND (coalesce(md.penaltyShootoutPenaltiesScored, 0) > 0 OR coalesce(md.penaltyShootoutPenaltiesSaved, 0) > 0) THEN 1 ELSE 0 END) AS penaltyShootoutWins,
-				sum(CASE WHEN f.result = "W" AND toLower(coalesce(f.opposition, "")) CONTAINS "reigations" THEN 1 ELSE 0 END) AS derbyWinsReigations,
-				sum(CASE WHEN f.result = "W" AND toLower(coalesce(f.opposition, "")) CONTAINS "dorkinian" THEN 1 ELSE 0 END) AS betrayalWinsDorkinians,
-				sum(CASE WHEN trim(coalesce(f.veoLink, "")) <> "" THEN 1 ELSE 0 END) AS veoLinkedGames,
-				sum(CASE WHEN toLower(trim(coalesce(md.team, ""))) IN ['1s', '1st xi', '1st'] THEN 1 ELSE 0 END) AS firstXiGames,
-				sum(CASE WHEN toLower(trim(coalesce(md.team, ""))) = 'vet xi' THEN 1 ELSE 0 END) AS vetXiGames,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "GK" THEN 1 ELSE 0 END) AS gkAppearances,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "DEF" THEN 1 ELSE 0 END) AS defAppearances,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "MID" THEN 1 ELSE 0 END) AS midAppearances,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "FWD" THEN 1 ELSE 0 END) AS fwdAppearances,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "GK" THEN coalesce(md.conceded, 0) ELSE 0 END) AS gkConceded,
-				sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "DEF" THEN coalesce(md.conceded, 0) ELSE 0 END) AS defConceded,
-				sum(CASE WHEN coalesce(md.assists, 0) >= 2 THEN 1 ELSE 0 END) AS assistGames2Plus,
-				sum(coalesce(md.penaltyShootoutPenaltiesSaved, 0)) AS penaltyShootoutPenaltiesSaved,
-				collect(coalesce(md.date, "")) AS matchDates
-			RETURN
-				p.playerName AS playerName,
-				properties(p) AS props,
-				homeWins,
-				awayWins,
-				leagueWins,
-				cupWins,
-				friendlyWins,
-				penaltyShootoutWins,
-				derbyWinsReigations,
-				betrayalWinsDorkinians,
-				veoLinkedGames,
-				firstXiGames,
-				vetXiGames,
-				gkAppearances,
-				defAppearances,
-				midAppearances,
-				fwdAppearances,
-				gkConceded,
-				defConceded,
-				assistGames2Plus,
-				penaltyShootoutPenaltiesSaved,
-				matchDates
-			`,
-			{ graphLabel },
-		);
-		const milestoneLeadersByBadgeKey: Record<string, { playerName: string; value: number }> = {};
-		for (const [badgeKey, definition] of Object.entries(BADGE_DEFINITIONS)) {
-			let bestName = "";
-			let bestVal = Number.NEGATIVE_INFINITY;
-			for (const row of allForLeaders.records) {
-				const nm = str(row.get("playerName"));
-				const props = row.get("props") as Record<string, unknown>;
-				const pl = playerPropsFromNeo4j(props);
-				const matchDates = (row.get("matchDates") as unknown[] | null) ?? [];
-				const weekdayGames = matchDates.reduce<number>((count, d) => {
-					const dt = parseFixtureDate(str(d));
-					const day = dt?.getDay();
-					return day != null && day >= 1 && day <= 5 ? count + 1 : count;
-				}, 0);
-				const enrichedLeaderPlayer: BadgePlayer = {
-					...pl,
-					homeWins: num(row.get("homeWins")),
-					awayWins: num(row.get("awayWins")),
-					leagueWins: num(row.get("leagueWins")),
-					cupWins: num(row.get("cupWins")),
-					friendlyWins: num(row.get("friendlyWins")),
-					penaltyShootoutWins: num(row.get("penaltyShootoutWins")),
-					derbyWinsReigations: num(row.get("derbyWinsReigations")),
-					betrayalWinsDorkinians: num(row.get("betrayalWinsDorkinians")),
-					veoLinkedGames: num(row.get("veoLinkedGames")),
-					firstXiGames: num(row.get("firstXiGames")),
-					vetXiGames: num(row.get("vetXiGames")),
-					gkAppearances: num(row.get("gkAppearances")),
-					defAppearances: num(row.get("defAppearances")),
-					midAppearances: num(row.get("midAppearances")),
-					fwdAppearances: num(row.get("fwdAppearances")),
-					gkConceded: num(row.get("gkConceded")),
-					defConceded: num(row.get("defConceded")),
-					assistGames2Plus: num(row.get("assistGames2Plus")),
-					penaltyShootoutPenaltiesSaved: num(row.get("penaltyShootoutPenaltiesSaved")),
-					weekdayGames,
-				};
-				const raw = definition.evaluate(enrichedLeaderPlayer as BadgePlayer);
-				const v = typeof raw === "number" && !Number.isNaN(raw) ? raw : raw ? 1 : 0;
-				if (v > bestVal) {
-					bestVal = v;
-					bestName = nm;
-				}
-			}
-			milestoneLeadersByBadgeKey[badgeKey] = {
-				playerName: bestName,
-				value: bestVal === Number.NEGATIVE_INFINITY ? 0 : bestVal,
-			};
-		}
+		const {
+			achieverCountsByBadgeKey,
+			tierCountsByBadgeKey,
+			milestoneLeadersByBadgeKey,
+		} = await loadClubBadgeAggregates(graphLabel);
 
 		return NextResponse.json(
 			{
