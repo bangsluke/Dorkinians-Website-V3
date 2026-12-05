@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import PlayerProfileView from "@/components/profile/PlayerProfileView";
 import { featureFlags } from "@/config/config";
 import type { PlayerData } from "@/lib/stores/navigation";
+import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 
 type InitialWrappedMeta = {
@@ -24,16 +25,11 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
 		notFound();
 	}
 	const { playerSlug } = await params;
-	let decodedPlayerSlug = playerSlug;
-	try {
-		decodedPlayerSlug = decodeURIComponent(playerSlug);
-	} catch {
-		decodedPlayerSlug = playerSlug;
-	}
-	const playerName = decodedPlayerSlug.replace(/-/g, " ");
+	// Same decoding as PlayerProfileView, so names with a real hyphen (encoded as %2D) prefetch the right headline.
+	const playerName = profileSlugToPlayerName(playerSlug);
 	let initialHeadlineData: PlayerData | null = null;
 	let initialWrappedMeta: InitialWrappedMeta | null = null;
-	if (featureFlags.profileServerHeadline) {
+	if (featureFlags.profileServerHeadline && playerName) {
 		try {
 			const headerStore = await headers();
 			const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");

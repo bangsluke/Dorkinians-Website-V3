@@ -121,6 +121,8 @@ export default function PlayerProfileView({
 	const [isLoading, setIsLoading] = useState(() => !cachedProfilePayload && !initialHeadlineData);
 	const [isLoadingBadges, setIsLoadingBadges] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	/** Bumped by the error block's Try again button to re-run the profile load effect. */
+	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [seasonWrappedPromoActive, setSeasonWrappedPromoActive] = useState(() => isSeasonWrappedPromoMonth(new Date()));
 
 	const updateSeasonMenuPosition = useCallback(() => {
@@ -402,7 +404,16 @@ export default function PlayerProfileView({
 		return () => {
 			cancelled = true;
 		};
-	}, [cachedProfilePayload, initialHeadlineData, initialWrappedMeta, playerName, profileCacheKey, setCachedPageData, wrappedSlug]);
+	}, [
+		cachedProfilePayload,
+		initialHeadlineData,
+		initialWrappedMeta,
+		loadAttempt,
+		playerName,
+		profileCacheKey,
+		setCachedPageData,
+		wrappedSlug,
+	]);
 
 	const showPastWrappedFooter =
 		featureFlags.seasonWrapped &&
@@ -453,7 +464,20 @@ export default function PlayerProfileView({
 				{isLoading ? (
 					<ProfilePageSkeleton />
 				) : error ? (
-					<div className='rounded-lg bg-white/10 backdrop-blur-sm p-4 text-red-200'>{error}</div>
+					<div
+						className='rounded-lg bg-white/10 backdrop-blur-sm p-4 text-red-200 flex flex-col items-start gap-3'
+						data-testid='player-profile-error'>
+						<p>{error}</p>
+						{playerName ? (
+							<button
+								type='button'
+								data-testid='player-profile-retry-button'
+								onClick={() => setLoadAttempt((n) => n + 1)}
+								className='px-3 py-1.5 text-sm font-medium text-yellow-300 hover:text-yellow-200 border border-yellow-400/40 hover:bg-yellow-400/10 rounded-md transition-colors'>
+								Try again
+							</button>
+						) : null}
+					</div>
 				) : (
 					<>
 						{showSeasonWrappedPromoBlock ? (
