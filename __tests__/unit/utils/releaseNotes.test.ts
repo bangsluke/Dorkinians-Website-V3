@@ -1,6 +1,6 @@
 // Unit tests for parsing SiteDetail.versionReleaseDetails (newest-first "vX.Y - text" changelog).
 
-import { getReleaseEntry, normaliseVersion, parseReleaseNotes } from "@/lib/utils/releaseNotes";
+import { findReleaseEntry, getReleaseEntry, normaliseVersion, parseReleaseNotes, versionsMatch } from "@/lib/utils/releaseNotes";
 
 const CHANGELOG = [
 	"v3.6 - Player images being added",
@@ -49,6 +49,21 @@ describe("Unit - releaseNotes", () => {
 		expect(getReleaseEntry("Just some notes")).toBeNull();
 		expect(getReleaseEntry("")).toBeNull();
 		expect(getReleaseEntry(null)).toBeNull();
+	});
+
+	test("three-part v3.6.0 versions parse and match the build's 3.6.0", () => {
+		const text = "v3.6.0 - Player images being added\nv3.5.0 - Speed improvements";
+		expect(getReleaseEntry(text)).toEqual({ version: "3.6.0", details: "Player images being added" });
+		expect(findReleaseEntry(text, "3.6.0")?.details).toBe("Player images being added");
+		expect(findReleaseEntry(text, "3.7.0")).toBeNull();
+	});
+
+	test("versionsMatch ignores a leading v and trailing zero parts", () => {
+		expect(versionsMatch("v3.6.0", "3.6.0")).toBe(true);
+		expect(versionsMatch("3.6", "v3.6.0")).toBe(true);
+		expect(versionsMatch("3.6.1", "3.6")).toBe(false);
+		expect(versionsMatch("3.10", "3.1")).toBe(false);
+		expect(versionsMatch("", "3.6")).toBe(false);
 	});
 
 	test("normaliseVersion strips a leading v and whitespace", () => {

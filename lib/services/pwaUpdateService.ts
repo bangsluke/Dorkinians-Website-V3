@@ -1,5 +1,4 @@
-import { appConfig } from "@/config/config";
-import { getReleaseEntry, normaliseVersion } from "@/lib/utils/releaseNotes";
+import { findReleaseEntry, getReleaseEntry, normaliseVersion } from "@/lib/utils/releaseNotes";
 
 // NOTE: This service is still actively used by the UpdateToast component on the main page (app/page.tsx)
 // for automatic update notifications. Only the manual "Check for Updates" section on the Settings page
@@ -38,7 +37,7 @@ export function consumePwaUpdateResultToast(): PwaUpdateResultToast | null {
 class PWAUpdateService {
 	private updateAvailable = false;
 	private updateCallback?: (updateInfo: UpdateInfo) => void;
-	private releaseInfoPromise: Promise<ReleaseInfo | null> | null = null;
+	private releaseInfoPromise: Promise<ReleaseInfo> | null = null;
 
 	constructor() {
 		this.initializeUpdateListener();
@@ -93,55 +92,75 @@ class PWAUpdateService {
 		}
 	}
 
+	/** Version of the build the server is now running, i.e. the one the waiting service worker belongs to. */
+	private async fetchNextAppVersion(): Promise<string | null> {
+		try {
+			const res = await fetch(`/api/app-version?_=${Date.now()}`, { cache: "no-store" });
+			if (!res.ok) return null;
+			const data = (await res.json()) as { version?: unknown };
+			return typeof data?.version === "string" && data.version.trim() ? normaliseVersion(data.version) : null;
+		} catch (error) {
+			console.error("[PWAUpdateService] Error fetching next app version:", error);
+			return null;
+		}
+	}
+
+	private async fetchSiteDetailRelease(): Promise<{ versionNumber: string; releaseText: string } | null> {
+		try {
+			// fresh=1 skips the 5-minute public cache so details edited alongside a release show straight away.
+			const res = await fetch("/api/site-details?fresh=1", { cache: "no-store" });
+			if (!res.ok) return null;
+			const data = (await res.json()) as { versionNumber?: unknown; versionReleaseDetails?: unknown };
+			const rawVersion = data?.versionNumber;
+			return {
+				versionNumber: normaliseVersion(
+					typeof rawVersion === "string" || typeof rawVersion === "number" ? String(rawVersion) : "",
+				),
+				releaseText: typeof data?.versionReleaseDetails === "string" ? data.versionReleaseDetails : "",
+			};
+		} catch (error) {
+			console.error("[PWAUpdateService] Error fetching release details from site details:", error);
+			return null;
+		}
+	}
+
 	/**
-	 * The waiting release's version and notes, from the SiteDetail node (TBL_SiteDetails "Version Number" and
-	 * "Version Release Details"). The notes field is a newest-first changelog; the entry for versionNumber
-	 * (or the newest entry) supplies both the version shown and its text. Fetched only once an update is
-	 * detected; memoised per page session, and a failed fetch is retried next time.
+	 * The waiting release's version and notes.
+	 * - Version: from /api/app-version, which the new deployment answers with its own package.json version.
+	 * - Notes: the entry for that version in SiteDetail.versionReleaseDetails (a newest-first "vX.Y.Z - text"
+	 *   changelog). No entry for that version means no notes, rather than another version's text.
+	 * If the version endpoint can't be reached, falls back to SiteDetail.versionNumber and its entry (or the
+	 * newest entry). Fetched only once an update is detected; memoised per page session unless incomplete.
 	 */
-	private fetchReleaseInfo(): Promise<ReleaseInfo | null> {
+	private fetchReleaseInfo(): Promise<ReleaseInfo> {
 		if (!this.releaseInfoPromise) {
-			this.releaseInfoPromise = (async () => {
-				try {
-					// fresh=1 skips the 5-minute public cache so details edited alongside a release show straight away.
-					const res = await fetch("/api/site-details?fresh=1", { cache: "no-store" });
-					if (!res.ok) return null;
-					const data = (await res.json()) as { versionNumber?: unknown; versionReleaseDetails?: unknown };
-					const rawVersion = data?.versionNumber;
-					const versionNumber = normaliseVersion(
-						typeof rawVersion === "string" || typeof rawVersion === "number" ? String(rawVersion) : "",
-					);
-					const releaseText = typeof data?.versionReleaseDetails === "string" ? data.versionReleaseDetails : "";
-					const entry = getReleaseEntry(releaseText, versionNumber);
-					if (entry) {
-						return { version: entry.version, releaseNotes: entry.details || undefined };
-					}
-					// No "vX.Y - " lines: treat the whole field as this release's notes.
-					const plain = releaseText.trim();
-					if (!versionNumber && !plain) return null;
-					return { version: versionNumber || undefined, releaseNotes: plain || undefined };
-				} catch (error) {
-					console.error("[PWAUpdateService] Error fetching release details from site details:", error);
-					return null;
+			const promise = (async () => {
+				const [nextVersion, site] = await Promise.all([this.fetchNextAppVersion(), this.fetchSiteDetailRelease()]);
+				if (!nextVersion || !site) this.releaseInfoPromise = null; // retry next time
+				if (nextVersion) {
+					const entry = site ? findReleaseEntry(site.releaseText, nextVersion) : null;
+					return { version: nextVersion, releaseNotes: entry?.details || undefined };
 				}
+				if (!site) return {};
+				const entry = getReleaseEntry(site.releaseText, site.versionNumber);
+				if (entry) return { version: normaliseVersion(entry.version), releaseNotes: entry.details || undefined };
+				// No "vX.Y.Z - " lines: treat the whole field as this release's notes.
+				return { version: site.versionNumber || undefined, releaseNotes: site.releaseText.trim() || undefined };
 			})();
-			this.releaseInfoPromise.then((info) => {
-				if (info === null) this.releaseInfoPromise = null;
-			});
+			this.releaseInfoPromise = promise;
+			return promise;
 		}
 		return this.releaseInfoPromise;
 	}
 
-	/** Swap in the SiteDetail version and notes; keeps appConfig.version if site details can't be read. */
+	/**
+	 * Fill in the waiting release's version and notes. The version this bundle was built with is the
+	 * current one, not the waiting one, so it is never shown; with nothing known the toast omits it.
+	 */
 	private async withReleaseInfo(info: UpdateInfo): Promise<UpdateInfo> {
 		if (!info.isUpdateAvailable) return info;
 		const release = await this.fetchReleaseInfo();
-		if (!release) return info;
-		return {
-			...info,
-			version: release.version ?? info.version,
-			releaseNotes: release.releaseNotes,
-		};
+		return { ...info, version: release.version, releaseNotes: release.releaseNotes };
 	}
 
 	// NOTE: This method is still used by UpdateToast component on the main page for automatic update detection
@@ -171,7 +190,6 @@ class PWAUpdateService {
 						this.updateAvailable = true;
 						resolve({
 							isUpdateAvailable: true,
-							version: appConfig.version,
 						});
 						return;
 					}
@@ -208,7 +226,6 @@ class PWAUpdateService {
 									this.updateAvailable = true;
 									resolveOnce({
 										isUpdateAvailable: true,
-										version: appConfig.version,
 									});
 								} else if (installingWorker?.state === "activated") {
 									// Worker activated immediately (no update needed)
@@ -230,7 +247,6 @@ class PWAUpdateService {
 							this.updateAvailable = true;
 							resolveOnce({
 								isUpdateAvailable: true,
-								version: appConfig.version,
 							});
 							return;
 						}
@@ -261,7 +277,6 @@ class PWAUpdateService {
 										this.updateAvailable = true;
 										resolveOnce({
 											isUpdateAvailable: true,
-											version: appConfig.version,
 										});
 									} else if (installingWorker?.state === "activated") {
 										// Worker activated immediately (no update needed, or first install)
@@ -279,7 +294,6 @@ class PWAUpdateService {
 								this.updateAvailable = true;
 								resolveOnce({
 									isUpdateAvailable: true,
-									version: appConfig.version,
 								});
 								return;
 							}
@@ -299,14 +313,12 @@ class PWAUpdateService {
 										this.updateAvailable = true;
 										resolveOnce({
 											isUpdateAvailable: true,
-											version: appConfig.version,
 										});
 									} else if (installingWorker?.state === "installed" && navigator.serviceWorker?.controller) {
 										clearInterval(checkInterval);
 										this.updateAvailable = true;
 										resolveOnce({
 											isUpdateAvailable: true,
-											version: appConfig.version,
 										});
 									} else if (installingWorker?.state === "activated" || checkCount >= maxChecks) {
 										clearInterval(checkInterval);
@@ -366,7 +378,6 @@ class PWAUpdateService {
 								this.updateAvailable = true;
 								resolveOnce({
 									isUpdateAvailable: true,
-									version: appConfig.version,
 								});
 							} else if (!resolved) {
 								// No update found - remove listener and resolve
@@ -402,7 +413,7 @@ class PWAUpdateService {
 
 	private notifyUpdateAvailable() {
 		if (!this.updateCallback) return;
-		void this.withReleaseInfo({ isUpdateAvailable: true, version: appConfig.version }).then((info) => {
+		void this.withReleaseInfo({ isUpdateAvailable: true }).then((info) => {
 			this.updateCallback?.(info);
 		});
 	}

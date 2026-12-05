@@ -1,7 +1,6 @@
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 
 export const appConfig = {
-	version: "3.5.0",
 	name: "Dorkinians FC",
 	description: "Comprehensive source for club statistics, player performance, and team insights",
 	author: "Luke Bangs",

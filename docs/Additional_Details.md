@@ -610,10 +610,11 @@ public/
 
 **Version Management:**
 
-1. **Increment version** in `package.json` for each release
-2. **Service worker** automatically detects updates
-3. **Update notification** appears to installed PWA users
-4. **One-click update** process for seamless experience
+1. **Increment version** in `package.json` before implementing each release (the only place it is set; see [PWA Release Process](#pwa-release-process))
+2. **Log the release details** in the SiteDetails tab of the "Dorkinians Website V3 Data" sheet and run a seed
+3. **Service worker** automatically detects updates
+4. **Update notification** appears to installed PWA users, showing the new version and its release details
+5. **One-click update** process for seamless experience
 
 **Update Flow:**
 
@@ -892,47 +893,64 @@ node -e "console.log('Schema integration test - check database seeding functiona
 
 ### Version Management
 
-The application uses a centralized version management system to ensure consistency across all components:
+> **The app version is set in `package.json` only.** `config/config.ts` no longer has a `version` field: do not add one back. Release notes are **not** kept in the repo; they go in the Google Sheet below.
 
-**Version Sources:**
+**1. App version: `package.json` (update it before implementing the release)**
 
-- **Primary**: `config/config.ts` - Main app configuration
-- **Secondary**: `package.json` - NPM package version (should match app config)
-
-**Files to Update for New Release:**
-
-1. `config/config.ts` - Update `version` field
-2. `package.json` - Update `version` field to match
-
-**Example:**
-
-```typescript
-// config/config.ts
-export const appConfig = {
-	version: "1.1.3", // Update this
-	name: "Dorkinians FC",
-	// ... other config
-} as const;
-```
+Bump `"version"` in `package.json` **at the start of the work for a release, before implementing any of its changes**, not as a last step. Every build, preview deploy and test then reports the version being worked on, and the update toast can't announce a stale number if the bump is forgotten at the end.
 
 ```json
 // package.json
 {
 	"name": "dorkinians-website",
-	"version": "1.1.3" // Update this to match
-	// ... other fields
+	"version": "3.7.0" // The only place the app version is set
 }
 ```
 
+`next.config.mjs` reads it at build time and injects `NEXT_PUBLIC_APP_VERSION`. Code reads it through `APP_VERSION` from `lib/config/appVersion.ts` (Settings page, feedback and data-removal forms) and `GET /api/app-version` (update toast).
+
+**2. Release details: SiteDetails tab of the "Dorkinians Website V3 Data" sheet**
+
+Log the release in the **SiteDetails** tab of [Dorkinians Website V3 Data](https://docs.google.com/spreadsheets/d/1ehzr_nOlsBNF0YSY24szQOO5E_XB96HQdQSLWzYNp_c/edit?gid=77050817#gid=77050817):
+
+| Column | Header | What to do |
+| --- | --- | --- |
+| A | `Version Number` | Set to the new version, e.g. `v3.7.0` |
+| B | `Version Release Details` | Add a new line **at the top**: `vX.Y.Z - what changed` |
+
+`Version Release Details` is a newest-first changelog, one line per version:
+
+```
+v3.7.0 - Fixture previews added
+v3.6.0 - Player images being added
+v3.5.0 - Speed improvements ...
+```
+
+The seeder copies this tab onto the `SiteDetail` node (`versionNumber`, `versionReleaseDetails`), so **run a seed** after editing the sheet. The Settings page shows the full changelog.
+
+**How the update toast uses them**
+
+When a new service worker is waiting, `lib/services/pwaUpdateService.ts`:
+
+1. Calls `GET /api/app-version`. The server is already on the new build, so this returns the **new** `package.json` version (the browser's own bundle only knows the old one).
+2. Reads `versionReleaseDetails` from `/api/site-details` and shows the text of the line for that version (parsed by `lib/utils/releaseNotes.ts`). The `v` and trailing zeros are ignored when matching, so `v3.7.0`, `3.7.0` and `3.7` are the same version.
+
+If the changelog has no line for the new version, the toast shows the version with no details. If `/api/app-version` can't be reached, it falls back to the sheet's `Version Number` and its line.
+
 ### Release Checklist
 
-**Before Release:**
+**Before implementing:**
 
-- [ ] Update version in `config/config.ts`
-- [ ] Update version in `package.json`
+- [ ] Bump `"version"` in `package.json` (e.g. `3.6.0` → `3.7.0`)
+
+**Before release:**
+
+- [ ] SiteDetails tab: set `Version Number` to the new version
+- [ ] SiteDetails tab: add `vX.Y.Z - details` as the **top** line of `Version Release Details`
+- [ ] Run a seed so the `SiteDetail` node has the new details (ideally before the deploy, or the toast shows no details)
 - [ ] Test PWA update flow locally
-- [ ] Verify version displays correctly in settings page
-- [ ] Check that update toasts show correct version number
+- [ ] Verify the version displays correctly on the Settings page
+- [ ] Check that the update toast shows the new version number and its details
 
 **Post-Release:**
 

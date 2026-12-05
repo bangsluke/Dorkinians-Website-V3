@@ -16,6 +16,7 @@ import {
 	ShareIcon,
 } from "@heroicons/react/24/outline";
 import { appConfig } from "@/config/config";
+import { APP_VERSION } from "@/lib/config/appVersion";
 import dynamic from "next/dynamic";
 import FeedbackModal from "@/components/modals/FeedbackModal";
 import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
@@ -636,7 +637,7 @@ export default function SettingsPage() {
 
 						{/* Version Information */}
 						<div className='text-center'>
-							<p className='text-xs text-white'>Version {appConfig.version}</p>
+							<p className='text-xs text-white'>Version {APP_VERSION}</p>
 						</div>
 					</div>
 				</div>
