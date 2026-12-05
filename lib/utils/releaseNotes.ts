@@ -22,6 +22,20 @@ export function normaliseVersion(value: string | null | undefined): string {
 		.trim();
 }
 
+/** Same version ignoring a leading v and trailing zero parts: "v3.6.0" = "3.6" = "3.6.0"; "3.6.1" ≠ "3.6". */
+export function versionsMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+	const parts = (v: string | null | undefined) => {
+		const p = normaliseVersion(v)
+			.split(".")
+			.map((n) => Number.parseInt(n, 10) || 0);
+		while (p.length > 1 && p[p.length - 1] === 0) p.pop();
+		return p.join(".");
+	};
+	const na = normaliseVersion(a);
+	const nb = normaliseVersion(b);
+	return Boolean(na && nb) && parts(na) === parts(nb);
+}
+
 export function parseReleaseNotes(text: string | null | undefined): ReleaseEntry[] {
 	const entries: Array<{ version: string; lines: string[] }> = [];
 	for (const line of String(text ?? "").split(/\r?\n/)) {
@@ -45,6 +59,14 @@ export function getReleaseEntry(
 ): ReleaseEntry | null {
 	const entries = parseReleaseNotes(text);
 	if (entries.length === 0) return null;
-	const wanted = normaliseVersion(versionNumber);
-	return (wanted && entries.find((e) => e.version === wanted)) || entries[0];
+	return findReleaseEntry(entries, versionNumber) ?? entries[0];
+}
+
+/** The entry for exactly this version (see versionsMatch), or null; no fallback to the newest entry. */
+export function findReleaseEntry(
+	textOrEntries: string | null | undefined | ReleaseEntry[],
+	version: string | null | undefined,
+): ReleaseEntry | null {
+	const entries = Array.isArray(textOrEntries) ? textOrEntries : parseReleaseNotes(textOrEntries);
+	return entries.find((e) => versionsMatch(e.version, version)) ?? null;
 }

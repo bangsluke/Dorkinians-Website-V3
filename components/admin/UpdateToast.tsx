@@ -101,7 +101,11 @@ export default function UpdateToast({ onClose }: UpdateToastProps) {
 									</div>
 									<div>
 										<h3 className='text-white font-semibold'>Update Available</h3>
-										<p className='text-white/80 text-sm'>Version {updateInfo.version} is ready to install</p>
+										<p className='text-white/80 text-sm'>
+											{updateInfo.version
+												? `Version ${updateInfo.version} is ready to install`
+												: "A new version is ready to install"}
+										</p>
 										{updateInfo.releaseNotes && (
 											<p className='text-white/60 text-xs mt-1 whitespace-pre-wrap max-h-32 overflow-y-auto'>
 												{updateInfo.releaseNotes}

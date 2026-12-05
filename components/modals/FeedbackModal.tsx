@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, BugAntIcon, LightBulbIcon } from "@heroicons/react/24/outline";
-import { appConfig } from "@/config/config";
+import { APP_VERSION } from "@/lib/config/appVersion";
 import Input, { Textarea } from "@/components/ui/Input";
 import FullscreenModalContent from "./FullscreenModalContent";
 import ModalWrapper from "./ModalWrapper";
@@ -80,7 +80,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 					type: feedbackType,
 					name: name.trim(),
 					message: message.trim(),
-					version: appConfig.version,
+					version: APP_VERSION,
 					timestamp: new Date().toISOString(),
 				}),
 			});
