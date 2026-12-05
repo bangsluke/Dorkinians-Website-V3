@@ -51,6 +51,53 @@ describe("Unit - pwaUpdateService", () => {
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
 		expect(result.isUpdateAvailable).toBe(true);
+		// Default fetch mock has no json(), so there are no release notes and no hard-coded fallback.
+		expect(result.releaseNotes).toBeUndefined();
+	});
+
+	test("checkForUpdates takes version and notes from the SiteDetail changelog", async () => {
+		(global as any).fetch = jest.fn((url: string) =>
+			Promise.resolve(
+				String(url).startsWith("/api/site-details")
+					? {
+							ok: true,
+							json: async () => ({
+								versionNumber: "v3.6",
+								versionReleaseDetails: "v3.6 - Player images being added\nv3.5 - Speed improvements",
+							}),
+						}
+					: { ok: true },
+			),
+		);
+		const registration: any = {
+			waiting: { postMessage: jest.fn() },
+			installing: null,
+			update: jest.fn(async () => undefined),
+			addEventListener: jest.fn(),
+			removeEventListener: jest.fn(),
+		};
+		Object.defineProperty(global, "window", {
+			value: { location: { origin: "http://localhost:3000", reload: jest.fn() } },
+			configurable: true,
+		});
+		Object.defineProperty(global, "navigator", {
+			value: {
+				serviceWorker: {
+					getRegistration: jest.fn(async () => registration),
+					controller: {},
+					addEventListener: jest.fn(),
+					removeEventListener: jest.fn(),
+				},
+			},
+			configurable: true,
+		});
+
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		const result = await pwaUpdateService.checkForUpdates();
+		expect(result.isUpdateAvailable).toBe(true);
+		expect(result.version).toBe("3.6");
+		expect(result.releaseNotes).toBe("Player images being added");
+		expect((global as any).fetch).toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
 	});
 
 	test("activateUpdate waits for controllerchange before reload and returns success", async () => {
