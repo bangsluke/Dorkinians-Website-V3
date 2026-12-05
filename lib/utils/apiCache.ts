@@ -169,6 +169,7 @@ export const CACHE_TTLS: Record<string, number> = {
 	"/api/player-stats-bootstrap": 5 * 60 * 1000, // 5 minutes
 	"/api/captains/data": 60 * 60 * 1000, // 1 hour (season roster changes rarely)
 	"/api/club-badge-leaderboard": 60 * 60 * 1000, // 1 hour
+	"/api/player-badges/club-aggregates": 5 * 60 * 1000, // 5 minutes (club-wide leaders/counts)
 
 	// Dynamic data - shorter TTL
 	"/api/player-seasonal-stats": 5 * 60 * 1000, // 5 minutes
