@@ -408,13 +408,15 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 	});
 
 	test("statsTopPlayersShowAll: Show all opens modal on Team and Club Stats", async ({ page }) => {
+		// Top 5 data comes from rate-limited APIs (60/min per IP); the client waits out a 429 before rendering.
+		test.setTimeout(240_000);
 		await openStatsReady(page);
 
 		expect(await clickStatsSubPage(page, "team-stats"), "Could not open Team Stats.").toBe(true);
 		const teamShowAll = page.locator("#team-top-players").getByRole("button", { name: /^Show all$/i });
 		await scrollIntoViewCapped(teamShowAll);
 		await expect(teamShowAll, "Team Stats Show all must be visible when statsTopPlayersShowAll is on.").toBeVisible({
-			timeout: 15000,
+			timeout: 90000,
 		});
 		await teamShowAll.click();
 		await expect(page.getByRole("heading", { name: /Top 25/i }).first()).toBeVisible({ timeout: 10000 });
@@ -424,7 +426,7 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 		const clubShowAll = page.locator("#club-top-players").getByRole("button", { name: /^Show all$/i });
 		await scrollIntoViewCapped(clubShowAll);
 		await expect(clubShowAll, "Club Stats Show all must be visible when statsTopPlayersShowAll is on.").toBeVisible({
-			timeout: 15000,
+			timeout: 90000,
 		});
 		await clubShowAll.click();
 		await expect(page.getByRole("heading", { name: /Top 25/i }).first()).toBeVisible({ timeout: 10000 });
