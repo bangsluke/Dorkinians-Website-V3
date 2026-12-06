@@ -557,13 +557,22 @@ test.describe("Stats Page Tests", () => {
 			return;
 		}
 		const mobile = isMobileProject(testInfo);
-		if (mobile) {
-			await page.getByTestId("header-menu").click({ timeout: 15000 });
-		} else {
-			await page.getByTestId("nav-sidebar-menu").click({ timeout: 15000 });
+		const menuButton = page.getByTestId(mobile ? "header-menu" : "nav-sidebar-menu").first();
+		const navHeading = page.getByRole("heading", { name: "Stats Navigation" });
+		// Click-and-verify: on slow mobile runs the first tap can land before hydration (or while the
+		// first-visit menu tooltip is animating) and is silently dropped, so re-tap until the menu opens.
+		await expect(menuButton).toBeVisible({ timeout: 15000 });
+		for (let attempt = 0; attempt < 3; attempt++) {
+			await menuButton.click({ timeout: 15000 });
+			// waitFor, not isVisible: isVisible ignores its timeout and returns immediately.
+			const opened = await navHeading
+				.waitFor({ state: "visible", timeout: 5000 })
+				.then(() => true)
+				.catch(() => false);
+			if (opened) break;
 		}
 		// Modal / drawer lists every in-page anchor; choosing one scrolls the main stats column.
-		await expect(page.getByRole("heading", { name: "Stats Navigation" })).toBeVisible({ timeout: 15000 });
+		await expect(navHeading).toBeVisible({ timeout: 10000 });
 		await page.getByTestId("stats-nav-menu-player-stats").click({ timeout: 15000 });
 		if (await page.getByRole("heading", { name: /No player data available/i }).isVisible({ timeout: 3000 }).catch(() => false)) {
 			test.skip(true, "No player data after opening stats nav - skipping link assertions.");

@@ -24,6 +24,7 @@ const {
 	buildTestAllEmailInnerHtml,
 	buildTestAllEmailPlainText,
 } = require(path.join(__dirname, "..", "..", "lib", "email", "testAllSummaryEmail"));
+const { classifyPlaywrightFailures } = require(path.join(__dirname, "e2eFailureClassifier"));
 
 // Load environment variables
 require("dotenv").config();
@@ -152,6 +153,51 @@ async function runCommand(command, description, suppressOutput = false, envOverr
 	return runCommandStreaming(command, description, envOverrides);
 }
 
+/** One HTTPS/HTTP GET to the site under test; resolves with a short status description. */
+function probeSite(url, timeoutMs = 15000) {
+	return new Promise((resolve) => {
+		let client;
+		try {
+			client = new URL(url).protocol === "https:" ? require("https") : require("http");
+		} catch {
+			resolve({ ok: false, detail: `invalid URL ${url}` });
+			return;
+		}
+		// rejectUnauthorized:false mirrors Playwright's ignoreHTTPSErrors; a TLS *protocol* failure still errors.
+		const req = client.get(url, { timeout: timeoutMs, rejectUnauthorized: false }, (res) => {
+			res.resume();
+			resolve({ ok: res.statusCode < 500, detail: `HTTP ${res.statusCode}` });
+		});
+		req.on("timeout", () => req.destroy(new Error(`timed out after ${timeoutMs}ms`)));
+		req.on("error", (err) => resolve({ ok: false, detail: `${err.code || ""} ${err.message}`.trim() }));
+	});
+}
+
+/**
+ * Split E2E failures into "could not reach the site" vs real test failures, and probe the site now.
+ * A burst of TLS/connection errors means hosting/edge trouble (or the runner IP being blocked),
+ * not an app regression; say so loudly so the failure is triaged correctly.
+ */
+async function reportE2eFailureBreakdown(output) {
+	const { network, test: testFailures, total } = classifyPlaywrightFailures(output);
+	if (total === 0) return;
+	printInfo(`E2E failure breakdown: ${testFailures.length} test failure(s), ${network.length} network/TLS failure(s) reaching the site.`);
+	if (network.length === 0) return;
+
+	const siteUrl = process.env.WEBSITE_URL || process.env.BASE_URL || "http://localhost:3000";
+	const probe = await probeSite(siteUrl);
+	const message =
+		`${network.length} E2E test(s) failed before getting any HTTP response (TLS/connection errors such as ` +
+		`net::ERR_SSL_PROTOCOL_ERROR / EPROTO). This is site hosting / edge connectivity, not an app assertion. ` +
+		`Site probe after the run: ${probe.ok ? "reachable" : "UNREACHABLE"} (${probe.detail}). ` +
+		`If it is reachable now, the outage was transient (edge blip or runner IP temporarily blocked) - re-run the workflow.`;
+	printError(message);
+	if (process.env.GITHUB_ACTIONS) {
+		// Workflow annotation so the cause is visible on the run summary page without opening logs.
+		console.log(`::warning title=E2E site connectivity::${message}`);
+	}
+}
+
 function getWorkflowTriggerLabel() {
 	const label = process.env.WORKFLOW_TRIGGER_LABEL;
 	return typeof label === "string" && label.trim() ? label.trim() : "";
@@ -238,6 +284,7 @@ async function runAllSuites() {
 
 	if (!results.e2e) {
 		hasFailures = true;
+		await reportE2eFailureBreakdown(runCommand.lastOutput || "");
 	}
 
 	// 5. Chatbot Report

@@ -1094,7 +1094,10 @@ export default function TeamStats() {
 					<div className='w-full max-w-xs'>
 						<Listbox value={selectedTeam} onChange={handleTeamSelect}>
 							<div className='relative'>
-								<Listbox.Button className='relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-xs md:text-sm'>
+								<Listbox.Button
+									data-testid='team-stats-team-select'
+									data-selected-team={selectedTeam || ""}
+									className='relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-xs md:text-sm'>
 									<span className='block truncate text-white'>
 										{selectedTeam || "Select a team"}
 									</span>
