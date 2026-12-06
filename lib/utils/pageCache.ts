@@ -72,6 +72,17 @@ export function isCacheValid(cachedData: CachedPageData | null): boolean {
 	return age < cachedData.ttl;
 }
 
+const RATE_LIMIT_MAX_RETRIES = 2;
+const RATE_LIMIT_DEFAULT_WAIT_MS = 2000;
+const RATE_LIMIT_MAX_WAIT_MS = 60_000;
+
+/** Wait implied by a 429's Retry-After header (seconds), bounded so a bad header cannot stall forever. */
+export function getRetryAfterMs(response: Pick<Response, "headers">): number {
+	const seconds = Number(response.headers.get("Retry-After"));
+	if (!Number.isFinite(seconds) || seconds <= 0) return RATE_LIMIT_DEFAULT_WAIT_MS;
+	return Math.min(seconds * 1000 + 250, RATE_LIMIT_MAX_WAIT_MS);
+}
+
 // Cached fetch helper function (stale-while-revalidate when entry exists but TTL expired)
 export async function cachedFetch<T = any>(
 	endpoint: string,
@@ -102,7 +113,13 @@ export async function cachedFetch<T = any>(
 			fetchOptions.body = JSON.stringify(body);
 		}
 
-		const response = await fetch(endpoint, fetchOptions);
+		let response = await fetch(endpoint, fetchOptions);
+
+		// Rate limited (shared per-IP data API limit): wait out Retry-After and retry instead of failing the section.
+		for (let attempt = 0; response.status === 429 && attempt < RATE_LIMIT_MAX_RETRIES; attempt++) {
+			await new Promise((resolve) => setTimeout(resolve, getRetryAfterMs(response)));
+			response = await fetch(endpoint, fetchOptions);
+		}
 
 		if (!response.ok) {
 			throw new Error(`HTTP error! status: ${response.status}`);
