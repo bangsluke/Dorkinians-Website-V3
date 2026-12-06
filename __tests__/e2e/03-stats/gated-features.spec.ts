@@ -216,16 +216,34 @@ async function findPlayerWithPositiveImpact(request: APIRequestContext): Promise
 	return DEFAULT_PLAYER;
 }
 
+/**
+ * Team the Team Stats page is actually showing. Reads the selector's data attribute rather than
+ * guessing from button text: a /team/i text match previously picked the "Team Stats" nav button,
+ * so the API was queried for a non-existent team ("Team Stats" → 0 recordings) and the test flaked.
+ */
 async function selectedTeamLabel(page: Page): Promise<string> {
-	const teamButton = page
-		.locator("button")
-		.filter({ hasText: /XI|Whole Club|1s|2s|3s|4s|5s|6s|7s|8s|team/i })
-		.first();
-	if (await teamButton.isVisible({ timeout: 5000 }).catch(() => false)) {
-		const text = (await teamButton.innerText()).trim();
-		if (text.length > 0) return text.split("\n")[0]!.trim();
+	const teamSelect = page.getByTestId("team-stats-team-select").first();
+	const hasTestId = await teamSelect
+		.waitFor({ state: "visible", timeout: 15000 })
+		.then(() => true)
+		.catch(() => false);
+	if (!hasTestId) {
+		// Fallback for deploys that predate the test id: the Listbox button holds an XI / Whole Club label.
+		// Anchored regex so nav buttons such as "Team Stats" can never match.
+		const legacy = page
+			.locator("button")
+			.filter({ hasText: /^\s*(\d+(st|nd|rd|th) XI|Whole Club)\s*$/i })
+			.first();
+		await expect(legacy, "Team Stats team selector must render.").toBeVisible({ timeout: 5000 });
+		return (await legacy.innerText()).split("\n")[0]!.trim();
 	}
-	return "1st XI";
+	await expect
+		.poll(async () => ((await teamSelect.getAttribute("data-selected-team")) ?? "").trim(), {
+			message: "Team Stats never selected a team.",
+			timeout: 15000,
+		})
+		.not.toBe("");
+	return ((await teamSelect.getAttribute("data-selected-team")) ?? "").trim();
 }
 
 test.describe("Gated feature sign-off (production-hidden flags)", () => {

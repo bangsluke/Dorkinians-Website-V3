@@ -61,6 +61,12 @@ export default defineConfig({
 		{
 			name: 'Mobile Chrome',
 			use: { ...devices['Pixel 7'] },
+			/* Viewport-independent specs run once (chromium only). Every request in CI hits the shared
+			 * deployed site from one runner IP; duplicating these (the load audit disables the HTTP cache
+			 * and does repeated cold loads) only adds traffic late in the run, which is when the edge
+			 * started refusing TLS handshakes (net::ERR_SSL_PROTOCOL_ERROR). The audit also writes a single
+			 * AGENT_REPORT.md, so a second run just overwrote the desktop results. */
+			testIgnore: ['**/08-api/**', '**/10-performance/**'],
 		},
 	],
 
