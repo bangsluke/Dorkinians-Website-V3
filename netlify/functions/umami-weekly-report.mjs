@@ -1349,6 +1349,6 @@ export default async () => {
 		return new Response(JSON.stringify({ ok: true }), { status: 200 });
 	} catch (err) {
 		console.error("umami-weekly-report failed", err);
-		return new Response(JSON.stringify({ error: String(err?.message || err) }), { status: 500 });
+		return new Response(JSON.stringify({ error: "umami-weekly-report failed; see the function log" }), { status: 500 });
 	}
 };

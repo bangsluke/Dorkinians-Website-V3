@@ -55,20 +55,20 @@ class LoggingService {
 	private output(message: string, data?: any, level: "log" | "warn" | "error" = "log"): void {
 		// Server-side logging
 		if (level === "log") {
-			console.log(message, data);
+			console.log("%s", message, data);
 		} else if (level === "warn") {
-			console.warn(message, data);
+			console.warn("%s", message, data);
 		} else {
-			console.error(message, data);
+			console.error("%s", message, data);
 		}
 
 		// Client-side logging (will show in browser console)
 		if (level === "log") {
-			console.log(`🤖 [CLIENT] ${message}`, data);
+			console.log("%s", `🤖 [CLIENT] ${message}`, data);
 		} else if (level === "warn") {
-			console.warn(`🤖 [CLIENT] ${message}`, data);
+			console.warn("%s", `🤖 [CLIENT] ${message}`, data);
 		} else {
-			console.error(`🤖 [CLIENT] ${message}`, data);
+			console.error("%s", `🤖 [CLIENT] ${message}`, data);
 		}
 	}
 }

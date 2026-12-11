@@ -177,18 +177,18 @@ export function log(level: LogLevel, message: string, data?: any): void {
 	// Note: console override in layout.tsx filters these, so we use the correct method
 	switch (level) {
 		case 'error':
-			console.error(`[${new Date().toISOString()}] ${message}`, sanitized);
+			console.error("%s", `[${new Date().toISOString()}] ${message}`, sanitized);
 			break;
 		case 'warn':
-			console.warn(`[${new Date().toISOString()}] ${message}`, sanitized);
+			console.warn("%s", `[${new Date().toISOString()}] ${message}`, sanitized);
 			break;
 		case 'info':
 			// Use console.info for 'info' level (console override allows info/debug levels)
-			console.info(`[${new Date().toISOString()}] ${message}`, sanitized);
+			console.info("%s", `[${new Date().toISOString()}] ${message}`, sanitized);
 			break;
 		case 'debug':
 			// Use console.log for 'debug' level (console override only allows debug level)
-			console.log(`[DEBUG ${new Date().toISOString()}] ${message}`, sanitized);
+			console.log("%s", `[DEBUG ${new Date().toISOString()}] ${message}`, sanitized);
 			break;
 	}
 }

@@ -1059,7 +1059,7 @@ function generateEmailContent(testResults) {
 						/should handle (.+?) (?:stat|advanced stat|home\/away stat|team appearance stat|team goal stat|seasonal appearance stat|seasonal goal stat|positional stat) correctly/,
 						"$1",
 					);
-					statKey = statKey.replace(/\s+/g, "").replace(/%/g, "%");
+					statKey = statKey.replace(/\s+/g, "");
 
 					// Generate question template for Jest parsing (STAT_TEST_CONFIGS not available here)
 					const questionTemplate = `How many ${statKey.toLowerCase()} does {playerName} have?`;

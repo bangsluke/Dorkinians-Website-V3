@@ -151,7 +151,7 @@ export async function getSeasonDataFromJSON(season: string): Promise<SeasonLeagu
 
 		return data;
 	} catch (error) {
-		console.error(`Error reading season data for ${season}:`, error);
+		console.error("%s", `Error reading season data for ${season}:`, error);
 		return null;
 	}
 }
@@ -363,7 +363,7 @@ export async function getTeamSeasonData(
 
 		return null;
 	} catch (error) {
-		console.error(`Error fetching team season data for ${teamName} in ${season}:`, error);
+		console.error("%s", `Error fetching team season data for ${teamName} in ${season}:`, error);
 		return null;
 	}
 }
@@ -622,7 +622,7 @@ export async function getPlayerHighestLeagueFinish(playerName: string): Promise<
 		
 		return bestPosition;
 	} catch (error) {
-		console.error(`Error fetching player highest league finish for ${playerName}:`, error);
+		console.error("%s", `Error fetching player highest league finish for ${playerName}:`, error);
 		return null;
 	}
 }
