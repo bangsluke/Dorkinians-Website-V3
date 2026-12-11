@@ -1278,7 +1278,7 @@ export class PlayerQueryBuilder {
 				// Map team entity to normalized team name (e.g., "2s" -> "2nd XI")
 				const teamName = TeamMappingUtils.mapTeamName(teamEntities[0]);
 				// Escape single quotes in team name for Cypher query
-				const escapedTeamName = teamName.replace(/'/g, "\\'");
+				const escapedTeamName = teamName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 				teamFilter = ` AND md.team = '${escapedTeamName}'`;
 			}
 			
@@ -1393,7 +1393,7 @@ export class PlayerQueryBuilder {
 			
 			if (teamEntities.length > 0) {
 				const teamName = TeamMappingUtils.mapTeamName(teamEntities[0]);
-				const escapedTeamName = teamName.replace(/'/g, "\\'");
+				const escapedTeamName = teamName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 				teamFilter = ` AND md.team = '${escapedTeamName}'`;
 			}
 
@@ -1425,7 +1425,7 @@ export class PlayerQueryBuilder {
 			
 			if (teamEntities.length > 0) {
 				const teamName = TeamMappingUtils.mapTeamName(teamEntities[0]);
-				const escapedTeamName = teamName.replace(/'/g, "\\'");
+				const escapedTeamName = teamName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 				teamFilter = ` AND md.team = '${escapedTeamName}'`;
 			}
 			
@@ -1445,7 +1445,7 @@ export class PlayerQueryBuilder {
 			
 			if (teamEntities.length > 0) {
 				const teamName = TeamMappingUtils.mapTeamName(teamEntities[0]);
-				const escapedTeamName = teamName.replace(/'/g, "\\'");
+				const escapedTeamName = teamName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 				teamFilter = ` AND md.team = '${escapedTeamName}'`;
 			}
 			
@@ -1465,7 +1465,7 @@ export class PlayerQueryBuilder {
 			
 			if (teamEntities.length > 0) {
 				const teamName = TeamMappingUtils.mapTeamName(teamEntities[0]);
-				const escapedTeamName = teamName.replace(/'/g, "\\'");
+				const escapedTeamName = teamName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 				teamFilter = ` AND md.team = '${escapedTeamName}'`;
 			}
 			
