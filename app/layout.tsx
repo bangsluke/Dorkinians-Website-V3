@@ -19,6 +19,12 @@ import { validateEnv } from "@/lib/config/envValidation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { logError } from "@/lib/utils/logger";
 import { featureFlags } from "@/config/config";
+import {
+	CLOUDFLARE_BEACON_SRC,
+	cloudflareAnalyticsEnabled,
+	cloudflareBeaconConfig,
+	umamiAnalyticsEnabled,
+} from "@/lib/analytics/provider";
 
 // Validate environment variables at app startup
 if (process.env.NODE_ENV !== "development") {
@@ -88,6 +94,9 @@ export const viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
 	const umamiScriptUrl = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL;
 	const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+	// Analytics provider switch (lib/analytics/provider.ts): Umami stays available behind NEXT_PUBLIC_ANALYTICS_PROVIDER.
+	const showUmami = featureFlags.umamiAnalytics || umamiAnalyticsEnabled;
+	const cfBeaconToken = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
 
 	// Read nonce from request headers set by middleware (async in Next.js 15+)
 	const headersList = await headers();
@@ -276,10 +285,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 					<DynamicChunksPrefetch />
 					<PWAUpdateNotification />
 					<WebVitals />
-					{featureFlags.umamiAnalytics && umamiScriptUrl && umamiWebsiteId && (
+					{showUmami && umamiScriptUrl && umamiWebsiteId && (
 						<Script async defer data-website-id={umamiWebsiteId} src={umamiScriptUrl} strategy='lazyOnload' nonce={nonce} />
 					)}
-					{featureFlags.umamiAnalytics ? <UmamiAnalytics /> : null}
+					{showUmami ? <UmamiAnalytics /> : null}
+					{cloudflareAnalyticsEnabled && cfBeaconToken && (
+						<Script
+							defer
+							src={CLOUDFLARE_BEACON_SRC}
+							data-cf-beacon={cloudflareBeaconConfig(cfBeaconToken)}
+							strategy='afterInteractive'
+							nonce={nonce}
+						/>
+					)}
 					{/* End of body: avoids blocking parse of children; same sanitizer as before (head was parse-blocking) */}
 					{/* suppressHydrationWarning: server may render nonce="" when x-csp-nonce is absent; dev/client can differ (see Next hydration docs). */}
 					<script
