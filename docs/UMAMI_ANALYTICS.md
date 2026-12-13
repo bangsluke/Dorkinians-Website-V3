@@ -1,5 +1,8 @@
 # Umami analytics - Dorkinians V3
 
+> **Analytics provider switch (from December 2026).** The site now uses Cloudflare Web Analytics by default. Umami is kept, not removed: set `NEXT_PUBLIC_ANALYTICS_PROVIDER` to `umami` (or `both`) in Netlify and redeploy to bring the Umami script and `trackEvent` custom events back. The switch lives in `lib/analytics/provider.ts`; `featureFlags.umamiAnalytics` still forces Umami on. The Umami weekly report needs Umami Pro (API access) or a self-hosted Umami. See `docs/CLOUDFLARE_ANALYTICS_PLAN.md`.
+
+
 Central reference for **custom events**, **client helper usage**, and the **Netlify weekly email report**.
 
 ## Client instrumentation
