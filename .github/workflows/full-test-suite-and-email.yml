@@ -1,3 +1,4 @@
+# vuln-auto-merge: run-after-merge (the dependency auto-merge workflow starts this after merging a PR)
 name: Full test suite (test:all) and summary email
 
 on:
