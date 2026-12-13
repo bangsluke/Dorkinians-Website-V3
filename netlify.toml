@@ -14,6 +14,9 @@
   NEXT_PUBLIC_SITE_VARIANT = "develop"
 
 [build]
+  # Skip the Netlify build when nothing that affects the site changed (only .github/ or README-type files).
+  # Netlify skips the build when this exits 0. It always builds if there's no previous build to compare with.
+  ignore = '''if [ -z "$CACHED_COMMIT_REF" ] || [ "$CACHED_COMMIT_REF" = "$COMMIT_REF" ]; then exit 1; fi; git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)CLAUDE.md' ':(exclude)AGENTS.md' '''
   # Next server bundle on Netlify may not receive site env in process.env; sync script writes
   # .env.production at build time so it is packaged with the OpenNext server handler.
   command = "node scripts/sync-build-env-to-dotenv.cjs && npm run build"

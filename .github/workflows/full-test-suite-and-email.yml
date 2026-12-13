@@ -21,6 +21,10 @@ concurrency:
  group: full-test-suite-e2e
  cancel-in-progress: false
 
+
+permissions:
+  contents: read
+
 jobs:
  dev_e2e:
   name: Dev branch E2E
