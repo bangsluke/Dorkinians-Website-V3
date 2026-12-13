@@ -64,7 +64,8 @@ export default function ChatbotInterface() {
 		if (typeof window !== "undefined") {
 			let id = sessionStorage.getItem("chatbotSessionId");
 			if (!id) {
-				id = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+				// Unguessable: the server keys each visitor's conversation context on this id.
+				id = `session_${crypto.randomUUID()}`;
 				sessionStorage.setItem("chatbotSessionId", id);
 			}
 			return id;

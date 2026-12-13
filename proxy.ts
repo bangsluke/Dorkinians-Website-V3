@@ -50,16 +50,16 @@ export function proxy(request: NextRequest) {
 	// strict-dynamic would ignore that host and the table would stay on "Data loading....".
 	const scriptSrc = isFullTimeEmbed
 		? "script-src 'self' 'unsafe-inline' https://*.thefa.com"
-		: `script-src 'self' 'strict-dynamic' 'nonce-${nonce}'${unsafeEval} ${scriptHashes} https://fonts.googleapis.com https://*.umami.is`;
+		: `script-src 'self' 'strict-dynamic' 'nonce-${nonce}'${unsafeEval} ${scriptHashes} https://fonts.googleapis.com https://*.umami.is https://static.cloudflareinsights.com`;
 
 	const csp = [
 		"default-src 'self'",
 		scriptSrc,
-		`script-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googleapis.com https://*.umami.is${fullTimeSources}`,
+		`script-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.googleapis.com https://*.umami.is https://static.cloudflareinsights.com${fullTimeSources}`,
 		`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com${fullTimeSources}`,
 		`font-src 'self' https://fonts.gstatic.com data:${fullTimeSources}`,
 		`img-src 'self' data: https://docs.google.com https://*.googleusercontent.com https://maps.googleapis.com https://maps.gstatic.com https://bangsluke-assets.netlify.app blob:${fullTimeSources}`,
-		`connect-src 'self' https://*.herokuapp.com https://*.netlify.app https://*.umami.is https://api-gateway.umami.dev https://*.databases.neo4j.io https://accounts.google.com https://oauth2.googleapis.com https://*.googleapis.com${fullTimeConnect}`,
+		`connect-src 'self' https://*.herokuapp.com https://*.netlify.app https://*.umami.is https://api-gateway.umami.dev https://cloudflareinsights.com https://*.databases.neo4j.io https://accounts.google.com https://oauth2.googleapis.com https://*.googleapis.com${fullTimeConnect}`,
 		`frame-src 'self' https://docs.google.com https://accounts.google.com${fullTimeSources}`,
 		"object-src 'none'",
 		"base-uri 'self'",

@@ -194,7 +194,7 @@ async function getTeamLeagueDataForSeason(teamKey: string, season: string): Prom
 
 		return null;
 	} catch (error) {
-		console.error(`Error fetching team league data for ${teamKey} in ${season}:`, error);
+		console.error("%s", `Error fetching team league data for ${teamKey} in ${season}:`, error);
 		return null;
 	}
 }
