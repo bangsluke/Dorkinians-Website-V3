@@ -11,7 +11,8 @@ import Skeleton from "react-loading-skeleton";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { generatePageCacheKey } from "@/lib/utils/pageCache";
-import { pickDefaultCalendarYear } from "@/lib/wrapped/periodFilter";
+import { pickDefaultCalendarYear, wrappedFriendliesQuery } from "@/lib/wrapped/periodFilter";
+import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { isCalendarWrappedPromoMonth, isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 import type { PlayerData } from "@/lib/stores/navigation";
@@ -220,12 +221,23 @@ export default function PlayerProfileView({
 		};
 	}, [pastSeasonsOpen]);
 
+	const friendliesToggleReleased = useFeatureRelease("wrappedFriendliesToggle");
+	const [includeWrappedFriendlies, setIncludeWrappedFriendlies] = useState(false);
+	const withWrappedFriendlies = useCallback(
+		(href: string): string => {
+			const q = wrappedFriendliesQuery(friendliesToggleReleased && includeWrappedFriendlies);
+			if (!q) return href;
+			return `${href}${href.includes("?") ? "&" : "?"}${q}`;
+		},
+		[friendliesToggleReleased, includeWrappedFriendlies],
+	);
+
 	const openWrappedHref = useMemo(() => {
 		if (!wrappedSlug) return null;
 		const base = `/wrapped/${wrappedSlug}`;
-		if (!wrappedSelectedSeason || wrappedSeasons.length <= 1) return base;
-		return `${base}?season=${encodeURIComponent(wrappedSelectedSeason)}`;
-	}, [wrappedSlug, wrappedSelectedSeason, wrappedSeasons.length]);
+		if (!wrappedSelectedSeason || wrappedSeasons.length <= 1) return withWrappedFriendlies(base);
+		return withWrappedFriendlies(`${base}?season=${encodeURIComponent(wrappedSelectedSeason)}`);
+	}, [wrappedSlug, wrappedSelectedSeason, wrappedSeasons.length, withWrappedFriendlies]);
 
 	/** December promo: current calendar year if the player has apps in it, else their newest year. */
 	const calendarWrappedYear = useMemo(
@@ -234,8 +246,8 @@ export default function PlayerProfileView({
 	);
 	const calendarWrappedHref = useMemo(() => {
 		if (!wrappedSlug) return null;
-		return `/wrapped/${wrappedSlug}?year=${encodeURIComponent(calendarWrappedYear)}`;
-	}, [wrappedSlug, calendarWrappedYear]);
+		return withWrappedFriendlies(`/wrapped/${wrappedSlug}?year=${encodeURIComponent(calendarWrappedYear)}`);
+	}, [wrappedSlug, calendarWrappedYear, withWrappedFriendlies]);
 
 	const pastWrappedSeasons = useMemo(() => {
 		const cur = wrappedDefaultSeason ?? wrappedSelectedSeason;
@@ -552,6 +564,13 @@ export default function PlayerProfileView({
 										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
 										Open {calendarWrappedYear} Wrapped →
 									</Link>
+									{friendliesToggleReleased ? (
+										<WrappedFriendliesCheckbox
+											checked={includeWrappedFriendlies}
+											onChange={setIncludeWrappedFriendlies}
+											testId='player-profile-calendar-wrapped-friendlies'
+										/>
+									) : null}
 								</div>
 							</div>
 						) : null}
@@ -652,7 +671,7 @@ export default function PlayerProfileView({
 														setWrappedSelectedSeason(s);
 														setSeasonPickerOpen(false);
 														if (wrappedSlug) {
-															router.push(`/wrapped/${wrappedSlug}?season=${encodeURIComponent(s)}`);
+															router.push(withWrappedFriendlies(`/wrapped/${wrappedSlug}?season=${encodeURIComponent(s)}`));
 														}
 													}}>
 													{s}
@@ -670,6 +689,13 @@ export default function PlayerProfileView({
 										Open Season Wrapped
 										{wrappedSelectedSeason ? ` ${wrappedSelectedSeason}` : ""} →
 									</Link>
+									{friendliesToggleReleased ? (
+										<WrappedFriendliesCheckbox
+											checked={includeWrappedFriendlies}
+											onChange={setIncludeWrappedFriendlies}
+											testId='player-profile-season-wrapped-friendlies'
+										/>
+									) : null}
 								</div>
 							) : null}
 						</div>
@@ -816,6 +842,29 @@ export default function PlayerProfileView({
 				)}
 			</div>
 		</div>
+	);
+}
+
+function WrappedFriendliesCheckbox({
+	checked,
+	onChange,
+	testId,
+}: {
+	checked: boolean;
+	onChange: (next: boolean) => void;
+	testId: string;
+}) {
+	return (
+		<label className='mt-2 flex items-center justify-center gap-2 text-xs text-white/85 cursor-pointer select-none'>
+			<input
+				type='checkbox'
+				data-testid={testId}
+				checked={checked}
+				onChange={(e) => onChange(e.target.checked)}
+				className='h-4 w-4 cursor-pointer accent-[#E8C547]'
+			/>
+			Include friendlies in stats
+		</label>
 	);
 }
 

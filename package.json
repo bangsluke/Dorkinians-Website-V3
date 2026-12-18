@@ -1,6 +1,6 @@
 {
 	"name": "dorkinians-website-v3",
-	"version": "3.6.0",
+	"version": "3.6.2",
 	"description": "Dorkinians FC Statistics Website",
 	"private": true,
 	"scripts": {
@@ -17,6 +17,7 @@
 		"health:check": "node scripts/check-production-health.mjs",
 		"sync-config": "cd ../database-dorkinians && npm run sync-config",
 		"test": "node __tests__/scripts/test-all.js",
+		"check:feature-version": "node scripts/check-feature-version.mjs",
 		"test:all": "node __tests__/scripts/test-all.js",
 		"test:all:emails": "node __tests__/scripts/test-all.js --emails",
 		"test:all:debug": "node __tests__/scripts/test-all.js --debug",
