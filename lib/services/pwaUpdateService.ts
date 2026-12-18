@@ -1,3 +1,4 @@
+import { markDeviceUpToDate, markUpdateApplied } from "@/lib/features/appVersionGate";
 import { findReleaseEntry, getReleaseEntry, normaliseVersion } from "@/lib/utils/releaseNotes";
 
 // NOTE: This service is still actively used by the UpdateToast component on the main page (app/page.tsx)
@@ -166,7 +167,11 @@ class PWAUpdateService {
 	// NOTE: This method is still used by UpdateToast component on the main page for automatic update detection
 	// The manual "Check for Updates" button on Settings page has been disabled, but this method remains active
 	public checkForUpdates(): Promise<UpdateInfo> {
-		return this.detectUpdate().then((info) => this.withReleaseInfo(info));
+		return this.detectUpdate().then((info) => {
+			// Nothing waiting: this device is on the build it is running, so version-gated features can show.
+			if (!info.isUpdateAvailable) markDeviceUpToDate();
+			return this.withReleaseInfo(info);
+		});
 	}
 
 	private detectUpdate(): Promise<UpdateInfo> {
@@ -452,6 +457,7 @@ class PWAUpdateService {
 				const onControllerChange = () => {
 					try {
 						this.setLastUpdateDate(new Date());
+						markUpdateApplied();
 						sessionStorage.setItem(PWA_UPDATE_RESULT_KEY, "success");
 					} catch (error) {
 						console.error("[PWAUpdateService] Error persisting update success flag:", error);
