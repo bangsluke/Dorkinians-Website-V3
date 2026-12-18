@@ -22,7 +22,7 @@ export const RELEASED_FEATURES = {
 	/** Home "Wrapped Now Live" banner (Season Wrapped Apr–Aug, Calendar Wrapped in December). */
 	wrappedLiveBanner: "3.6.1",
 	/** "Include friendlies" checkbox under the profile's Open Wrapped links. */
-	wrappedFriendliesToggle: "3.6.1",
+	wrappedFriendliesToggle: "3.6.2",
 } as const satisfies Record<string, string>;
 
 export type ReleasedFeatureKey = keyof typeof RELEASED_FEATURES;
