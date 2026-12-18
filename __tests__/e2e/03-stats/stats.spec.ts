@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { isSeasonWrappedPromoMonth } from "../../../lib/wrapped/seasonWrappedPromo";
+import { isCalendarWrappedPromoMonth, isSeasonWrappedPromoMonth } from "../../../lib/wrapped/seasonWrappedPromo";
 import {
 	getVisibleNavButton,
 	isMobileProject,
@@ -795,6 +795,13 @@ test.describe("Stats Page Tests", () => {
 			const past = page.getByTestId("player-profile-see-past-seasons-wrapped");
 			await expect(past).toBeVisible({ timeout: 8000 });
 			expect(headlineTop).toBeLessThan(milestonesTop);
+		}
+		const calendarPromo = page.getByTestId("player-profile-calendar-wrapped");
+		if (isCalendarWrappedPromoMonth(new Date())) {
+			await expect(calendarPromo).toBeVisible({ timeout: 8000 });
+			await expect(page.getByTestId("player-profile-calendar-wrapped-link")).toHaveAttribute("href", /\/wrapped\/[^?]+\?year=\d{4}$/);
+		} else {
+			await expect(calendarPromo).toHaveCount(0);
 		}
 	});
 

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { getPlayerProfileHref } from "../../../lib/profile/slug";
+import { getActiveWrappedPromo } from "../../../lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "../../../lib/wrapped/slug";
 import { selectPlayer } from "../utils/testHelpers";
 
@@ -110,5 +111,24 @@ test.describe("Season Wrapped", () => {
 		}
 		const seasonParam = new URL(page.url()).searchParams.get("season");
 		expect(seasonParam).toBe(next);
+	});
+
+	test("10.x homepage shows the Wrapped live banner once, then it fades out", async ({ page }) => {
+		const promo = getActiveWrappedPromo(new Date());
+		await page.goto("/");
+		const banner = page.getByTestId("wrapped-live-banner");
+		if (!promo) {
+			await expect(banner).toHaveCount(0);
+			return;
+		}
+		const title = promo.period === "calendar" ? `${promo.label} Wrapped Now Live` : `Season ${promo.label} Wrapped Now Live`;
+		await expect(banner).toBeVisible({ timeout: 10000 });
+		await expect(banner).toContainText(title);
+		await expect(banner).toHaveCount(0, { timeout: 8000 });
+
+		// Once per tab session: a reload does not show it again.
+		await page.reload();
+		await page.waitForTimeout(1500);
+		await expect(banner).toHaveCount(0);
 	});
 });

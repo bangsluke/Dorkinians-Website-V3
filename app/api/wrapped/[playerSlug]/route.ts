@@ -29,18 +29,22 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 
 		const { searchParams } = new URL(request.url);
 		const season = searchParams.get("season")?.trim() || undefined;
+		const year = searchParams.get("year")?.trim() || undefined;
 		const metaOnly = searchParams.get("meta") === "1";
 		const stage = searchParams.get("stage")?.trim();
 
 		if (metaOnly) {
-			const meta = await computeWrappedSeasonMetadata({ playerName: name, season });
+			const meta = await computeWrappedSeasonMetadata({ playerName: name, season, year });
 			if ("error" in meta) {
 				return NextResponse.json({ error: meta.error }, { status: meta.status, headers: corsHeaders });
 			}
 			return NextResponse.json(
 				{
+					period: meta.data.period,
 					seasonsAvailable: meta.data.seasonsAvailable,
+					yearsAvailable: meta.data.yearsAvailable,
 					season: meta.data.seasonLabel,
+					...(meta.data.period === "calendar" ? { year: meta.data.seasonLabel } : {}),
 				},
 				{ headers: { ...corsHeaders, "Cache-Control": "public, max-age=300" } },
 			);
@@ -51,6 +55,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 			const initial = await computeWrappedInitialData({
 				playerName: name,
 				season,
+				year,
 				sitePublicOrigin: origin,
 			});
 			if ("error" in initial) {
@@ -62,6 +67,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 		const result = await computeWrappedData({
 			playerName: name,
 			season,
+			year,
 			sitePublicOrigin: origin,
 		});
 
