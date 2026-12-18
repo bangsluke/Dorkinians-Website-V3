@@ -52,6 +52,7 @@ const Settings = dynamic(() => wrapDynamicImport(() => import("@/components/page
 });
 
 import UpdateToast from "@/components/admin/UpdateToast";
+import WrappedLiveBanner from "@/components/home/WrappedLiveBanner";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import DevClearStorageFAB from "@/components/admin/DevClearStorageFAB";
 import Neo4jPreWarm from "@/components/Neo4jPreWarm";
@@ -500,6 +501,9 @@ export default function HomePage() {
 
 			{/* Update Toast */}
 			{showUpdateToast && <UpdateToast onClose={() => setShowUpdateToast(false)} />}
+
+			{/* Season / Calendar Wrapped launch announcement (fades out) */}
+			<WrappedLiveBanner />
 
 			{/* Development Clear Storage FAB */}
 			<DevClearStorageFAB />

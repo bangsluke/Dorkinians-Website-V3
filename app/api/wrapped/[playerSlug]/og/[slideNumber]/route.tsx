@@ -24,16 +24,18 @@ function formatPenaltySuffix(count: number): string {
 }
 
 function slideTitle(n: number, data: WrappedData): { title: string; subtitle: string } {
+	const isCalendar = data.period === "calendar";
+	const periodNoun = isCalendar ? "year" : "season";
 	switch (n) {
 		case 1:
 			return {
-				title: "Season overview",
+				title: isCalendar ? `${data.season} overview` : "Season overview",
 				subtitle: `${data.totalMatches} apps · ${data.totalMinutes} mins · ${data.totalStarts} starts · ${data.mostPlayedPosition} · ${data.wrappedDominantTeam || "-"} · ${data.totalGoals + data.totalPenaltiesScored}G ${formatPenaltySuffix(data.totalPenaltiesScored)} ${data.totalAssists}A · ${data.totalMom} MoM`,
 			};
 		case 2:
 			return {
 				title: "Versus the squad",
-				subtitle: `More appearances than ${data.matchesPercentile}% of the club this season`,
+				subtitle: `More appearances than ${data.matchesPercentile}% of the club this ${periodNoun}`,
 			};
 		case 3:
 			return {
@@ -75,7 +77,7 @@ function slideTitle(n: number, data: WrappedData): { title: string; subtitle: st
 			}
 			const subtitleBase = parts.length > 0 ? parts.join(" · ") : "Team highlights";
 			return {
-				title: "Team season",
+				title: isCalendar ? "Team year" : "Team season",
 				subtitle: `${subtitleBase}${posBit}`,
 			};
 		}
@@ -93,7 +95,7 @@ function slideTitle(n: number, data: WrappedData): { title: string; subtitle: st
 						title: "Streak spotlight",
 						subtitle: `${data.longestStreakType}: ${data.longestStreakValue}${disciplineGames}${disciplineGames ? " without a card" : ""}`,
 					}
-				: { title: "Streak spotlight", subtitle: "No 3+ game season streak — room to start one next year" };
+				: { title: "Streak spotlight", subtitle: isCalendar ? "No 3+ game streak this year — room to start one next year" : "No 3+ game season streak — room to start one next year" };
 		}
 		case 8:
 			return { title: "Distance", subtitle: data.distanceEquivalent };
@@ -106,7 +108,7 @@ function slideTitle(n: number, data: WrappedData): { title: string; subtitle: st
 						? `5 most recent of ${n} fixtures with recordings`
 						: n > 0
 							? `${n} fixture${n === 1 ? "" : "s"} with recordings`
-							: "No Veo links this season",
+							: `No Veo links this ${periodNoun}`,
 			};
 		}
 		default:
@@ -127,11 +129,13 @@ export async function GET(
 	const n = Math.min(12, Math.max(1, parseInt(slideNumber, 10) || 1));
 	const { searchParams } = new URL(request.url);
 	const season = searchParams.get("season")?.trim() || undefined;
+	const year = searchParams.get("year")?.trim() || undefined;
 	const origin = getSitePublicOrigin(request);
 
 	const result = await computeWrappedData({
 		playerName: name,
 		season,
+		year,
 		sitePublicOrigin: origin,
 	});
 
@@ -156,7 +160,9 @@ export async function GET(
 					color: "#fff",
 					fontFamily: "system-ui, sans-serif",
 				}}>
-				<div style={{ fontSize: 28, color: "rgba(255,255,255,0.55)", marginBottom: 12 }}>Dorkinians FC · {data.season}</div>
+				<div style={{ fontSize: 28, color: "rgba(255,255,255,0.55)", marginBottom: 12 }}>
+					{`Dorkinians FC · ${data.period === "calendar" ? `Calendar Wrapped ${data.season}` : data.season}`}
+				</div>
 				<div style={{ fontSize: 52, fontWeight: 700, marginBottom: 20, color: "#E8C547" }}>{data.playerName}</div>
 				<div style={{ fontSize: 40, fontWeight: 600, marginBottom: 16 }}>{title}</div>
 				<div style={{ fontSize: 26, color: "rgba(255,255,255,0.82)", maxWidth: 900, lineHeight: 1.35 }}>{subtitle}</div>

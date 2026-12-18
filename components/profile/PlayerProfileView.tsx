@@ -11,7 +11,8 @@ import Skeleton from "react-loading-skeleton";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { generatePageCacheKey } from "@/lib/utils/pageCache";
-import { isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
+import { pickDefaultCalendarYear } from "@/lib/wrapped/periodFilter";
+import { isCalendarWrappedPromoMonth, isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 import type { PlayerData } from "@/lib/stores/navigation";
 import type { EarnedBadgeRow, ProgressRow } from "@/components/stats/PlayerBadgeMilestoneGrid";
@@ -41,12 +42,15 @@ type PlayerProfileCachePayload = {
 	wrappedSeasons: string[];
 	wrappedSelectedSeason: string | null;
 	wrappedDefaultSeason: string | null;
+	/** Optional: older cached payloads predate Calendar Wrapped. */
+	wrappedYears?: string[];
 };
 
 type InitialWrappedMeta = {
 	seasons: string[];
 	selectedSeason: string | null;
 	defaultSeason: string | null;
+	years?: string[];
 };
 
 function isPlayerProfileCachePayload(value: unknown): value is PlayerProfileCachePayload {
@@ -124,6 +128,12 @@ export default function PlayerProfileView({
 	/** Bumped by the error block's Try again button to re-run the profile load effect. */
 	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [seasonWrappedPromoActive, setSeasonWrappedPromoActive] = useState(() => isSeasonWrappedPromoMonth(new Date()));
+	const [calendarWrappedPromoActive, setCalendarWrappedPromoActive] = useState(() =>
+		isCalendarWrappedPromoMonth(new Date()),
+	);
+	const [wrappedYears, setWrappedYears] = useState<string[]>(
+		() => cachedProfilePayload?.wrappedYears ?? initialWrappedMeta?.years ?? [],
+	);
 
 	const updateSeasonMenuPosition = useCallback(() => {
 		const btn = seasonTriggerRef.current;
@@ -217,6 +227,16 @@ export default function PlayerProfileView({
 		return `${base}?season=${encodeURIComponent(wrappedSelectedSeason)}`;
 	}, [wrappedSlug, wrappedSelectedSeason, wrappedSeasons.length]);
 
+	/** December promo: current calendar year if the player has apps in it, else their newest year. */
+	const calendarWrappedYear = useMemo(
+		() => pickDefaultCalendarYear(wrappedYears) ?? String(new Date().getFullYear()),
+		[wrappedYears],
+	);
+	const calendarWrappedHref = useMemo(() => {
+		if (!wrappedSlug) return null;
+		return `/wrapped/${wrappedSlug}?year=${encodeURIComponent(calendarWrappedYear)}`;
+	}, [wrappedSlug, calendarWrappedYear]);
+
 	const pastWrappedSeasons = useMemo(() => {
 		const cur = wrappedDefaultSeason ?? wrappedSelectedSeason;
 		if (!cur) return wrappedSeasons.filter(() => true);
@@ -227,6 +247,7 @@ export default function PlayerProfileView({
 		let cancelled = false;
 		const promo = isSeasonWrappedPromoMonth(new Date());
 		setSeasonWrappedPromoActive(promo);
+		setCalendarWrappedPromoActive(isCalendarWrappedPromoMonth(new Date()));
 
 		if (!playerName) {
 			setError("Invalid player profile link.");
@@ -243,6 +264,7 @@ export default function PlayerProfileView({
 			setWrappedSeasons(cachedProfilePayload.wrappedSeasons);
 			setWrappedSelectedSeason(cachedProfilePayload.wrappedSelectedSeason ?? null);
 			setWrappedDefaultSeason(cachedProfilePayload.wrappedDefaultSeason ?? null);
+			setWrappedYears(cachedProfilePayload.wrappedYears ?? []);
 			setError(null);
 			setIsLoading(false);
 			setIsLoadingBadges(false);
@@ -259,6 +281,7 @@ export default function PlayerProfileView({
 			setWrappedSeasons(initialWrappedMeta.seasons);
 			setWrappedSelectedSeason(initialWrappedMeta.selectedSeason);
 			setWrappedDefaultSeason(initialWrappedMeta.defaultSeason);
+			setWrappedYears(initialWrappedMeta.years ?? []);
 		}
 
 		const load = async () => {
@@ -270,6 +293,7 @@ export default function PlayerProfileView({
 				setWrappedSeasons([]);
 				setWrappedSelectedSeason(null);
 				setWrappedDefaultSeason(null);
+				setWrappedYears([]);
 			}
 			const cacheDraft: PlayerProfileCachePayload = {
 				playerData: null,
@@ -277,6 +301,7 @@ export default function PlayerProfileView({
 				wrappedSeasons: [],
 				wrappedSelectedSeason: null,
 				wrappedDefaultSeason: null,
+				wrappedYears: [],
 			};
 			const persistProfileCache = () => {
 				if (!profileCacheKey) return;
@@ -290,6 +315,7 @@ export default function PlayerProfileView({
 				cacheDraft.wrappedSeasons = initialWrappedMeta.seasons;
 				cacheDraft.wrappedSelectedSeason = initialWrappedMeta.selectedSeason;
 				cacheDraft.wrappedDefaultSeason = initialWrappedMeta.defaultSeason;
+				cacheDraft.wrappedYears = initialWrappedMeta.years ?? [];
 				persistProfileCache();
 			}
 			try {
@@ -309,21 +335,24 @@ export default function PlayerProfileView({
 							? Promise.resolve({
 									seasons: initialWrappedMeta.seasons,
 									selectedSeason: initialWrappedMeta.selectedSeason,
+									years: initialWrappedMeta.years ?? [],
 								})
 							: (async () => {
 									const wrappedRes = await fetch(`/api/wrapped/${encodeURIComponent(wrappedSlug)}?meta=1`);
 									if (!wrappedRes.ok) {
-										return { seasons: [], selectedSeason: null as string | null };
+										return { seasons: [], selectedSeason: null as string | null, years: [] as string[] };
 									}
 									const wj = (await wrappedRes.json()) as {
 										seasonsAvailable?: string[];
+										yearsAvailable?: string[];
 										season?: string;
 									};
 									const seasons = Array.isArray(wj.seasonsAvailable) ? wj.seasonsAvailable : [];
 									const season = typeof wj.season === "string" ? wj.season : null;
-									return { seasons, selectedSeason: season ?? seasons[0] ?? null };
+									const years = Array.isArray(wj.yearsAvailable) ? wj.yearsAvailable : [];
+									return { seasons, selectedSeason: season ?? seasons[0] ?? null, years };
 								})()
-						: Promise.resolve({ seasons: [], selectedSeason: null as string | null });
+						: Promise.resolve({ seasons: [], selectedSeason: null as string | null, years: [] as string[] });
 				const badgesPromise = featureFlags.achievementBadges
 					? (async () => {
 							const badgesRes = await fetch(`/api/player-badges?playerName=${encodeURIComponent(playerName)}`);
@@ -354,10 +383,12 @@ export default function PlayerProfileView({
 					cacheDraft.wrappedSeasons = wrappedResult.value.seasons;
 					cacheDraft.wrappedSelectedSeason = wrappedResult.value.selectedSeason;
 					cacheDraft.wrappedDefaultSeason = wrappedResult.value.selectedSeason;
+					cacheDraft.wrappedYears = wrappedResult.value.years;
 					if (!cancelled) {
 						setWrappedSeasons(wrappedResult.value.seasons);
 						setWrappedSelectedSeason(wrappedResult.value.selectedSeason);
 						setWrappedDefaultSeason(wrappedResult.value.selectedSeason);
+						setWrappedYears(wrappedResult.value.years);
 					}
 				}
 
@@ -424,10 +455,17 @@ export default function PlayerProfileView({
 	const showSeasonWrappedPromoBlock = featureFlags.seasonWrapped && seasonWrappedPromoActive;
 	const showWrappedPromoContent = showSeasonWrappedPromoBlock && wrappedSelectedSeason !== null;
 
+	const showCalendarWrappedPromoBlock =
+		featureFlags.seasonWrapped &&
+		calendarWrappedPromoActive &&
+		Boolean(calendarWrappedHref) &&
+		(wrappedYears.length > 0 || wrappedSeasons.length > 0);
+	const promoPrefetchHref = showCalendarWrappedPromoBlock ? calendarWrappedHref : openWrappedHref;
+
 	useEffect(() => {
-		if (!openWrappedHref || !featureFlags.seasonWrapped) return;
-		void router.prefetch(openWrappedHref);
-	}, [featureFlags.seasonWrapped, openWrappedHref, router]);
+		if (!promoPrefetchHref || !featureFlags.seasonWrapped) return;
+		void router.prefetch(promoPrefetchHref);
+	}, [featureFlags.seasonWrapped, promoPrefetchHref, router]);
 
 	return (
 		<div className='h-full min-h-[70vh] px-4 py-6 md:px-8 md:py-8' data-testid='player-profile-page'>
@@ -480,6 +518,43 @@ export default function PlayerProfileView({
 					</div>
 				) : (
 					<>
+						{showCalendarWrappedPromoBlock && calendarWrappedHref ? (
+							<div
+								id='player-profile-calendar-wrapped'
+								data-testid='player-profile-calendar-wrapped'
+								className='relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate'>
+								<div className='flex flex-row items-start justify-center gap-4 md:gap-5 flex-wrap'>
+									<div className='text-left min-w-0 flex-1 max-w-md'>
+										<h3 className='text-dorkinians-yellow font-semibold text-base md:text-lg drop-shadow-sm'>
+											{calendarWrappedYear} Wrapped
+										</h3>
+										<p className='mt-1 text-white/90 text-sm leading-relaxed'>
+											View {playerName ? <span className='font-medium text-white'>{playerName}</span> : null}
+											{playerName ? "’s " : null}
+											<span className='font-medium text-white'>{calendarWrappedYear} </span>
+											story: every game from January to December.
+										</p>
+									</div>
+									<Image
+										src='/icons/icon-96x96.png'
+										alt='Dorkinians FC'
+										width={48}
+										height={48}
+										priority={featureFlags.wrappedPriorityLogos}
+										fetchPriority={featureFlags.wrappedPriorityLogos ? "high" : "auto"}
+										className='rounded-full shrink-0 ring-2 ring-[#E8C547]/40'
+									/>
+								</div>
+								<div className='text-center mt-4'>
+									<Link
+										href={calendarWrappedHref}
+										data-testid='player-profile-calendar-wrapped-link'
+										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
+										Open {calendarWrappedYear} Wrapped →
+									</Link>
+								</div>
+							</div>
+						) : null}
 						{showSeasonWrappedPromoBlock ? (
 						!showWrappedPromoContent ? (
 							<div

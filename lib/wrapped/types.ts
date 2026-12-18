@@ -24,11 +24,17 @@ export interface WrappedLeagueTableRow {
 	points: number;
 }
 
+export type WrappedPeriod = "season" | "calendar";
+
 export interface WrappedData {
 	playerName: string;
+	/** Display period label: football season `YYYY/YY` or calendar year `YYYY`. */
 	season: string;
+	period: WrappedPeriod;
 	/** Distinct seasons (normalized `YYYY/YY` labels) the player has appearances in, newest first. */
 	seasonsAvailable: string[];
+	/** Distinct calendar years (`YYYY`) with appearances, newest first. */
+	yearsAvailable: string[];
 	/** Veo-linked fixtures for this player in the wrapped `season` only; empty when none. */
 	veoFixtures: WrappedVeoFixture[];
 	totalMatches: number;
@@ -122,7 +128,9 @@ export type WrappedInitialData = Pick<
 	WrappedData,
 	| "playerName"
 	| "season"
+	| "period"
 	| "seasonsAvailable"
+	| "yearsAvailable"
 	| "totalMatches"
 	| "totalMinutes"
 	| "totalStarts"

@@ -11,6 +11,8 @@ type InitialWrappedMeta = {
 	seasons: string[];
 	selectedSeason: string | null;
 	defaultSeason: string | null;
+	/** Calendar years (`YYYY`) with appearances, newest first; drives the December Calendar Wrapped promo. */
+	years?: string[];
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,12 +55,14 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
 				if (wrappedMetaRes?.ok) {
 					const wrappedMetaJson = (await wrappedMetaRes.json()) as {
 						seasonsAvailable?: string[];
+						yearsAvailable?: string[];
 						season?: string;
 					};
 					const seasons = Array.isArray(wrappedMetaJson.seasonsAvailable) ? wrappedMetaJson.seasonsAvailable : [];
 					const selectedSeason = typeof wrappedMetaJson.season === "string" ? wrappedMetaJson.season : null;
 					const defaultSeason = selectedSeason ?? seasons[0] ?? null;
-					initialWrappedMeta = { seasons, selectedSeason: defaultSeason, defaultSeason };
+					const years = Array.isArray(wrappedMetaJson.yearsAvailable) ? wrappedMetaJson.yearsAvailable : [];
+					initialWrappedMeta = { seasons, selectedSeason: defaultSeason, defaultSeason, years };
 				}
 			}
 		} catch {
