@@ -1,10 +1,12 @@
 import {
 	calendarYearBounds,
+	parseWrappedIncludeFriendlies,
 	parseWrappedYear,
 	pickDefaultCalendarYear,
 	resolveWrappedPeriod,
 	sortYearsDesc,
 	wrappedFixturePeriodWhere,
+	wrappedFriendliesQuery,
 } from "@/lib/wrapped/periodFilter";
 
 describe("periodFilter", () => {
@@ -40,10 +42,29 @@ describe("periodFilter", () => {
 	});
 
 	test("wrappedFixturePeriodWhere uses season params or date window", () => {
-		expect(wrappedFixturePeriodWhere("f", "season")).toBe("(f.season = $seasonNorm OR f.season = $seasonHyphen)");
-		const cal = wrappedFixturePeriodWhere("f2", "calendar");
+		expect(wrappedFixturePeriodWhere("f", "season", true)).toBe("((f.season = $seasonNorm OR f.season = $seasonHyphen))");
+		const cal = wrappedFixturePeriodWhere("f2", "calendar", true);
 		expect(cal).toContain("substring(toString(f2.date), 0, 10) >= $dateFrom");
 		expect(cal).toContain("<= $dateTo");
 		expect(cal).not.toContain("season");
+		expect(cal).not.toContain("friendly");
+	});
+
+	test("wrappedFixturePeriodWhere leaves friendlies out by default", () => {
+		const friendlyClause = "toLower(trim(coalesce(f.compType, ''))) <> 'friendly'";
+		expect(wrappedFixturePeriodWhere("f", "season")).toBe(
+			`((f.season = $seasonNorm OR f.season = $seasonHyphen) AND ${friendlyClause})`,
+		);
+		expect(wrappedFixturePeriodWhere("f", "calendar")).toContain(`AND ${friendlyClause})`);
+		expect(wrappedFixturePeriodWhere("f", "calendar", true)).not.toContain("compType");
+	});
+
+	test("friendlies opt-in is parsed from the query and only written when on", () => {
+		expect(parseWrappedIncludeFriendlies("1")).toBe(true);
+		expect(parseWrappedIncludeFriendlies("true")).toBe(true);
+		expect(parseWrappedIncludeFriendlies("0")).toBe(false);
+		expect(parseWrappedIncludeFriendlies(null)).toBe(false);
+		expect(wrappedFriendliesQuery(true)).toBe("friendlies=1");
+		expect(wrappedFriendliesQuery(false)).toBe("");
 	});
 });

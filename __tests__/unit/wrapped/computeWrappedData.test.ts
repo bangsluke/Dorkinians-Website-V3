@@ -163,6 +163,9 @@ function makeRunQueryHandler(currentSeasonRaw: string) {
 		if (q.includes("RETURN collect(DISTINCT coalesce(f.team, '')) AS teams")) {
 			return queryResult([{ teams: ["1st XI"] }]);
 		}
+		if (q.includes("AS streakGoals")) {
+			return queryResult([]);
+		}
 		throw new Error(`Unhandled query: ${q.slice(0, 80)}`);
 	};
 }
@@ -307,5 +310,51 @@ describe("computeWrappedData calendar year", () => {
 		expect(result.data.wrappedTrophiesWon).toHaveLength(1);
 		expect(result.data.wrappedTrophiesWon[0]).toContain("Champions 2025/26");
 		expect(fetchLeagueRowMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("computeWrappedData friendlies and best month", () => {
+	beforeEach(() => {
+		const neo4jMock = jest.requireMock("@/lib/neo4j").neo4jService as {
+			connect: jest.Mock;
+			getGraphLabel: jest.Mock;
+			runQuery: jest.Mock;
+		};
+		neo4jMock.connect.mockResolvedValue(true);
+		neo4jMock.getGraphLabel.mockReturnValue("dorkinians");
+		neo4jMock.runQuery.mockImplementation(runQueryMock);
+		runQueryMock.mockReset();
+		fetchLeagueFinishMock.mockReset();
+		fetchLeagueRowMock.mockReset();
+		fetchLeagueFinishMock.mockResolvedValue({ position: 2, division: "Premier" });
+		fetchLeagueRowMock.mockResolvedValue(null);
+		runQueryMock.mockImplementation(makeRunQueryHandler("2026-27"));
+	});
+
+	function queriesContaining(fragment: string): string[] {
+		return runQueryMock.mock.calls.map((c) => String(c[0])).filter((q) => q.includes(fragment));
+	}
+
+	test("excludes friendlies by default and ranks the best month by fantasy points first", async () => {
+		const result = await computeWrappedData({ playerName: "Test Player", year: "2026", season: undefined, sitePublicOrigin: "https://example.com" });
+		if ("error" in result) throw new Error(`Unexpected error: ${result.error}`);
+		const monthQuery = queriesContaining("RETURN ym, monthApps")[0] ?? "";
+		expect(monthQuery).toContain("<> 'friendly'");
+		expect(monthQuery).toMatch(/ORDER BY ftp DESC, \(g \+ a\) DESC, g DESC, ym ASC/);
+		expect(queriesContaining("RETURN count(md) AS apps")[0]).toContain("<> 'friendly'");
+		expect(result.data.wrappedUrl).not.toContain("friendlies");
+	});
+
+	test("includeFriendlies drops the friendly filter and keeps it in the share url", async () => {
+		const result = await computeWrappedData({
+			playerName: "Test Player",
+			year: "2026",
+			season: undefined,
+			includeFriendlies: true,
+			sitePublicOrigin: "https://example.com",
+		});
+		if ("error" in result) throw new Error(`Unexpected error: ${result.error}`);
+		expect(queriesContaining("'friendly'")).toHaveLength(0);
+		expect(result.data.wrappedUrl).toContain("?year=2026&friendlies=1");
 	});
 });

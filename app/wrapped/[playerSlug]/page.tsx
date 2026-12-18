@@ -2,14 +2,14 @@ import WrappedExperience from "@/components/wrapped/WrappedExperience";
 import { notFound } from "next/navigation";
 import { featureFlags } from "@/config/config";
 import { getPublicSiteRoot } from "@/lib/utils/publicSiteUrl";
-import { parseWrappedYear } from "@/lib/wrapped/periodFilter";
+import { parseWrappedIncludeFriendlies, parseWrappedYear, wrappedFriendliesQuery } from "@/lib/wrapped/periodFilter";
 import { wrappedSlugToPlayerName } from "@/lib/wrapped/slug";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 type WrappedPageProps = {
 	params: Promise<{ playerSlug: string }>;
-	searchParams: Promise<{ season?: string; year?: string }>;
+	searchParams: Promise<{ season?: string; year?: string; friendlies?: string }>;
 };
 
 export async function generateMetadata({ params, searchParams }: WrappedPageProps): Promise<Metadata> {
@@ -29,10 +29,15 @@ export async function generateMetadata({ params, searchParams }: WrappedPageProp
 	}
 	const name = wrappedSlugToPlayerName(decoded);
 	const base = getPublicSiteRoot();
-	const seasonQ =
-		isCalendar ? `?year=${year}`
-		: season ? `?season=${encodeURIComponent(season)}`
+	const periodQ =
+		isCalendar ? `year=${year}`
+		: season ? `season=${encodeURIComponent(season)}`
 		: "";
+	const friendliesQ = wrappedFriendliesQuery(
+		parseWrappedIncludeFriendlies(typeof sp.friendlies === "string" ? sp.friendlies : null),
+	);
+	const queryParts = [periodQ, friendliesQ].filter((part) => part.length > 0);
+	const seasonQ = queryParts.length > 0 ? `?${queryParts.join("&")}` : "";
 	const pathSlug = encodeURIComponent(playerSlug);
 	const pageUrl = `${base}/wrapped/${pathSlug}${seasonQ}`;
 	const ogImageUrl = `${base}/api/wrapped/${pathSlug}/og/1${seasonQ}`;
