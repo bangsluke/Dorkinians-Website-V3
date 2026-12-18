@@ -15,15 +15,32 @@ export function calendarYearBounds(year: number): { dateFrom: string; dateTo: st
 	return { dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` };
 }
 
+/** Query param that opts Wrapped into counting friendlies (`?friendlies=1`). Friendlies are excluded by default. */
+export const WRAPPED_FRIENDLIES_PARAM = "friendlies";
+
+export function parseWrappedIncludeFriendlies(raw: string | null | undefined): boolean {
+	if (raw == null) return false;
+	const t = String(raw).trim().toLowerCase();
+	return t === "1" || t === "true" || t === "yes";
+}
+
+/** Query-string fragment (no leading `?`/`&`) for the friendlies opt-in, or empty when excluded. */
+export function wrappedFriendliesQuery(includeFriendlies: boolean): string {
+	return includeFriendlies ? `${WRAPPED_FRIENDLIES_PARAM}=1` : "";
+}
+
 /**
  * Cypher predicate for a Fixture alias in season or calendar Wrapped (parenthesised, safe to AND).
  * Calendar mode compares the `YYYY-MM-DD` prefix so string and temporal `date` values both work.
+ * Friendlies (`compType` Friendly) are left out unless `includeFriendlies` is true.
  */
-export function wrappedFixturePeriodWhere(alias: string, period: WrappedPeriod): string {
-	if (period === "calendar") {
-		return `(substring(toString(${alias}.date), 0, 10) >= $dateFrom AND substring(toString(${alias}.date), 0, 10) <= $dateTo)`;
-	}
-	return `(${alias}.season = $seasonNorm OR ${alias}.season = $seasonHyphen)`;
+export function wrappedFixturePeriodWhere(alias: string, period: WrappedPeriod, includeFriendlies = false): string {
+	const periodClause =
+		period === "calendar" ?
+			`substring(toString(${alias}.date), 0, 10) >= $dateFrom AND substring(toString(${alias}.date), 0, 10) <= $dateTo`
+		:	`(${alias}.season = $seasonNorm OR ${alias}.season = $seasonHyphen)`;
+	const friendlyClause = includeFriendlies ? "" : ` AND toLower(trim(coalesce(${alias}.compType, ''))) <> 'friendly'`;
+	return `(${periodClause}${friendlyClause})`;
 }
 
 export function resolveWrappedPeriod(options: {

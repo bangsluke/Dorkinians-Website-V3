@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { computeWrappedData } from "@/lib/wrapped/computeWrappedData";
+import { parseWrappedIncludeFriendlies, WRAPPED_FRIENDLIES_PARAM } from "@/lib/wrapped/periodFilter";
 import { wrappedSlugToPlayerName } from "@/lib/wrapped/slug";
 import { getSitePublicOrigin } from "@/lib/wrapped/siteOrigin";
 import type { WrappedData } from "@/lib/wrapped/types";
@@ -130,12 +131,14 @@ export async function GET(
 	const { searchParams } = new URL(request.url);
 	const season = searchParams.get("season")?.trim() || undefined;
 	const year = searchParams.get("year")?.trim() || undefined;
+	const includeFriendlies = parseWrappedIncludeFriendlies(searchParams.get(WRAPPED_FRIENDLIES_PARAM));
 	const origin = getSitePublicOrigin(request);
 
 	const result = await computeWrappedData({
 		playerName: name,
 		season,
 		year,
+		includeFriendlies,
 		sitePublicOrigin: origin,
 	});
 

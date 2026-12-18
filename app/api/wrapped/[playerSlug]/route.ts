@@ -5,6 +5,7 @@ import {
 	computeWrappedSeasonMetadata,
 	splitWrappedDeferredData,
 } from "@/lib/wrapped/computeWrappedData";
+import { parseWrappedIncludeFriendlies, WRAPPED_FRIENDLIES_PARAM } from "@/lib/wrapped/periodFilter";
 import { wrappedSlugToPlayerName } from "@/lib/wrapped/slug";
 import { getSitePublicOrigin } from "@/lib/wrapped/siteOrigin";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 		const { searchParams } = new URL(request.url);
 		const season = searchParams.get("season")?.trim() || undefined;
 		const year = searchParams.get("year")?.trim() || undefined;
+		const includeFriendlies = parseWrappedIncludeFriendlies(searchParams.get(WRAPPED_FRIENDLIES_PARAM));
 		const metaOnly = searchParams.get("meta") === "1";
 		const stage = searchParams.get("stage")?.trim();
 
@@ -56,6 +58,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 				playerName: name,
 				season,
 				year,
+				includeFriendlies,
 				sitePublicOrigin: origin,
 			});
 			if ("error" in initial) {
@@ -68,6 +71,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ playerS
 			playerName: name,
 			season,
 			year,
+			includeFriendlies,
 			sitePublicOrigin: origin,
 		});
 

@@ -20,7 +20,12 @@ import { getPlayerProfileHref } from "@/lib/profile/slug";
 import { featureFlags } from "@/config/config";
 import { getPublicSiteRoot } from "@/lib/utils/publicSiteUrl";
 import { formatRecordingDateMobile, formatRecordingScore } from "@/lib/utils/recordingsDisplay";
-import { parseWrappedYear } from "@/lib/wrapped/periodFilter";
+import {
+	parseWrappedIncludeFriendlies,
+	parseWrappedYear,
+	WRAPPED_FRIENDLIES_PARAM,
+	wrappedFriendliesQuery,
+} from "@/lib/wrapped/periodFilter";
 import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedLeagueTableRow } from "@/lib/wrapped/types";
 import {
 	remainingAfterElapsed,
@@ -250,6 +255,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	const searchParams = useSearchParams();
 	const seasonQ = searchParams.get("season")?.trim();
 	const yearQ = parseWrappedYear(searchParams.get("year"));
+	const includeFriendlies = parseWrappedIncludeFriendlies(searchParams.get(WRAPPED_FRIENDLIES_PARAM));
 
 	const [data, setData] = useState<WrappedData | null>(null);
 	const [initialData, setInitialData] = useState<WrappedInitialData | null>(null);
@@ -279,10 +285,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			setInitialData(null);
 			setDeferredData(null);
 			try {
-				const q =
-					yearQ != null ? `?year=${yearQ}`
-					: seasonQ ? `?season=${encodeURIComponent(seasonQ)}`
+				const periodQ =
+					yearQ != null ? `year=${yearQ}`
+					: seasonQ ? `season=${encodeURIComponent(seasonQ)}`
 					: "";
+				const queryParts = [periodQ, wrappedFriendliesQuery(includeFriendlies)].filter((part) => part.length > 0);
+				const q = queryParts.length > 0 ? `?${queryParts.join("&")}` : "";
 				if (featureFlags.wrappedStagedLoad) {
 					const initialUrl = `/api/wrapped/${encodeURIComponent(playerSlug)}${q}${q ? "&" : "?"}stage=initial`;
 					let initialRes = await fetch(initialUrl, {
@@ -370,11 +378,11 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		return () => {
 			cancelled = true;
 		};
-	}, [playerSlug, seasonQ, yearQ]);
+	}, [playerSlug, seasonQ, yearQ, includeFriendlies]);
 
 	useEffect(() => {
 		setIndex(0);
-	}, [seasonQ, yearQ, playerSlug]);
+	}, [seasonQ, yearQ, includeFriendlies, playerSlug]);
 
 	useEffect(() => {
 		const html = document.documentElement;

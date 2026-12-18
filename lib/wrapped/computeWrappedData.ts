@@ -12,6 +12,7 @@ import {
 	resolveWrappedPeriod,
 	sortYearsDesc,
 	wrappedFixturePeriodWhere,
+	wrappedFriendliesQuery,
 } from "@/lib/wrapped/periodFilter";
 import { pickLongestAppearanceWindowStreak, type WrappedStreakAppearance } from "@/lib/wrapped/wrappedStreaks";
 import {
@@ -342,20 +343,30 @@ export async function computeWrappedSeasonMetadata(options: {
 	};
 }
 
-function wrappedPeriodUrl(origin: string, playerName: string, period: WrappedPeriod, label: string): string {
+function wrappedPeriodUrl(
+	origin: string,
+	playerName: string,
+	period: WrappedPeriod,
+	label: string,
+	includeFriendlies: boolean,
+): string {
 	const base = origin.replace(/\/$/, "");
 	const slug = playerNameToWrappedSlug(playerName);
 	const key = period === "calendar" ? "year" : "season";
-	return `${base}/wrapped/${slug}?${key}=${encodeURIComponent(label)}`;
+	const friendlies = wrappedFriendliesQuery(includeFriendlies);
+	return `${base}/wrapped/${slug}?${key}=${encodeURIComponent(label)}${friendlies ? `&${friendlies}` : ""}`;
 }
 
 export async function computeWrappedData(options: {
 	playerName: string;
 	season: string | null | undefined;
 	year?: string | null | undefined;
+	/** Count friendlies in every stat; excluded by default. */
+	includeFriendlies?: boolean;
 	sitePublicOrigin: string;
 }): Promise<{ data: WrappedData } | { error: string; status: number }> {
 	const playerName = options.playerName.trim();
+	const includeFriendlies = options.includeFriendlies === true;
 	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season, year: options.year });
 	if ("error" in metadata) {
 		return metadata;
@@ -376,8 +387,8 @@ export async function computeWrappedData(options: {
 	} =
 		metadata.data;
 	const isCalendar = period === "calendar";
-	const fw = wrappedFixturePeriodWhere("f", period);
-	const f2w = wrappedFixturePeriodWhere("f2", period);
+	const fw = wrappedFixturePeriodWhere("f", period, includeFriendlies);
+	const f2w = wrappedFixturePeriodWhere("f2", period, includeFriendlies);
 	const clubPeriodParams = { graphLabel, seasonNorm, seasonHyphen, dateFrom, dateTo };
 	const periodParams = { ...clubPeriodParams, playerName };
 
@@ -515,7 +526,7 @@ export async function computeWrappedData(options: {
 			sum(coalesce(md.yellowCards, 0)) AS yellowCards,
 			sum(coalesce(md.redCards, 0)) AS redCards
 		RETURN ym, monthApps, g, psc, a, monthMom, ftp, mins, starts, yellowCards, redCards
-		ORDER BY (g + a) DESC, g DESC
+		ORDER BY ftp DESC, (g + a) DESC, g DESC, ym ASC
 		LIMIT 1
 		`,
 		periodParams,
@@ -636,7 +647,9 @@ export async function computeWrappedData(options: {
 		topPartnerWinRate = games > 0 ? Math.round((wins * 1000) / games) / 10 : 0;
 	}
 
-	const streakPick = isCalendar ? await fetchWindowStreakPick(fw, periodParams) : pickLongestSeasonStreak(pr);
+	// Player.seasonBest* streaks count every fixture, so recompute from fixtures when the window or filter differs.
+	const streakPick =
+		isCalendar || !includeFriendlies ? await fetchWindowStreakPick(fw, periodParams) : pickLongestSeasonStreak(pr);
 	const longestStreakType = streakPick && streakPick.value >= 3 ? `${streakPick.type} streak` : null;
 	const longestStreakValue = streakPick && streakPick.value >= 3 ? streakPick.value : null;
 
@@ -875,7 +888,7 @@ export async function computeWrappedData(options: {
 		percentiles,
 	});
 
-	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel);
+	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel, includeFriendlies);
 
 	const data: WrappedData = {
 		playerName,
@@ -961,16 +974,19 @@ export async function computeWrappedInitialData(options: {
 	playerName: string;
 	season: string | null | undefined;
 	year?: string | null | undefined;
+	/** Count friendlies in every stat; excluded by default. */
+	includeFriendlies?: boolean;
 	sitePublicOrigin: string;
 }): Promise<{ data: WrappedInitialData } | { error: string; status: number }> {
 	const playerName = options.playerName.trim();
+	const includeFriendlies = options.includeFriendlies === true;
 	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season, year: options.year });
 	if ("error" in metadata) {
 		return metadata;
 	}
 	const { graphLabel, seasonsAvailable, yearsAvailable, period, seasonNorm, seasonHyphen, seasonLabel, dateFrom, dateTo } =
 		metadata.data;
-	const fw = wrappedFixturePeriodWhere("f", period);
+	const fw = wrappedFixturePeriodWhere("f", period, includeFriendlies);
 	const queryParams = { graphLabel, playerName, seasonNorm, seasonHyphen, dateFrom, dateTo };
 	const [seasonAgg, dominantRes, posRes] = await Promise.all([
 		neo4jService.runQuery(
@@ -1032,7 +1048,7 @@ export async function computeWrappedInitialData(options: {
 	const rawCls = posRes.records[0]?.get("cls");
 	const mostPlayedPosition = formatWrappedPositionClass(rawCls != null ? String(rawCls) : "");
 
-	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel);
+	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel, includeFriendlies);
 
 	return {
 		data: {
