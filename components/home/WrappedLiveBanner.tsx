@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { featureFlags } from "@/config/config";
+import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getActiveWrappedPromo, type ActiveWrappedPromo } from "@/lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
@@ -31,6 +32,7 @@ function markShownThisSession(): void {
 /**
  * Top-of-screen announcement shown once per tab session on first load while Season Wrapped (Apr–Aug)
  * or Calendar Wrapped (December) is being promoted. Fades out on its own; hover/focus pauses the timer.
+ * Version-gated (RELEASED_FEATURES.wrappedLiveBanner): waits until the device has accepted that update.
  */
 export default function WrappedLiveBanner(): React.JSX.Element | null {
 	const selectedPlayer = useNavigationStore((s) => s.selectedPlayer);
@@ -39,16 +41,17 @@ export default function WrappedLiveBanner(): React.JSX.Element | null {
 	const [visible, setVisible] = useState(false);
 	const [paused, setPaused] = useState(false);
 	const remainingMsRef = useRef(WRAPPED_LIVE_BANNER_VISIBLE_MS);
+	const released = useFeatureRelease("wrappedLiveBanner");
 
-	// Client-only: decide from the visitor's local date, once per session.
+	// Client-only: decide from the visitor's local date, once per session, once the device has the update.
 	useEffect(() => {
-		if (!featureFlags.seasonWrapped || hasShownThisSession()) return;
+		if (!released || !featureFlags.seasonWrapped || hasShownThisSession()) return;
 		const active = getActiveWrappedPromo(new Date());
 		if (!active) return;
 		markShownThisSession();
 		setPromo(active);
 		setVisible(true);
-	}, []);
+	}, [released]);
 
 	useEffect(() => {
 		if (!visible || paused) return;

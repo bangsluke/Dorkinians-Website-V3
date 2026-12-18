@@ -7,3 +7,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## New features are version-gated
+
+New user-facing features (new UI, slides, banners, pages, controls) must only appear once a device has accepted the app update that introduces them. Data and stats are never gated: everyone sees the latest numbers, older devices just see them with the old features.
+
+When building a new feature:
+1. Bump `version` in `package.json` unless this release already has a bump. Suggest the smallest bump where possible: a patch (e.g. 3.6.0 → 3.6.1). Only suggest a minor or major bump for a bigger release, or when the user asks for one.
+2. Register it in `lib/features/releasedFeatures.ts` (`RELEASED_FEATURES`) at that new version, never one already released.
+3. Gate the UI with `useFeatureRelease("<key>")` from `lib/features/appVersionGate.ts` (`isFeatureReleasedForDevice` outside React).
+4. Remind the user to add a `v<version> - ...` entry to SiteDetail `versionReleaseDetails` so the update toast has release notes.
+5. Run `npm run check:feature-version`. It errors if a feature's version is ahead of package.json or already on main, and recommends a bump when features or new UI files are added without one. If it recommends a bump, raise that with the user.
+
+Bug fixes, copy tweaks and data changes do not need gating or a feature entry.
