@@ -20,6 +20,7 @@ import { getPlayerProfileHref } from "@/lib/profile/slug";
 import { featureFlags } from "@/config/config";
 import { getPublicSiteRoot } from "@/lib/utils/publicSiteUrl";
 import { formatRecordingDateMobile, formatRecordingScore } from "@/lib/utils/recordingsDisplay";
+import { parseWrappedYear } from "@/lib/wrapped/periodFilter";
 import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedLeagueTableRow } from "@/lib/wrapped/types";
 import {
 	remainingAfterElapsed,
@@ -224,12 +225,12 @@ function SlideFrame({
 	);
 }
 
-function FinalSlideFullSiteLink() {
+function FinalSlideFullSiteLink({ periodNoun }: { periodNoun: string }) {
 	const root = getPublicSiteRoot();
 	return (
 		<>
 			<p className={`${ACCENT} text-sm font-semibold uppercase tracking-wide mb-1`}>That&apos;s a wrap</p>
-			<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Thanks for the season</h2>
+			<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Thanks for the {periodNoun}</h2>
 			<p className='text-white/80 text-sm'>
 				Share your story and come back for more stats on the{" "}
 				<a
@@ -248,6 +249,7 @@ function FinalSlideFullSiteLink() {
 export default function WrappedExperience({ playerSlug }: { playerSlug: string }) {
 	const searchParams = useSearchParams();
 	const seasonQ = searchParams.get("season")?.trim();
+	const yearQ = parseWrappedYear(searchParams.get("year"));
 
 	const [data, setData] = useState<WrappedData | null>(null);
 	const [initialData, setInitialData] = useState<WrappedInitialData | null>(null);
@@ -277,7 +279,10 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			setInitialData(null);
 			setDeferredData(null);
 			try {
-				const q = seasonQ ? `?season=${encodeURIComponent(seasonQ)}` : "";
+				const q =
+					yearQ != null ? `?year=${yearQ}`
+					: seasonQ ? `?season=${encodeURIComponent(seasonQ)}`
+					: "";
 				if (featureFlags.wrappedStagedLoad) {
 					const initialUrl = `/api/wrapped/${encodeURIComponent(playerSlug)}${q}${q ? "&" : "?"}stage=initial`;
 					let initialRes = await fetch(initialUrl, {
@@ -365,11 +370,11 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		return () => {
 			cancelled = true;
 		};
-	}, [playerSlug, seasonQ]);
+	}, [playerSlug, seasonQ, yearQ]);
 
 	useEffect(() => {
 		setIndex(0);
-	}, [seasonQ, playerSlug]);
+	}, [seasonQ, yearQ, playerSlug]);
 
 	useEffect(() => {
 		const html = document.documentElement;
@@ -517,12 +522,14 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 
 	const shareSeasonText = useMemo(() => {
 		if (!data) return "";
-		return `${data.playerName} - Dorkinians Wrapped ${data.season}`;
+		return data.period === "calendar" ?
+				`${data.playerName} - Dorkinians Calendar Wrapped ${data.season}`
+			:	`${data.playerName} - Dorkinians Wrapped ${data.season}`;
 	}, [data]);
 
 	const shareSlideText = useMemo(() => {
 		if (!data) return "";
-		return `Check out my season stats! ${data.wrappedUrl.replace(/^https?:\/\//, "")}`;
+		return `Check out my ${data.period === "calendar" ? data.season : "season"} stats! ${data.wrappedUrl.replace(/^https?:\/\//, "")}`;
 	}, [data]);
 
 	const captureAndShareSlide = useCallback(async () => {
@@ -572,7 +579,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		try {
 			if (navigator.share) {
 				await navigator.share({
-					title: `${data.playerName} - Dorkinians Wrapped ${data.season}`,
+					title: shareSeasonText,
 					text: shareSeasonText,
 					url: data.wrappedUrl,
 				});
@@ -592,7 +599,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	if (loading) {
 		return (
 			<div className='relative min-h-screen min-h-[100dvh] w-full max-w-[100dvw] overflow-x-hidden overscroll-x-none flex flex-col items-center justify-center gap-3 bg-[#12180e] text-white'>
-				<p className='text-white/70'>Loading your season…</p>
+				<p className='text-white/70'>{yearQ != null ? "Loading your year…" : "Loading your season…"}</p>
 			</div>
 		);
 	}
@@ -612,6 +619,10 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 
 	{
 		const data = activeData as WrappedData;
+		const isCalendar = data.period === "calendar";
+		const periodNoun = isCalendar ? "year" : "season";
+		const periodTotalLabel = isCalendar ? "Year total" : "Season total";
+		const wrappedTitle = isCalendar ? `Dorkinians Calendar Wrapped ${data.season}` : `Dorkinians Wrapped ${data.season}`;
 
 	const renderSlide = () => {
 		switch (currentSlideId) {
@@ -619,10 +630,10 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				return (
 					<>
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Overview</p>
-						<h2 className='text-xl md:text-3xl font-bold text-white mb-1 leading-tight'>Your {data.season} season</h2>
+						<h2 className='text-xl md:text-3xl font-bold text-white mb-1 leading-tight'>{isCalendar ? `Your ${data.season}` : `Your ${data.season} season`}</h2>
 						<div className='border-t border-white/10 my-2' />
 						<p className='text-white/55 text-base mb-2'>
-							This season you played{"  "}
+							This {periodNoun} you played{"  "}
 							<span className={`text-2xl sm:text-3xl font-extrabold ${ACCENT} tabular-nums leading-none`}>
 								{data.totalMatches}
 							</span>{" "}
@@ -668,7 +679,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<div className='border-t border-white/10 my-2' />
 						<p className='text-white/85 text-base sm:text-lg leading-snug'>
 							You played more matches than <span className={`${MINT} font-semibold`}>{data.matchesPercentile}%</span> of
-							the club this season
+							the club this {periodNoun}
 						</p>
 					</>
 				);
@@ -711,7 +722,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<div className='border-t border-white/10 my-2' />
 						{data.topPartnerName === "-" ? (
 							<p className='text-white/85 text-lg leading-relaxed'>
-								Partnership stats will show here once you have shared games this season.
+								Partnership stats will show here once you have shared games this {periodNoun}.
 							</p>
 						) : (
 							<div className='flex flex-col items-center text-center gap-2'>
@@ -733,7 +744,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				return (
 					<>
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Player type</p>
-						<p className='text-white/50 text-base mb-2'>Your player type this season</p>
+						<p className='text-white/50 text-base mb-2'>Your player type this {periodNoun}</p>
 						<div className='border-t border-white/10 my-2' />
 						<h2 className={`text-xl md:text-3xl font-bold ${MINT} mb-2 leading-tight`}>{data.playerType}</h2>
 						<p className='text-white/70 text-sm sm:text-base leading-snug'>{data.playerTypeReason}</p>
@@ -769,7 +780,9 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 					data.wrappedDominantTeamLeagueDivision?.trim() ?
 						` (${data.wrappedDominantTeamLeagueDivision.trim()})`
 					:	"";
-				const row = data.wrappedDominantTeamLeagueRow;
+				// League finish / table / trophies are season-only; calendar Wrapped never shows them.
+				const row = isCalendar ? null : data.wrappedDominantTeamLeagueRow;
+				const trophies = isCalendar ? [] : (data.wrappedTrophiesWon ?? []);
 				const leagueFinishLine =
 					row && row.position > 0 ?
 						<>
@@ -778,7 +791,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 					:	null;
 				return (
 					<>
-						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Team season</p>
+						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>{isCalendar ? "Team year" : "Team season"}</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>League Points and Cups</h2>
 						<div className='border-t border-white/10 my-2' />
 						<ul className='text-white/85 text-xs sm:text-sm md:text-base space-y-2 text-left' data-testid='wrapped-team-season-slide'>
@@ -799,9 +812,9 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							{leagueFinishLine ? <li className='text-white/70'>{leagueFinishLine}</li> : null}
 						</ul>
 						{row ? <WrappedLeagueSnapshotTable row={row} /> : null}
-						{(data.wrappedTrophiesWon ?? []).length > 0 ? (
+						{trophies.length > 0 ? (
 							<div className='mt-3 text-left text-white/85 text-xs sm:text-sm md:text-base space-y-1.5'>
-								{data.wrappedTrophiesWon.map((trophy) => (
+								{trophies.map((trophy) => (
 									<p key={trophy}>
 										Won the <span className={MINT}>{trophy}</span>
 									</p>
@@ -816,17 +829,17 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				const isDisciplineNoCardsStreak = /discipline|no\s*cards/i.test(streakType);
 				let streakContextLine: string | null = null;
 				if (/scoring/i.test(streakType)) {
-					streakContextLine = `Season total: ${data.totalGoals} goals`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalGoals} goals`;
 				} else if (/assist/i.test(streakType)) {
-					streakContextLine = `Season total: ${data.totalAssists} assists`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalAssists} assists`;
 				} else if (/clean/i.test(streakType)) {
-					streakContextLine = `Season total: ${data.totalCleanSheets} clean sheets`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalCleanSheets} clean sheets`;
 				} else if (/appearance/i.test(streakType)) {
-					streakContextLine = `Season total: ${data.totalMatches} appearances`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalMatches} appearances`;
 				} else if (isDisciplineNoCardsStreak) {
-					streakContextLine = `Season total: ${data.totalYellowCards + data.totalRedCards} cards (${data.totalYellowCards}Y, ${data.totalRedCards}R)`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalYellowCards + data.totalRedCards} cards (${data.totalYellowCards}Y, ${data.totalRedCards}R)`;
 				} else if (/win/i.test(streakType)) {
-					streakContextLine = `Season total: ${data.totalWins} wins, ${data.totalDraws} draws`;
+					streakContextLine = `${periodTotalLabel}: ${data.totalWins} wins, ${data.totalDraws} draws`;
 				}
 				return (
 					<>
@@ -897,7 +910,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Match videos</h2>
 						<div className='border-t border-white/10 my-2' />
 						<p className='text-white/70 text-base mb-2'>
-							Fixtures you played with a Veo recording this season.
+							Fixtures you played with a Veo recording this {periodNoun}.
 							{veoTotal > VEO_WRAP_PREVIEW_COUNT ? (
 								<>
 									{" "}
@@ -954,7 +967,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				);
 			}
 			default:
-				return <FinalSlideFullSiteLink />;
+				return <FinalSlideFullSiteLink periodNoun={periodNoun} />;
 		}
 	};
 
@@ -1037,7 +1050,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 					/>
 					<div className='text-left min-w-0'>
 						<p className='text-xs text-[#E8C547]/90 uppercase tracking-widest font-semibold'>
-							Dorkinians Wrapped {data.season}
+							{wrappedTitle}
 						</p>
 						<h1 className='text-xl md:text-2xl font-bold text-white mt-1'>{data.playerName}</h1>
 					</div>
@@ -1076,7 +1089,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							<SlideFrame
 								slideRef={slideRef}
 								playerName={data.playerName}
-								seasonLabel={data.season}
+								seasonLabel={isCalendar ? `Calendar ${data.season}` : data.season}
 								showShareHeader={isCapturingShare}
 								timerPct={timerPct}
 								showTimer={showTimer}
@@ -1118,7 +1131,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 									setShareOpen(false);
 									void shareSeasonWrapped();
 								}}>
-								Share season wrapped
+								{isCalendar ? "Share calendar wrapped" : "Share season wrapped"}
 							</button>
 							<button
 								type='button'

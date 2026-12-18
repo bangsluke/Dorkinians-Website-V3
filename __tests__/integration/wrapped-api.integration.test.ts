@@ -7,10 +7,13 @@ import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 import type { WrappedData } from "@/lib/wrapped/types";
 
 const computeWrappedData = jest.requireMock("@/lib/wrapped/computeWrappedData").computeWrappedData as jest.Mock;
+const computeWrappedSeasonMetadata = jest.requireMock("@/lib/wrapped/computeWrappedData")
+	.computeWrappedSeasonMetadata as jest.Mock;
 
 const sample: WrappedData = {
 	playerName: "Test Player",
 	season: "2025/26",
+	period: "season",
 	totalMatches: 12,
 	totalMinutes: 900,
 	totalStarts: 10,
@@ -61,6 +64,7 @@ const sample: WrappedData = {
 	distanceEquivalent: "About the same as London to Bristol (~120 mi)",
 	wrappedUrl: "https://example.com/wrapped/abc?season=2025%2F26",
 	seasonsAvailable: ["2025/26", "2024/25"],
+	yearsAvailable: ["2026", "2025"],
 	veoFixtures: [],
 	wrappedLeaguePointsContributed: 21,
 	wrappedLeagueWinsFromPlayedGames: 6,
@@ -131,5 +135,74 @@ describe("GET /api/wrapped/[playerSlug]", () => {
 		});
 		const res = await GET(req as any, { params: Promise.resolve({ playerSlug: slug }) });
 		expect(res.status).toBe(404);
+	});
+
+	it("forwards ?year= to computeWrappedData for calendar Wrapped", async () => {
+		computeWrappedData.mockResolvedValue({
+			data: {
+				...sample,
+				season: "2026",
+				period: "calendar",
+				wrappedTrophiesWon: [],
+				wrappedDominantTeamLeagueRow: null,
+				wrappedDominantTeamLeaguePosition: null,
+				wrappedUrl: "https://example.com/wrapped/abc?year=2026",
+			},
+		});
+		const slug = playerNameToWrappedSlug("Test Player");
+		const { GET } = await import("../../app/api/wrapped/[playerSlug]/route");
+		const req = new Request(`http://localhost/api/wrapped/${slug}?year=2026`, {
+			headers: { host: "example.com" },
+		});
+		const res = await GET(req as any, { params: Promise.resolve({ playerSlug: slug }) });
+		expect(res.status).toBe(200);
+		expect(computeWrappedData).toHaveBeenCalledWith(expect.objectContaining({ year: "2026", season: undefined }));
+		const json = await res.json();
+		expect(json.period).toBe("calendar");
+		expect(json.wrappedTrophiesWon).toEqual([]);
+		expect(json.wrappedDominantTeamLeagueRow).toBeNull();
+	});
+
+	it("meta returns yearsAvailable and the selected year for calendar mode", async () => {
+		computeWrappedSeasonMetadata.mockResolvedValue({
+			data: {
+				period: "calendar",
+				seasonsAvailable: ["2026/27", "2025/26"],
+				yearsAvailable: ["2026", "2025"],
+				seasonLabel: "2026",
+			},
+		});
+		const slug = playerNameToWrappedSlug("Test Player");
+		const { GET } = await import("../../app/api/wrapped/[playerSlug]/route");
+		const req = new Request(`http://localhost/api/wrapped/${slug}?meta=1&year=2026`, {
+			headers: { host: "example.com" },
+		});
+		const res = await GET(req as any, { params: Promise.resolve({ playerSlug: slug }) });
+		expect(res.status).toBe(200);
+		expect(computeWrappedSeasonMetadata).toHaveBeenCalledWith(expect.objectContaining({ year: "2026" }));
+		const json = await res.json();
+		expect(json).toMatchObject({ period: "calendar", yearsAvailable: ["2026", "2025"], year: "2026", season: "2026" });
+	});
+
+	it("meta in season mode keeps seasonsAvailable and omits year", async () => {
+		computeWrappedSeasonMetadata.mockResolvedValue({
+			data: {
+				period: "season",
+				seasonsAvailable: ["2025/26"],
+				yearsAvailable: ["2026", "2025"],
+				seasonLabel: "2025/26",
+			},
+		});
+		const slug = playerNameToWrappedSlug("Test Player");
+		const { GET } = await import("../../app/api/wrapped/[playerSlug]/route");
+		const req = new Request(`http://localhost/api/wrapped/${slug}?meta=1`, {
+			headers: { host: "example.com" },
+		});
+		const res = await GET(req as any, { params: Promise.resolve({ playerSlug: slug }) });
+		const json = await res.json();
+		expect(json.period).toBe("season");
+		expect(json.seasonsAvailable).toEqual(["2025/26"]);
+		expect(json.season).toBe("2025/26");
+		expect(json.year).toBeUndefined();
 	});
 });

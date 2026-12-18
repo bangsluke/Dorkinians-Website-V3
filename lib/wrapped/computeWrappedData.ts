@@ -4,7 +4,16 @@ import { classifyPlayerType } from "@/lib/wrapped/classifyPlayerType";
 import { distanceMilesToEquivalent } from "@/lib/wrapped/distanceEquivalent";
 import { percentileHigherIsBetter } from "@/lib/wrapped/percentile";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
-import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedVeoFixture } from "@/lib/wrapped/types";
+import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedPeriod, WrappedVeoFixture } from "@/lib/wrapped/types";
+import {
+	calendarYearBounds,
+	parseWrappedYear,
+	pickDefaultCalendarYear,
+	resolveWrappedPeriod,
+	sortYearsDesc,
+	wrappedFixturePeriodWhere,
+} from "@/lib/wrapped/periodFilter";
+import { pickLongestAppearanceWindowStreak, type WrappedStreakAppearance } from "@/lib/wrapped/wrappedStreaks";
 import {
 	fetchDorkiniansLeagueFinishForTeamSeason,
 	fetchDorkiniansLeagueTableRowForTeamSeason,
@@ -133,20 +142,59 @@ function pickLongestSeasonStreak(record: { get: (k: string) => unknown }): { typ
 	return best;
 }
 
+/** Calendar Wrapped: recompute streaks from the player's appearances in the date window (not Player.seasonBest*). */
+async function fetchWindowStreakPick(
+	fixtureWhere: string,
+	params: Record<string, unknown>,
+): Promise<{ type: string; value: number } | null> {
+	const res = await neo4jService.runQuery(
+		`
+		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
+		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
+		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
+		WHERE ${fixtureWhere}
+		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
+		RETURN coalesce(md.goals, 0) + coalesce(md.penaltiesScored, 0) AS streakGoals,
+			coalesce(md.assists, 0) AS streakAssists,
+			coalesce(md.cleanSheets, 0) AS streakCleanSheets,
+			coalesce(md.yellowCards, 0) AS streakYellowCards,
+			coalesce(md.redCards, 0) AS streakRedCards,
+			coalesce(f.result, '') AS streakResult
+		ORDER BY toString(f.date) ASC
+		`,
+		params,
+	);
+	const rows: WrappedStreakAppearance[] = res.records.map((rec: Neo4jRecord) => ({
+		goals: toNumber(rec.get("streakGoals")),
+		assists: toNumber(rec.get("streakAssists")),
+		cleanSheets: toNumber(rec.get("streakCleanSheets")),
+		yellowCards: toNumber(rec.get("streakYellowCards")),
+		redCards: toNumber(rec.get("streakRedCards")),
+		result: rec.get("streakResult") != null ? String(rec.get("streakResult")) : "",
+	}));
+	return pickLongestAppearanceWindowStreak(rows);
+}
+
 type WrappedSeasonMetadataContext = {
 	graphLabel: string;
 	playerRecord: Neo4jRecord;
 	numberTeamsPlayedFor: number;
 	siteCurrentSeasonRaw: string | null;
 	seasonsAvailable: string[];
+	yearsAvailable: string[];
+	period: WrappedPeriod;
 	seasonNorm: string;
 	seasonHyphen: string;
 	seasonLabel: string;
+	dateFrom: string;
+	dateTo: string;
 };
 
 export async function computeWrappedSeasonMetadata(options: {
 	playerName: string;
 	season?: string | null | undefined;
+	year?: string | null | undefined;
+	period?: string | null | undefined;
 }): Promise<{ data: WrappedSeasonMetadataContext } | { error: string; status: number }> {
 	const playerName = options.playerName.trim();
 	if (!playerName) {
@@ -214,6 +262,50 @@ export async function computeWrappedSeasonMetadata(options: {
 		return { error: "No appearances recorded", status: 404 };
 	}
 
+	const yearsRes = await neo4jService.runQuery(
+		`
+		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
+		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
+		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
+		WHERE f.date IS NOT NULL
+		RETURN collect(DISTINCT substring(toString(f.date), 0, 4)) AS years
+		`,
+		{ graphLabel, playerName },
+	);
+	const rawYears = yearsRes.records[0]?.get("years");
+	const yearsAvailable = sortYearsDesc(
+		Array.isArray(rawYears) ? rawYears.map((y) => String(y ?? "").trim()).filter((y) => /^\d{4}$/.test(y)) : [],
+	);
+
+	const period = resolveWrappedPeriod({ year: options.year, period: options.period });
+	if (period === "calendar") {
+		const requestedYear = parseWrappedYear(options.year);
+		const selectedYear =
+			requestedYear != null && yearsAvailable.includes(String(requestedYear)) ?
+				String(requestedYear)
+			:	pickDefaultCalendarYear(yearsAvailable);
+		if (!selectedYear) {
+			return { error: "No appearances recorded", status: 404 };
+		}
+		const { dateFrom, dateTo } = calendarYearBounds(Number(selectedYear));
+		return {
+			data: {
+				graphLabel,
+				playerRecord: pr,
+				numberTeamsPlayedFor: toNumber(pr.get("numberTeamsPlayedFor")),
+				siteCurrentSeasonRaw,
+				seasonsAvailable,
+				yearsAvailable,
+				period,
+				seasonNorm: "",
+				seasonHyphen: "",
+				seasonLabel: selectedYear,
+				dateFrom,
+				dateTo,
+			},
+		};
+	}
+
 	const requested = options.season?.trim();
 	let effectiveNorm: string | null = null;
 	if (requested) {
@@ -239,20 +331,32 @@ export async function computeWrappedSeasonMetadata(options: {
 			numberTeamsPlayedFor: toNumber(pr.get("numberTeamsPlayedFor")),
 			siteCurrentSeasonRaw,
 			seasonsAvailable,
+			yearsAvailable,
+			period,
 			seasonNorm,
 			seasonHyphen,
 			seasonLabel: seasonNorm,
+			dateFrom: "",
+			dateTo: "",
 		},
 	};
+}
+
+function wrappedPeriodUrl(origin: string, playerName: string, period: WrappedPeriod, label: string): string {
+	const base = origin.replace(/\/$/, "");
+	const slug = playerNameToWrappedSlug(playerName);
+	const key = period === "calendar" ? "year" : "season";
+	return `${base}/wrapped/${slug}?${key}=${encodeURIComponent(label)}`;
 }
 
 export async function computeWrappedData(options: {
 	playerName: string;
 	season: string | null | undefined;
+	year?: string | null | undefined;
 	sitePublicOrigin: string;
 }): Promise<{ data: WrappedData } | { error: string; status: number }> {
 	const playerName = options.playerName.trim();
-	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season });
+	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season, year: options.year });
 	if ("error" in metadata) {
 		return metadata;
 	}
@@ -262,18 +366,27 @@ export async function computeWrappedData(options: {
 		numberTeamsPlayedFor,
 		siteCurrentSeasonRaw,
 		seasonsAvailable,
+		yearsAvailable,
+		period,
 		seasonNorm,
 		seasonHyphen,
 		seasonLabel,
+		dateFrom,
+		dateTo,
 	} =
 		metadata.data;
+	const isCalendar = period === "calendar";
+	const fw = wrappedFixturePeriodWhere("f", period);
+	const f2w = wrappedFixturePeriodWhere("f2", period);
+	const clubPeriodParams = { graphLabel, seasonNorm, seasonHyphen, dateFrom, dateTo };
+	const periodParams = { ...clubPeriodParams, playerName };
 
 	const seasonAgg = await neo4jService.runQuery(
 		`
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		RETURN count(md) AS apps,
 			sum(coalesce(md.goals, 0)) AS goals,
 			sum(coalesce(md.penaltiesScored, 0)) AS penaltiesScored,
@@ -297,7 +410,7 @@ export async function computeWrappedData(options: {
 			sum(CASE WHEN coalesce(md.started, false) THEN 1 ELSE 0 END) AS starts,
 			max(coalesce(md.matchRating, 0)) AS peakRating
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 
 	const s0 = seasonAgg.records[0];
@@ -317,7 +430,7 @@ export async function computeWrappedData(options: {
 	const peakMatchRating = Math.round(toNumber(s0?.get("peakRating")) * 10) / 10;
 
 	if (totalMatches === 0) {
-		return { error: "No appearances in this season", status: 404 };
+		return { error: isCalendar ? "No appearances in this year" : "No appearances in this season", status: 404 };
 	}
 
 	const clubRes = await neo4jService.runQuery(
@@ -326,7 +439,7 @@ export async function computeWrappedData(options: {
 		WHERE p2.allowOnSite = true
 		MATCH (p2)-[:PLAYED_IN]->(md2:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f2:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md2)
-		WHERE f2.season = $seasonNorm OR f2.season = $seasonHyphen
+		WHERE ${f2w}
 		WITH p2.playerName AS nm,
 			count(md2) AS apps,
 			sum(coalesce(md2.minutes, 0)) AS mins,
@@ -339,7 +452,7 @@ export async function computeWrappedData(options: {
 			sum(CASE WHEN coalesce(md2.started, false) THEN 1 ELSE 0 END) AS starts
 		RETURN collect({nm: nm, apps: apps, mins: mins, goals: goals, assists: assists, cs: cs, ftp: ftp, dist: dist, mom: mom, starts: starts}) AS rows
 		`,
-		{ graphLabel, seasonNorm, seasonHyphen },
+		clubPeriodParams,
 	);
 
 	const rows = parseClubRows(clubRes.records[0]?.get("rows"));
@@ -389,7 +502,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		WITH substring(toString(f.date), 0, 7) AS ym,
 			count(md) AS monthApps,
 			sum(coalesce(md.goals, 0)) AS g,
@@ -405,7 +518,7 @@ export async function computeWrappedData(options: {
 		ORDER BY (g + a) DESC, g DESC
 		LIMIT 1
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 
 	const ym = monthRes.records[0]?.get("ym");
@@ -429,7 +542,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		WITH md, f
 		ORDER BY coalesce(md.matchRating, 0) DESC, coalesce(md.goals, 0) DESC, coalesce(md.assists, 0) DESC
 		LIMIT 1
@@ -448,7 +561,7 @@ export async function computeWrappedData(options: {
 			coalesce(f.dorkiniansGoals, 0) AS peakDorkiniansGoals,
 			coalesce(f.conceded, 0) AS peakConceded
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 
 	const peakR = peakRes.records[0];
@@ -476,13 +589,13 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		WITH coalesce(md.class, 'UNK') AS cls, count(*) AS c
 		RETURN cls, c
 		ORDER BY c DESC
 		LIMIT 1
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	const rawCls = posRes.records[0]?.get("cls");
 	const mostPlayedPosition = formatWrappedPositionClass(rawCls != null ? String(rawCls) : "");
@@ -493,7 +606,7 @@ export async function computeWrappedData(options: {
 		MATCH (p)-[:PLAYED_IN]->(md1:MatchDetail {graphLabel: $graphLabel})<-[:HAS_MATCH_DETAILS]-(f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md2:MatchDetail {graphLabel: $graphLabel})<-[:PLAYED_IN]-(p2:Player {graphLabel: $graphLabel})
 		WHERE p2.playerName <> p.playerName
 		  AND coalesce(p2.allowOnSite, true) = true
-		  AND (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		  AND ${fw}
 		  AND coalesce(md1.minutes, 0) > 0 AND coalesce(md2.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		WITH p2.playerName AS partner,
@@ -508,7 +621,7 @@ export async function computeWrappedData(options: {
 		ORDER BY CASE WHEN games >= 5 THEN 1 ELSE 0 END DESC, (wins * 1.0 / games) DESC, games DESC
 		LIMIT 1
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	const partnerRec = partnerRes.records[0];
 	let topPartnerName = "-";
@@ -523,7 +636,7 @@ export async function computeWrappedData(options: {
 		topPartnerWinRate = games > 0 ? Math.round((wins * 1000) / games) / 10 : 0;
 	}
 
-	const streakPick = pickLongestSeasonStreak(pr);
+	const streakPick = isCalendar ? await fetchWindowStreakPick(fw, periodParams) : pickLongestSeasonStreak(pr);
 	const longestStreakType = streakPick && streakPick.value >= 3 ? `${streakPick.type} streak` : null;
 	const longestStreakValue = streakPick && streakPick.value >= 3 ? streakPick.value : null;
 
@@ -532,7 +645,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		WITH f
 		WHERE (${CYPHER_FIXTURE_VEOLINK_COALESCE}) IS NOT NULL
 		RETURN coalesce(toString(f.id), '') AS fixtureId,
@@ -545,7 +658,7 @@ export async function computeWrappedData(options: {
 			${CYPHER_FIXTURE_VEOLINK_COALESCE} AS veoLink
 		ORDER BY f.date DESC
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 
 	const veoFixtures: WrappedVeoFixture[] = veoRes.records
@@ -566,7 +679,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		  AND coalesce(md.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		WITH coalesce(f.team, '') AS team, count(*) AS apps, sum(coalesce(md.minutes, 0)) AS mins
@@ -575,7 +688,7 @@ export async function computeWrappedData(options: {
 		ORDER BY apps DESC, mins DESC, team ASC
 		LIMIT 1
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	const domRec = dominantRes.records[0];
 	const wrappedDominantTeam =
@@ -586,7 +699,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		  AND coalesce(md.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		  AND toLower(trim(f.compType)) = 'league'
@@ -614,7 +727,7 @@ export async function computeWrappedData(options: {
 			END
 		) AS leagueDraws
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	const wrappedLeaguePointsContributed = Math.round(toNumber(leaguePtsRes.records[0]?.get("leaguePts")));
 	const wrappedLeagueWinsFromPlayedGames = Math.round(toNumber(leaguePtsRes.records[0]?.get("leagueWins")));
@@ -625,7 +738,7 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		  AND coalesce(md.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		WITH CASE WHEN trim(toUpper(coalesce(f.homeOrAway, 'HOME'))) = 'AWAY' THEN 'Away' ELSE 'Home' END AS loc,
@@ -642,7 +755,7 @@ export async function computeWrappedData(options: {
 			) AS wins
 		RETURN loc, apps, goals, penaltiesScored, assists, wins
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	const homeAway = new Map<string, { apps: number; goals: number; penaltiesScored: number; assists: number; wins: number }>();
 	for (const rec of homeAwayRes.records) {
@@ -665,13 +778,13 @@ export async function computeWrappedData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		  AND coalesce(md.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		  AND toLower(trim(f.compType)) = 'cup'
 		RETURN coalesce(f.result, '') AS result, coalesce(f.fullResult, '') AS fullResult
 		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
+		periodParams,
 	);
 	let wrappedCupTiesAdvanced = 0;
 	for (const rec of cupRowsRes.records) {
@@ -680,20 +793,27 @@ export async function computeWrappedData(options: {
 		if (isCupTieAdvanced(result, fullResult)) wrappedCupTiesAdvanced++;
 	}
 
+	// League tables and trophies are per football season: never shown for calendar-year Wrapped.
 	const leagueKey = fixtureDisplayTeamToLeagueTableKey(wrappedDominantTeam);
-	const leagueFinish = await fetchDorkiniansLeagueFinishForTeamSeason({
-		graphLabel,
-		seasonNorm,
-		seasonHyphen,
-		leagueTableTeamKey: leagueKey,
-	});
+	const leagueFinish =
+		isCalendar ?
+			{ position: null, division: "" }
+		:	await fetchDorkiniansLeagueFinishForTeamSeason({
+				graphLabel,
+				seasonNorm,
+				seasonHyphen,
+				leagueTableTeamKey: leagueKey,
+			});
 	const wrappedDominantTeamLeaguePosition = leagueFinish.position;
 	const wrappedDominantTeamLeagueDivision = leagueFinish.division;
 
-	const leagueRowEntry = await fetchDorkiniansLeagueTableRowForTeamSeason({
-		seasonNorm,
-		leagueTableTeamKey: leagueKey,
-	});
+	const leagueRowEntry =
+		isCalendar ? null : (
+			await fetchDorkiniansLeagueTableRowForTeamSeason({
+				seasonNorm,
+				leagueTableTeamKey: leagueKey,
+			})
+		);
 	const wrappedDominantTeamLeagueRow =
 		leagueRowEntry ?
 			{
@@ -710,28 +830,28 @@ export async function computeWrappedData(options: {
 			}
 		:	null;
 
-	const playedTeamsRes = await neo4jService.runQuery(
-		`
-		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
-		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
-		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
-		  AND coalesce(md.minutes, 0) > 0
-		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
-		RETURN collect(DISTINCT coalesce(f.team, '')) AS teams
-		`,
-		{ graphLabel, playerName, seasonNorm, seasonHyphen },
-	);
-	const rawTeams = playedTeamsRes.records[0]?.get("teams");
-	const uniquePlayedTeams = Array.isArray(rawTeams)
-		? Array.from(new Set(rawTeams.map((t) => String(t ?? "").trim()).filter((t) => t.length > 0)))
-		: [];
 	const wrappedTrophiesWon: string[] = [];
 	const isCurrentWrappedSeason =
 		typeof siteCurrentSeasonRaw === "string" &&
 		siteCurrentSeasonRaw.trim().length > 0 &&
 		seasonsEquivalent(seasonLabel, siteCurrentSeasonRaw);
-	if (!isCurrentWrappedSeason) {
+	if (!isCalendar && !isCurrentWrappedSeason) {
+		const playedTeamsRes = await neo4jService.runQuery(
+			`
+			MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
+			MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
+			MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
+			WHERE ${fw}
+			  AND coalesce(md.minutes, 0) > 0
+			  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
+			RETURN collect(DISTINCT coalesce(f.team, '')) AS teams
+			`,
+			periodParams,
+		);
+		const rawTeams = playedTeamsRes.records[0]?.get("teams");
+		const uniquePlayedTeams = Array.isArray(rawTeams)
+			? Array.from(new Set(rawTeams.map((t) => String(t ?? "").trim()).filter((t) => t.length > 0)))
+			: [];
 		for (const team of uniquePlayedTeams) {
 			const leagueTableTeamKey = fixtureDisplayTeamToLeagueTableKey(team);
 			if (!leagueTableTeamKey) continue;
@@ -755,14 +875,14 @@ export async function computeWrappedData(options: {
 		percentiles,
 	});
 
-	const slug = playerNameToWrappedSlug(playerName);
-	const base = options.sitePublicOrigin.replace(/\/$/, "");
-	const wrappedUrl = `${base}/wrapped/${slug}?season=${encodeURIComponent(seasonLabel)}`;
+	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel);
 
 	const data: WrappedData = {
 		playerName,
 		season: seasonLabel,
+		period,
 		seasonsAvailable,
+		yearsAvailable,
 		veoFixtures,
 		totalMatches,
 		totalMinutes: Math.round(seasonMinutes),
@@ -840,22 +960,25 @@ export async function computeWrappedData(options: {
 export async function computeWrappedInitialData(options: {
 	playerName: string;
 	season: string | null | undefined;
+	year?: string | null | undefined;
 	sitePublicOrigin: string;
 }): Promise<{ data: WrappedInitialData } | { error: string; status: number }> {
 	const playerName = options.playerName.trim();
-	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season });
+	const metadata = await computeWrappedSeasonMetadata({ playerName, season: options.season, year: options.year });
 	if ("error" in metadata) {
 		return metadata;
 	}
-	const { graphLabel, seasonsAvailable, seasonNorm, seasonHyphen, seasonLabel } = metadata.data;
-	const queryParams = { graphLabel, playerName, seasonNorm, seasonHyphen };
+	const { graphLabel, seasonsAvailable, yearsAvailable, period, seasonNorm, seasonHyphen, seasonLabel, dateFrom, dateTo } =
+		metadata.data;
+	const fw = wrappedFixturePeriodWhere("f", period);
+	const queryParams = { graphLabel, playerName, seasonNorm, seasonHyphen, dateFrom, dateTo };
 	const [seasonAgg, dominantRes, posRes] = await Promise.all([
 		neo4jService.runQuery(
 			`
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		RETURN count(md) AS apps,
 			sum(coalesce(md.goals, 0)) AS goals,
 			sum(coalesce(md.penaltiesScored, 0)) AS penaltiesScored,
@@ -871,7 +994,7 @@ export async function computeWrappedInitialData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE (f.season = $seasonNorm OR f.season = $seasonHyphen)
+		WHERE ${fw}
 		  AND coalesce(md.minutes, 0) > 0
 		  AND NOT coalesce(f.status, '') IN ['Void', 'Postponed', 'Abandoned']
 		WITH coalesce(f.team, '') AS team, count(*) AS apps, sum(coalesce(md.minutes, 0)) AS mins
@@ -887,7 +1010,7 @@ export async function computeWrappedInitialData(options: {
 		MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})
 		MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 		MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
-		WHERE f.season = $seasonNorm OR f.season = $seasonHyphen
+		WHERE ${fw}
 		WITH coalesce(md.class, 'UNK') AS cls, count(*) AS c
 		RETURN cls
 		ORDER BY c DESC
@@ -899,22 +1022,25 @@ export async function computeWrappedInitialData(options: {
 	const s0 = seasonAgg.records[0];
 	const totalMatches = Math.round(toNumber(s0?.get("apps")));
 	if (totalMatches === 0) {
-		return { error: "No appearances in this season", status: 404 };
+		return {
+			error: period === "calendar" ? "No appearances in this year" : "No appearances in this season",
+			status: 404,
+		};
 	}
 	const domRec = dominantRes.records[0];
 	const wrappedDominantTeam = domRec?.get("team") != null ? String(domRec.get("team")).trim() : "";
 	const rawCls = posRes.records[0]?.get("cls");
 	const mostPlayedPosition = formatWrappedPositionClass(rawCls != null ? String(rawCls) : "");
 
-	const slug = playerNameToWrappedSlug(playerName);
-	const base = options.sitePublicOrigin.replace(/\/$/, "");
-	const wrappedUrl = `${base}/wrapped/${slug}?season=${encodeURIComponent(seasonLabel)}`;
+	const wrappedUrl = wrappedPeriodUrl(options.sitePublicOrigin, playerName, period, seasonLabel);
 
 	return {
 		data: {
 			playerName,
 			season: seasonLabel,
+			period,
 			seasonsAvailable,
+			yearsAvailable,
 			totalMatches,
 			totalMinutes: Math.round(toNumber(s0?.get("minutes"))),
 			totalStarts: Math.round(toNumber(s0?.get("starts"))),
@@ -933,7 +1059,9 @@ export function splitWrappedDeferredData(data: WrappedData): WrappedDeferredData
 	const {
 		playerName: _playerName,
 		season: _season,
+		period: _period,
 		seasonsAvailable: _seasonsAvailable,
+		yearsAvailable: _yearsAvailable,
 		totalMatches: _totalMatches,
 		totalMinutes: _totalMinutes,
 		totalStarts: _totalStarts,
