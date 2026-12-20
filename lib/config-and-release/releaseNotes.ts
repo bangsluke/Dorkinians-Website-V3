@@ -74,3 +74,21 @@ export function getBundledReleaseNote(version: string | null | undefined): Relea
 	if (!version) return null;
 	return RELEASE_NOTES.find((r) => versionsMatch(r.version, version)) ?? null;
 }
+
+export type ReleaseNoteGroup = {
+	/** Major version number, e.g. 3 for 3.7.0 and 3.4. */
+	major: number;
+	releases: ReleaseNote[];
+};
+
+/** RELEASE_NOTES grouped by major version, newest major first, keeping each group's newest-first order. */
+export function groupReleaseNotesByMajor(notes: ReleaseNote[] = RELEASE_NOTES): ReleaseNoteGroup[] {
+	const groups: ReleaseNoteGroup[] = [];
+	for (const note of notes) {
+		const major = Number.parseInt(note.version, 10);
+		const last = groups[groups.length - 1];
+		if (last && last.major === major) last.releases.push(note);
+		else groups.push({ major, releases: [note] });
+	}
+	return groups;
+}

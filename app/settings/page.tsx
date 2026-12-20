@@ -23,7 +23,7 @@ import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
-import { RELEASE_NOTES } from "@/lib/config-and-release/releaseNotes";
+import { groupReleaseNotesByMajor } from "@/lib/config-and-release/releaseNotes";
 
 // Dynamically import PWA components to avoid SSR issues
 // [COMMENTED OUT: Check for Updates Section] - UpdateToast import disabled as it's only used for manual check on Settings page
@@ -435,9 +435,22 @@ export default function SettingsPage() {
 								{expandedCards.versionReleaseDetails && (
 									<div className='mt-3 pt-3 border-t border-white/20'>
 										{/* Bundled with the build (lib/config-and-release/releaseNotes.ts), so it always matches this version. */}
-										<p className='text-sm text-gray-300 whitespace-pre-wrap'>
-											{RELEASE_NOTES.map((r) => `v${r.version} - ${r.notes}`).join("\n")}
-										</p>
+										<div className='space-y-4' data-testid='release-notes-list'>
+											{groupReleaseNotesByMajor().map((group) => (
+												<section key={group.major} data-testid={`release-notes-major-${group.major}`}>
+													<h4 className='text-sm font-semibold text-dorkinians-yellow mb-2'>Version {group.major}</h4>
+													<ul className='list-disc pl-5 space-y-1.5 text-sm text-gray-300 marker:text-dorkinians-yellow/70'>
+														{group.releases.map((r) => (
+															<li key={r.version}>
+																<span className='font-semibold text-white'>v{r.version}</span>
+																<span className='text-gray-400'> – </span>
+																{r.notes}
+															</li>
+														))}
+													</ul>
+												</section>
+											))}
+										</div>
 									</div>
 								)}
 							</motion.div>
