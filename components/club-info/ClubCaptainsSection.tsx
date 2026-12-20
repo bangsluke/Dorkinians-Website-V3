@@ -9,7 +9,7 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import Skeleton from "react-loading-skeleton";
 import { CaptainsTableSkeleton } from "@/components/skeletons";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 

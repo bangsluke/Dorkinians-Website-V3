@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ensurePackageEnvLoaded } from "@/lib/config-and-release/loadPackageEnv";
+import { ensurePackageEnvLoaded } from "@/lib/config/loadPackageEnv";
 import { logError } from "@/lib/utils/logger";
 
 // Environment variable validation schema

@@ -8,7 +8,7 @@ import { Cog6ToothIcon, XMarkIcon, FunnelIcon, Bars3Icon, UserCircleIcon } from 
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getActiveFilterCount } from "@/lib/utils/filterUtils";
 import Image from "next/image";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { useProfileNavigation } from "@/lib/hooks/useProfileNavigation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { usePathname } from "next/navigation";

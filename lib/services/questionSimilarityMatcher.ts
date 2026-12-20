@@ -1,4 +1,4 @@
-import { EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
+import { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
 
 export interface SimilarQuestion {
 	pattern: string;

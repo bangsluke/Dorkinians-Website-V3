@@ -35,7 +35,7 @@ const __dirname = path.dirname(__filename);
 	}
 })();
 
-// Absolute path to this app (used by lib/config-and-release/loadPackageEnv.ts in build workers)
+// Absolute path to this app (used by lib/config/loadPackageEnv.ts in build workers)
 process.env.DORKINIANS_WEBSITE_ROOT = path.resolve(__dirname);
 
 // Bundle analyzer configuration (only when ANALYZE=true and package is available)

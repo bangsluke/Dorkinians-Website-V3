@@ -15,10 +15,10 @@ import TopLoadingBar from "@/components/ui/TopLoadingBar";
 import NavigationProgressListener from "@/components/ui/NavigationProgressListener";
 import ToastContainer from "@/components/ui/ToastContainer";
 import SkeletonProvider from "@/components/providers/SkeletonProvider";
-import { validateEnv } from "@/lib/config-and-release/envValidation";
+import { validateEnv } from "@/lib/config/envValidation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { logError } from "@/lib/utils/logger";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import {
 	CLOUDFLARE_BEACON_SRC,
 	cloudflareAnalyticsEnabled,

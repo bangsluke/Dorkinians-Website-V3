@@ -164,8 +164,8 @@ The project uses a **single source of truth** architecture where configuration f
 │                    V3-Dorkinians-Website                   │
 │  ├── Frontend (Next.js PWA)                               │
 │  ├── Netlify Functions                                    │
-│  ├── lib/config-and-release/schema.js    # Auto-synced from database  │
-│  ├── lib/config-and-release/dataSources.js # Auto-synced from database │
+│  ├── lib/config/schema.js    # Auto-synced from database  │
+│  ├── lib/config/dataSources.js # Auto-synced from database │
 │  └── API Routes                                           │
 └─────────────────────────────────────────────────────────────┘
                                  │
@@ -425,7 +425,7 @@ The application validates all required environment variables at startup using Zo
 
 **Validation Implementation:**
 
-- **File**: `lib/config-and-release/envValidation.ts`
+- **File**: `lib/config/envValidation.ts`
 - **Library**: Zod for schema validation
 - **Validation Point**: App startup in `app/layout.tsx`
 
@@ -455,7 +455,7 @@ The following variables are validated but optional:
 **Usage:**
 
 ```typescript
-import { validateEnv, getValidatedEnv } from "@/lib/config-and-release/envValidation";
+import { validateEnv, getValidatedEnv } from "@/lib/config/envValidation";
 
 // Validate and get errors (non-throwing)
 const result = validateEnv();
@@ -523,7 +523,7 @@ cd database-dorkinians
 
 **Schema Dependencies:**
 
-- `lib/config-and-release/schemaBridge.js` - Main schema bridge
+- `lib/config/schemaBridge.js` - Main schema bridge
 - `lib/services/csvHeaderValidator.js` - CSV validation
 - `lib/services/dataSeederService.js` - Data seeding logic
 - `app/api/seed-data/route.js` - API endpoint
@@ -669,7 +669,7 @@ cd ../V3-Dorkinians-Website
 git status
 
 # 4. Commit the synced files
-git add lib/config-and-release/schema.js
+git add lib/config/schema.js
 git commit -m "Sync schema from database-dorkinians"
 ```
 
@@ -688,7 +688,7 @@ cd ../V3-Dorkinians-Website
 git status
 
 # 4. Commit the synced files
-git add lib/config-and-release/dataSources.js netlify/functions/lib/config/dataSources.js
+git add lib/config/dataSources.js netlify/functions/lib/config/dataSources.js
 git commit -m "Sync data sources from database-dorkinians"
 ```
 
@@ -893,7 +893,7 @@ node -e "console.log('Schema integration test - check database seeding functiona
 
 ### Version Management
 
-> **The app version is set in `package.json` only, and release notes live next to it in `lib/config-and-release/releaseNotes.ts`.** `config/config.ts` no longer has a `version` field: do not add one back. The SiteDetails sheet columns for the version are no longer read by the site.
+> **The app version is set in `package.json` only, and release notes live next to it in `config-and-release/releaseNotes.ts`.** `config-and-release/config.ts` no longer has a `version` field: do not add one back. The SiteDetails sheet columns for the version are no longer read by the site.
 
 **1. App version: `package.json` (update it before implementing the release)**
 
@@ -907,9 +907,9 @@ Bump `"version"` in `package.json` **at the start of the work for a release, bef
 }
 ```
 
-`next.config.mjs` reads it at build time and injects `NEXT_PUBLIC_APP_VERSION`. Code reads it through `APP_VERSION` from `lib/config-and-release/appVersion.ts` (Settings page, feedback and data-removal forms) and `GET /api/app-version` (update toast).
+`next.config.mjs` reads it at build time and injects `NEXT_PUBLIC_APP_VERSION`. Code reads it through `APP_VERSION` from `lib/config/appVersion.ts` (Settings page, feedback and data-removal forms) and `GET /api/app-version` (update toast).
 
-**2. Release notes: `lib/config-and-release/releaseNotes.ts`**
+**2. Release notes: `config-and-release/releaseNotes.ts`**
 
 Add an entry for the new version **at the top** of `RELEASE_NOTES`, in the same change as the version bump:
 
@@ -934,7 +934,7 @@ Legacy fallback: if the new build returns no notes (a deployment from before thi
 **Before implementing:**
 
 - [ ] Bump `"version"` in `package.json` (e.g. `3.6.2` → `3.6.3`)
-- [ ] Add `{ version, notes }` for it at the top of `RELEASE_NOTES` in `lib/config-and-release/releaseNotes.ts`
+- [ ] Add `{ version, notes }` for it at the top of `RELEASE_NOTES` in `config-and-release/releaseNotes.ts`
 
 **Before release:**
 
@@ -1630,7 +1630,7 @@ This guide will walk you through setting up Google OAuth authentication for the 
 
 ### Prerequisites
 
-- A Google account (the one matching the contact email in `config/config.ts`)
+- A Google account (the one matching the contact email in `config-and-release/config.ts`)
 - Access to Google Cloud Console
 - Access to your application's environment variables
 
@@ -1759,7 +1759,7 @@ Add this to your `AUTH_SECRET` environment variable.
 
 #### "Email not authorized" error
 
-- Only the email address in `config/config.ts` (`contact` field) can access the admin page
+- Only the email address in `config-and-release/config.ts` (`contact` field) can access the admin page
 - Ensure you're signing in with the correct Google account
 - The email comparison is case-insensitive
 
@@ -1843,7 +1843,7 @@ The main processing steps:
 
 ### Entity Extraction Priority Order
 
-**File**: `lib/config-and-release/entityExtraction.ts` (extractEntityInfo method)
+**File**: `lib/config/entityExtraction.ts` (extractEntityInfo method)
 
 Entities are extracted in this priority order:
 
@@ -1879,7 +1879,7 @@ After extraction, entities go through fuzzy matching via `resolveEntitiesWithFuz
 
 ### Stat Type Extraction Priority
 
-**File**: `lib/config-and-release/entityExtraction.ts` (extractStatTypes method)
+**File**: `lib/config/entityExtraction.ts` (extractStatTypes method)
 
 1. **Goal Involvements** (Explicit First Check)
    - Checks for "goal involvements" or "goal involvement" before other stat types
@@ -1895,7 +1895,7 @@ The extraction uses regex patterns with word boundaries for single words and lit
 
 ### Question Type Determination Priority
 
-**File**: `lib/config-and-release/enhancedQuestionAnalysis.ts` (determineQuestionType method)
+**File**: `lib/config/enhancedQuestionAnalysis.ts` (determineQuestionType method)
 
 Question types are determined in this priority order:
 
@@ -1941,7 +1941,7 @@ Question types are determined in this priority order:
 
 ### Metric Extraction and Correction Priority
 
-**File**: `lib/config-and-release/enhancedQuestionAnalysis.ts` (extractLegacyMetrics method)
+**File**: `lib/config/enhancedQuestionAnalysis.ts` (extractLegacyMetrics method)
 
 Metrics are corrected in this specific priority order (each correction builds on the previous):
 

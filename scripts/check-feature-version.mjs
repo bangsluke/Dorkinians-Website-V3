@@ -10,7 +10,7 @@
  *   - a registered feature's version is newer than package.json (bump package.json)
  *   - a feature new on this branch is registered at a version already on the base branch (it would show
  *     for every device at once instead of waiting for the update)
- *   - package.json's version has no entry in lib/config-and-release/releaseNotes.ts (the update toast and Settings
+ *   - package.json's version has no entry in config-and-release/releaseNotes.ts (the update toast and Settings
  *     would have no notes for it)
  * Recommendations (exit 0 unless --strict):
  *   - features added but package.json not bumped past the base branch
@@ -25,7 +25,7 @@ const baseArgIndex = args.indexOf("--base");
 const requestedBase = baseArgIndex >= 0 ? args[baseArgIndex + 1] : null;
 
 const REGISTRY_PATH = "lib/features/releasedFeatures.ts";
-const RELEASE_NOTES_PATH = "lib/config-and-release/releaseNotes.ts";
+const RELEASE_NOTES_PATH = "config-and-release/releaseNotes.ts";
 
 function git(...gitArgs) {
 	try {

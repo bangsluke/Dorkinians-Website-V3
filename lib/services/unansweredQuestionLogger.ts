@@ -1,5 +1,5 @@
 import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
-import { EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
+import { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
 
 export interface UnansweredQuestionData {
 	originalQuestion: string;

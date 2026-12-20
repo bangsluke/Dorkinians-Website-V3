@@ -1,8 +1,8 @@
 "use client";
 
 import { ChatbotResponse } from "@/lib/services/chatbotService";
-import { statObject } from "@/config/config";
-import { findMetricByAlias } from "@/lib/config-and-release/chatbotMetrics";
+import { statObject } from "@/config-and-release/config";
+import { findMetricByAlias } from "@/lib/config/chatbotMetrics";
 import Image from "next/image";
 
 interface NumberCardProps {

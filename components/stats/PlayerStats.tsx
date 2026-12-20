@@ -1,7 +1,7 @@
 "use client";
 
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
-import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config/config";
+import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useMemo, useRef, useEffect } from "react";

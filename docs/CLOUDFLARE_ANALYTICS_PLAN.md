@@ -81,7 +81,7 @@ Each site's section has the code changes (mine) and then your steps.
 - privacy wording in `DataPrivacyModal.tsx`.
 
 **Code changes:**
-1. **`lib/analytics/provider.ts`** reads `NEXT_PUBLIC_ANALYTICS_PROVIDER` and exports `useCloudflare` and `useUmami`. In `config/config.ts`, `umamiAnalytics` stays, documented as "also needs the provider to include umami"; the presets are unchanged.
+1. **`lib/analytics/provider.ts`** reads `NEXT_PUBLIC_ANALYTICS_PROVIDER` and exports `useCloudflare` and `useUmami`. In `config-and-release/config.ts`, `umamiAnalytics` stays, documented as "also needs the provider to include umami"; the presets are unchanged.
 2. **`app/layout.tsx`:**
    - the existing Umami `<Script>` and `<UmamiAnalytics />` block runs when `featureFlags.umamiAnalytics || useUmami`;
    - a new beacon `<Script>` with `nonce={nonce}` and `strategy="afterInteractive"` runs when `useCloudflare` and `NEXT_PUBLIC_CF_BEACON_TOKEN` is set.

@@ -94,7 +94,7 @@ class PWAUpdateService {
 	}
 
 	/**
-	 * Version and bundled release notes (lib/config-and-release/releaseNotes.ts) of the build the server is now
+	 * Version and bundled release notes (config-and-release/releaseNotes.ts) of the build the server is now
 	 * running, i.e. the one the waiting service worker belongs to. Deployments from before the notes moved
 	 * into the repo answer with the version only.
 	 */
@@ -134,7 +134,7 @@ class PWAUpdateService {
 	/**
 	 * The waiting release's version and notes.
 	 * - Both come from /api/app-version: the new deployment answers with its own package.json version and
-	 *   that version's entry in its bundled lib/config-and-release/releaseNotes.ts.
+	 *   that version's entry in its bundled config-and-release/releaseNotes.ts.
 	 * - Legacy fallback, for a deployment without bundled notes: the entry for that version in
 	 *   SiteDetail.versionReleaseDetails. No entry for that version means no notes, rather than another
 	 *   version's text. If the version endpoint can't be reached, falls back to SiteDetail.versionNumber and

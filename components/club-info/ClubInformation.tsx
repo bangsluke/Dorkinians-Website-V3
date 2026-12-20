@@ -6,7 +6,7 @@ import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import Skeleton from "react-loading-skeleton";
 import { MilestonesTableSkeleton } from "@/components/skeletons";
-import { appConfig, featureFlags } from "@/config/config";
+import { appConfig, featureFlags } from "@/config-and-release/config";
 import SquadPlayersModal from "./SquadPlayersModal";
 import RecordsSection from "./RecordsSection";
 import BadgeLeaderboardSection from "./BadgeLeaderboardSection";

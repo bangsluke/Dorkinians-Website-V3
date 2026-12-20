@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config/config";
+import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config-and-release/config";
 import NumberCard from "./NumberCard";
 import Calendar from "./Calendar";
 import Table from "./Table";

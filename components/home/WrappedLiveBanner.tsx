@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import {

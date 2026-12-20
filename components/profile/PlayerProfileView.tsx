@@ -20,7 +20,7 @@ import type { PlayerData } from "@/lib/stores/navigation";
 import type { EarnedBadgeRow, ProgressRow } from "@/components/stats/PlayerBadgeMilestoneGrid";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 
 const PlayerBadgeMilestoneGrid = dynamic(() => import("@/components/stats/PlayerBadgeMilestoneGrid"), {
 	ssr: false,

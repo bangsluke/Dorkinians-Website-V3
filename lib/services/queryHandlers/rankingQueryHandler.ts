@@ -1,7 +1,7 @@
-import type { EnhancedQuestionAnalysis } from "../../config-and-release/enhancedQuestionAnalysis";
+import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
 import { neo4jService } from "../../../netlify/functions/lib/neo4j.js";
-import { findMetricByAlias } from "../../config-and-release/chatbotMetrics";
-import { playerPropForStreakMetric } from "../../config-and-release/streakMetrics";
+import { findMetricByAlias } from "../../config/chatbotMetrics";
+import { playerPropForStreakMetric } from "../../config/streakMetrics";
 import { loggingService } from "../loggingService";
 import { ChatbotService } from "../chatbotService";
 import { TeamMappingUtils } from "../chatbotUtils/teamMappingUtils";

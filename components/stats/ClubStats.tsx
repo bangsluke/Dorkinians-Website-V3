@@ -1,7 +1,7 @@
 "use client";
 
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
-import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config/config";
+import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import { useState, useMemo, useEffect, useRef, useCallback, type ReactNode } from "react";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";

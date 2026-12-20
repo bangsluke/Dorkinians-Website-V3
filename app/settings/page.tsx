@@ -15,15 +15,15 @@ import {
 	BookOpenIcon,
 	ShareIcon,
 } from "@heroicons/react/24/outline";
-import { appConfig } from "@/config/config";
-import { APP_VERSION } from "@/lib/config-and-release/appVersion";
+import { appConfig } from "@/config-and-release/config";
+import { APP_VERSION } from "@/lib/config/appVersion";
 import dynamic from "next/dynamic";
 import FeedbackModal from "@/components/modals/FeedbackModal";
 import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
-import { groupReleaseNotesByMajor } from "@/lib/config-and-release/releaseNotes";
+import { groupReleaseNotesByMajor } from "@/config-and-release/releaseNotes";
 
 // Dynamically import PWA components to avoid SSR issues
 // [COMMENTED OUT: Check for Updates Section] - UpdateToast import disabled as it's only used for manual check on Settings page
@@ -434,7 +434,7 @@ export default function SettingsPage() {
 								</div>
 								{expandedCards.versionReleaseDetails && (
 									<div className='mt-3 pt-3 border-t border-white/20'>
-										{/* Bundled with the build (lib/config-and-release/releaseNotes.ts), so it always matches this version. */}
+										{/* Bundled with the build (config-and-release/releaseNotes.ts), so it always matches this version. */}
 										<div className='space-y-4' data-testid='release-notes-list'>
 											{groupReleaseNotesByMajor().map((group) => (
 												<section key={group.major} data-testid={`release-notes-major-${group.major}`}>

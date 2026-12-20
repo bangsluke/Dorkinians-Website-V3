@@ -1,4 +1,4 @@
-import type { EnhancedQuestionAnalysis } from "../../config-and-release/enhancedQuestionAnalysis";
+import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
 import { neo4jService } from "../../../netlify/functions/lib/neo4j.js";
 import { loggingService } from "../loggingService";
 import { ChatbotService } from "../chatbotService";

@@ -1,4 +1,4 @@
-import { metricConfigs, type MetricConfig } from "@/lib/config-and-release/chatbotMetrics";
+import { metricConfigs, type MetricConfig } from "@/lib/config/chatbotMetrics";
 
 export interface OneWordStatAssumption {
 	metricKey: string;

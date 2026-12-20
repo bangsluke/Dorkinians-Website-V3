@@ -150,7 +150,7 @@ export interface OppositionDetails {
 	contactPhone: string;
 }
 
-import { VisualizationType } from "../config/config";
+import { VisualizationType } from "../config-and-release/config";
 
 // Chart component types
 export interface ChartComponent {

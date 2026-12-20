@@ -8,7 +8,7 @@ import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { ChevronDownIcon, ChevronUpIcon, PencilIcon } from "@heroicons/react/24/outline";
 import Skeleton from "react-loading-skeleton";
 import { PlayerStatsExpansionSkeleton, RankingTableSkeleton } from "@/components/skeletons";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import { log } from "@/lib/utils/logger";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import { UmamiEvents } from "@/lib/analytics/events";

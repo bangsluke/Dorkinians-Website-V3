@@ -1,4 +1,4 @@
-import { featureFlagPresets } from "@/config/config";
+import { featureFlagPresets } from "@/config-and-release/config";
 
 /** User features that were production-gated until Wave 5B. Umami stays off and is not in this list. */
 const ROLLED_OUT_USER_FLAGS = [

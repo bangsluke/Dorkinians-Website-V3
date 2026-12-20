@@ -5,7 +5,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
 import { useState, useEffect, useMemo } from "react";
 import Button from "@/components/ui/Button";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 
 interface StatsNavigationMenuProps {
 	isOpen: boolean;

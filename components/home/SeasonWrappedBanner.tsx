@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 
 /**
  * End-of-season callout linking to Season Wrapped for the selected player.

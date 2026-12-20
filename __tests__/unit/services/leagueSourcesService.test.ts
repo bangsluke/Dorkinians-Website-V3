@@ -1,6 +1,6 @@
-import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config-and-release/fullTimeLeagueEmbeds";
+import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config/fullTimeLeagueEmbeds";
 
-jest.mock("@/config/dataSources.js", () => ({
+jest.mock("@/config-and-release/dataSources.js", () => ({
 	dataSources: [
 		{
 			name: "TBL_LeagueSources",

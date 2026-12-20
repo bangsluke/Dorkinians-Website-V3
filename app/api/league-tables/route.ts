@@ -6,7 +6,7 @@ import {
 	getConfiguredCurrentSeason,
 	getTeamSeasonData,
 } from '@/lib/services/leagueTableService';
-import { getFullTimeLeagueTeamKeys } from '@/lib/config-and-release/fullTimeLeagueEmbeds';
+import { getFullTimeLeagueTeamKeys } from '@/lib/config/fullTimeLeagueEmbeds';
 import { calculateCurrentSeason, includeCurrentSeason } from '@/lib/utils/leagueSeasonList';
 import { PUBLIC_CACHE_MEDIUM, withNoStore, withPublicCache } from '@/lib/utils/publicCacheHeaders';
 

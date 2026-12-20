@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { navigateToMainPage, goToClubInfoSubPage } from "../utils/testHelpers";
-import { usefulLinks } from "../../../config/config";
+import { usefulLinks } from "../../../config-and-release/config";
 
 // Club Information sub-pages (league, captains, awards, links). Many tests call test.skip when API/data leaves
 // controls hidden; captain table header stability is explicitly treated as flaky on mobile in places below.

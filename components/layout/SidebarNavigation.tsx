@@ -18,7 +18,7 @@ import { log } from "@/lib/utils/logger";
 import Button from "@/components/ui/Button";
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { useProfileNavigation } from "@/lib/hooks/useProfileNavigation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { usePathname } from "next/navigation";

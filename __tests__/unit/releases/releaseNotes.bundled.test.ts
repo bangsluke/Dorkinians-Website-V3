@@ -1,6 +1,6 @@
-// The release notes bundled in lib/config-and-release/releaseNotes.ts must cover the version being shipped.
+// The release notes bundled in config-and-release/releaseNotes.ts must cover the version being shipped.
 import { readFileSync } from "fs";
-import { getBundledReleaseNote, groupReleaseNotesByMajor, RELEASE_NOTES } from "@/lib/config-and-release/releaseNotes";
+import { getBundledReleaseNote, groupReleaseNotesByMajor, RELEASE_NOTES } from "@/config-and-release/releaseNotes";
 
 describe("Unit - bundled release notes", () => {
 	test("package.json's version has release notes", () => {

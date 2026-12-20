@@ -16,7 +16,7 @@ When building a new feature:
 1. Bump `version` in `package.json` unless this release already has a bump. Suggest the smallest bump where possible: a patch (e.g. 3.6.0 → 3.6.1). Only suggest a minor or major bump for a bigger release, or when the user asks for one.
 2. Register it in `lib/features/releasedFeatures.ts` (`RELEASED_FEATURES`) at that new version, never one already released.
 3. Gate the UI with `useFeatureRelease("<key>")` from `lib/features/appVersionGate.ts` (`isFeatureReleasedForDevice` outside React).
-4. Add an entry for the new version at the top of `RELEASE_NOTES` in `lib/config-and-release/releaseNotes.ts` so the update toast and Settings have release notes (ask the user for the wording, or draft it for them to edit).
+4. Add an entry for the new version at the top of `RELEASE_NOTES` in `config-and-release/releaseNotes.ts` so the update toast and Settings have release notes (ask the user for the wording, or draft it for them to edit).
 5. Run `npm run check:feature-version`. It errors if a feature's version is ahead of package.json or already on main, and recommends a bump when features or new UI files are added without one. If it recommends a bump, raise that with the user.
 
 Bug fixes, copy tweaks and data changes do not need gating or a feature entry.

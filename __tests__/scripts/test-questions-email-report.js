@@ -108,7 +108,7 @@ require("ts-node").register({
 			"@/*": ["./*"],
 			"@/components/*": ["./components/*"],
 			"@/lib/*": ["./lib/*"],
-			"@/config/*": ["./config/*"],
+			"@/config-and-release/*": ["./config/*"],
 			"@/types/*": ["./types/*"],
 			"@/utils/*": ["./utils/*"],
 		},
@@ -123,7 +123,7 @@ try {
 			"@/*": ["./*"],
 			"@/components/*": ["./components/*"],
 			"@/lib/*": ["./lib/*"],
-			"@/config/*": ["./config/*"],
+			"@/config-and-release/*": ["./config/*"],
 			"@/types/*": ["./types/*"],
 			"@/utils/*": ["./utils/*"],
 		},
@@ -156,7 +156,7 @@ try {
 let ChatbotService = null;
 
 // Load testDataSources to get TBL_TestQuestions URL
-const dataSourcesPath = path.resolve(__dirname, '../../config/dataSources.js');
+const dataSourcesPath = path.resolve(__dirname, '../../config-and-release/dataSources.js');
 const { testDataSources } = require(dataSourcesPath);
 
 /**
@@ -490,7 +490,7 @@ function loadChatbotService() {
 						"@/*": ["./*"],
 						"@/components/*": ["./components/*"],
 						"@/lib/*": ["./lib/*"],
-						"@/config/*": ["./config/*"],
+						"@/config-and-release/*": ["./config/*"],
 						"@/types/*": ["./types/*"],
 						"@/utils/*": ["./utils/*"],
 					},
@@ -505,7 +505,7 @@ function loadChatbotService() {
 						"@/*": ["./*"],
 						"@/components/*": ["./components/*"],
 						"@/lib/*": ["./lib/*"],
-						"@/config/*": ["./config/*"],
+						"@/config-and-release/*": ["./config/*"],
 						"@/types/*": ["./types/*"],
 						"@/utils/*": ["./utils/*"],
 					},

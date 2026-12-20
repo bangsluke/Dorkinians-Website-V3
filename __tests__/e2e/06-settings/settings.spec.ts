@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { appConfig } from "../../../config/config";
+import { appConfig } from "../../../config-and-release/config";
 
 // `/settings` route: modals, site-details cards (network), clipboard share, feedback with mocked API.
 test.describe("Settings Page Tests", () => {
@@ -151,7 +151,7 @@ test.describe("Settings Page Tests", () => {
 	});
 
 	test("6.6. expanding the 'Version Release Details' card should display the version release details", async ({ page }) => {
-		// Release notes are bundled with the build (lib/config-and-release/releaseNotes.ts), so no API wait is needed.
+		// Release notes are bundled with the build (config-and-release/releaseNotes.ts), so no API wait is needed.
 		await page.goto("/settings", { waitUntil: "domcontentloaded" });
 		const card = page.locator("div.cursor-pointer").filter({ has: page.getByRole("heading", { name: "Version Release Details" }) }).first();
 		const list = card.getByTestId("release-notes-list");
