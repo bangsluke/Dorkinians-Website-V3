@@ -22,8 +22,8 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
 	{
-		version: "3.6.3",
-		notes: "Player photos now come from the stats sheet, and the layout is tidier on laptops and large screens. Pop-up hints and menus now stay on screen",
+		version: "3.7.0",
+		notes: "Player photos now come from the stats sheet, the layout is tidier on laptops and large screens, pop-up hints and menus stay on screen, and a security update to the site framework",
 	},
 	{
 		version: "3.6.2",
