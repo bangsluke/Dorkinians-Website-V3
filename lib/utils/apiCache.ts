@@ -200,8 +200,9 @@ export function getCacheTTL(endpoint: string): number {
 
 /**
  * Cache keys for the players list. Bump the version when the list's fields change (v2 added
- * playerImage) so entries cached by an older build, possibly in the shared L2 cache, are not served.
+ * playerImage; v3 skips v2 entries cached before the first seed that filled it) so entries cached by an
+ * older build or older data, possibly in the shared L2 cache, are not served.
  */
-const PLAYERS_LIST_CACHE_VERSION = 2;
+const PLAYERS_LIST_CACHE_VERSION = 3;
 export const PLAYERS_CACHE_KEY = apiCache.generateKey("/api/players", { v: PLAYERS_LIST_CACHE_VERSION });
 export const FILTER_BOOTSTRAP_CACHE_KEY = apiCache.generateKey("/api/filter-bootstrap", { v: PLAYERS_LIST_CACHE_VERSION });
