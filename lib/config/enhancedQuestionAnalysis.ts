@@ -1,5 +1,5 @@
 import { EntityExtractor, EntityExtractionResult, StatTypeInfo } from "./entityExtraction";
-import { QuestionType } from "../../config/config";
+import { QuestionType } from "../../config-and-release/config";
 import { DateUtils } from "../services/chatbotUtils/dateUtils";
 import { TeamMappingUtils } from "../services/chatbotUtils/teamMappingUtils";
 

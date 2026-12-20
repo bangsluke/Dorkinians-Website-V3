@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getPWADebugInfo } from "@/lib/utils/pwaDebug";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import { logError } from "@/lib/utils/logger";
 import { sanitizeError } from "@/lib/utils/errorSanitizer";
 

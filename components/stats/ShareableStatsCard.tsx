@@ -2,7 +2,7 @@
 
 import { PlayerData, PlayerFilters } from "@/lib/stores/navigation";
 import { formatFilterSummary } from "@/lib/utils/shareUtils";
-import { statObject } from "@/config/config";
+import { statObject } from "@/config-and-release/config";
 import { BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, CartesianGrid } from "recharts";
 
 interface ShareableStatsCardProps {

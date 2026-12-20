@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import { neo4jService } from "@/lib/neo4j";
 import { parseFailedTestsDetailJson } from "@/lib/utils/failedTestsDetailFormat";
 import { NO_STORE } from "@/lib/utils/publicCacheHeaders";

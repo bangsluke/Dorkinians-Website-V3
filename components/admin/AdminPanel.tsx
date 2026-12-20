@@ -9,7 +9,7 @@ import JobMonitoringDashboard from "./JobMonitoringDashboard";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { killJob as killJobUtil } from "../../lib/jobUtils";
 import { useToast } from "@/lib/hooks/useToast";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import {
 	formatFailedTestItemLine,
 	type FailedTestDetail,

@@ -976,7 +976,7 @@ export const findMetricByAlias = (alias: string): MetricConfig | undefined => {
 
 export const getMetricDisplayName = (key: string, value: number): string => {
 	// Import statObject dynamically to avoid circular dependencies
-	const { statObject } = require("../../config/config");
+	const { statObject } = require("../../config-and-release/config");
 
 	// First try to get wordedText from statObject
 	if (statObject && statObject[key] && statObject[key].wordedText) {

@@ -6,7 +6,7 @@ Step-by-step checklist to measure first-page and subsequent-page load speed on t
 
 **Related docs:** [PROFILE_WRAPPED_PERFORMANCE.md](./PROFILE_WRAPPED_PERFORMANCE.md), [load-speed-results/agent-baseline.json](./load-speed-results/agent-baseline.json), [load-speed-results/lighthouse-summary.json](./load-speed-results/lighthouse-summary.json), [MONITORING.md](./MONITORING.md)
 
-**Umami:** Retired for this workflow. `featureFlags.umamiAnalytics` is `false` in [`config/config.ts`](../config/config.ts), so the third-party script is not injected. Do not use Umami for baselines.
+**Umami:** Retired for this workflow. `featureFlags.umamiAnalytics` is `false` in [`config-and-release/config.ts`](../config-and-release/config.ts), so the third-party script is not injected. Do not use Umami for baselines.
 
 ---
 

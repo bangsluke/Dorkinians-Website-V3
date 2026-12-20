@@ -4,7 +4,7 @@
  */
 
 import type { BadgePlayer } from "./neo4jProps";
-import { calculateCardFineTotal } from "@/config/config";
+import { calculateCardFineTotal } from "@/config-and-release/config";
 
 export type BadgeTier = "bronze" | "silver" | "gold" | "diamond";
 

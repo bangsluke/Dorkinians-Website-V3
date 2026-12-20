@@ -3,6 +3,8 @@
 export type PlayerListItem = {
 	playerName: string;
 	mostPlayedForTeam?: string;
+	/** Photo filename from the Players sheet (Player.playerImage), e.g. "joe-beresford.webp". */
+	playerImage?: string;
 };
 
 const TTL_MS = 10 * 60 * 1000;

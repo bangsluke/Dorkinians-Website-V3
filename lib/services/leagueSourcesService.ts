@@ -29,7 +29,7 @@ interface LeagueSourcesConfig {
 
 function getLeagueSourcesUrl(): string | null {
 	// eslint-disable-next-line @typescript-eslint/no-require-imports
-	const { dataSources } = require("@/config/dataSources.js") as { dataSources: LeagueSourcesConfig[] };
+	const { dataSources } = require("@/config-and-release/dataSources.js") as { dataSources: LeagueSourcesConfig[] };
 	const source = dataSources.find((entry) => entry.name === "TBL_LeagueSources");
 	return source?.url || null;
 }

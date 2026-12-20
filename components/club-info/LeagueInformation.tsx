@@ -14,11 +14,11 @@ import { calculateCurrentSeason, includeCurrentSeason } from "@/lib/utils/league
 import FixtureExpandedDetails, { type FixtureLineupPlayer } from "./FixtureExpandedDetails";
 import VeoWatchMatchButtons from "./VeoWatchMatchButtons";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList } from "recharts";
-import { getDivisionValueFromMapping, getStandardizedDivisionName } from "@/config/divisionMapping";
+import { getDivisionValueFromMapping, getStandardizedDivisionName } from "@/config-and-release/divisionMapping";
 import Skeleton from "react-loading-skeleton";
 import { LeagueTableSkeleton, ChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
-import { appConfig, featureFlags } from "@/config/config";
+import { appConfig, featureFlags } from "@/config-and-release/config";
 import { log } from "@/lib/utils/logger";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";

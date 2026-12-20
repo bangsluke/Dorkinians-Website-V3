@@ -893,11 +893,11 @@ node -e "console.log('Schema integration test - check database seeding functiona
 
 ### Version Management
 
-> **The app version is set in `package.json` only.** `config/config.ts` no longer has a `version` field: do not add one back. Release notes are **not** kept in the repo; they go in the Google Sheet below.
+> **The app version is set in `package.json` only, and release notes live next to it in `config-and-release/releaseNotes.ts`.** `config-and-release/config.ts` no longer has a `version` field: do not add one back. The SiteDetails sheet columns for the version are no longer read by the site.
 
 **1. App version: `package.json` (update it before implementing the release)**
 
-Bump `"version"` in `package.json` **at the start of the work for a release, before implementing any of its changes**, not as a last step. Every build, preview deploy and test then reports the version being worked on, and the update toast can't announce a stale number if the bump is forgotten at the end.
+Bump `"version"` in `package.json` **at the start of the work for a release, before implementing any of its changes**, not as a last step. Every build, preview deploy and test then reports the version being worked on, and the update toast can't announce a stale number if the bump is forgotten at the end. Prefer the smallest bump (a patch, e.g. `3.6.2` → `3.6.3`).
 
 ```json
 // package.json
@@ -909,47 +909,38 @@ Bump `"version"` in `package.json` **at the start of the work for a release, bef
 
 `next.config.mjs` reads it at build time and injects `NEXT_PUBLIC_APP_VERSION`. Code reads it through `APP_VERSION` from `lib/config/appVersion.ts` (Settings page, feedback and data-removal forms) and `GET /api/app-version` (update toast).
 
-**2. Release details: SiteDetails tab of the "Dorkinians Website V3 Data" sheet**
+**2. Release notes: `config-and-release/releaseNotes.ts`**
 
-Log the release in the **SiteDetails** tab of [Dorkinians Website V3 Data](https://docs.google.com/spreadsheets/d/1ehzr_nOlsBNF0YSY24szQOO5E_XB96HQdQSLWzYNp_c/edit?gid=77050817#gid=77050817):
+Add an entry for the new version **at the top** of `RELEASE_NOTES`, in the same change as the version bump:
 
-| Column | Header | What to do |
-| --- | --- | --- |
-| A | `Version Number` | Set to the new version, e.g. `v3.7.0` |
-| B | `Version Release Details` | Add a new line **at the top**: `vX.Y.Z - what changed` |
-
-`Version Release Details` is a newest-first changelog, one line per version:
-
-```
-v3.7.0 - Fixture previews added
-v3.6.0 - Player images being added
-v3.5.0 - Speed improvements ...
+```ts
+export const RELEASE_NOTES: ReleaseNote[] = [
+	{ version: "3.7.0", notes: "Fixture previews added" },
+	{ version: "3.6.3", notes: "Player photos now come from the stats sheet ..." },
+	// ...
+];
 ```
 
-The seeder copies this tab onto the `SiteDetail` node (`versionNumber`, `versionReleaseDetails`), so **run a seed** after editing the sheet. The Settings page shows the full changelog.
+The notes ship with the build, so there is no sheet to edit and no seed to run. `npm run check:feature-version` fails if `package.json`'s version has no entry, and a unit test (`__tests__/unit/releases/releaseNotes.bundled.test.ts`) checks the same and that entries stay newest first. The Settings page lists every entry under **Version Release Details**.
 
 **How the update toast uses them**
 
-When a new service worker is waiting, `lib/services/pwaUpdateService.ts`:
+When a new service worker is waiting, `lib/services/pwaUpdateService.ts` calls `GET /api/app-version`. The server is already on the new build, so it answers with the **new** `package.json` version and that version's notes from its own `RELEASE_NOTES` (the browser's bundle only knows the old ones). The `v` and trailing zeros are ignored when matching, so `3.7.0` and `3.7` are the same version.
 
-1. Calls `GET /api/app-version`. The server is already on the new build, so this returns the **new** `package.json` version (the browser's own bundle only knows the old one).
-2. Reads `versionReleaseDetails` from `/api/site-details` and shows the text of the line for that version (parsed by `lib/utils/releaseNotes.ts`). The `v` and trailing zeros are ignored when matching, so `v3.7.0`, `3.7.0` and `3.7` are the same version.
-
-If the changelog has no line for the new version, the toast shows the version with no details. If `/api/app-version` can't be reached, it falls back to the sheet's `Version Number` and its line.
+Legacy fallback: if the new build returns no notes (a deployment from before this change) the toast still reads `versionReleaseDetails` from `/api/site-details`. This can be removed once every device is past v3.6.3.
 
 ### Release Checklist
 
 **Before implementing:**
 
-- [ ] Bump `"version"` in `package.json` (e.g. `3.6.0` → `3.7.0`)
+- [ ] Bump `"version"` in `package.json` (e.g. `3.6.2` → `3.6.3`)
+- [ ] Add `{ version, notes }` for it at the top of `RELEASE_NOTES` in `config-and-release/releaseNotes.ts`
 
 **Before release:**
 
-- [ ] SiteDetails tab: set `Version Number` to the new version
-- [ ] SiteDetails tab: add `vX.Y.Z - details` as the **top** line of `Version Release Details`
-- [ ] Run a seed so the `SiteDetail` node has the new details (ideally before the deploy, or the toast shows no details)
+- [ ] `npm run check:feature-version` passes (version, gated features and release notes line up)
 - [ ] Test PWA update flow locally
-- [ ] Verify the version displays correctly on the Settings page
+- [ ] Verify the version and notes display correctly on the Settings page
 - [ ] Check that the update toast shows the new version number and its details
 
 **Post-Release:**
@@ -1639,7 +1630,7 @@ This guide will walk you through setting up Google OAuth authentication for the 
 
 ### Prerequisites
 
-- A Google account (the one matching the contact email in `config/config.ts`)
+- A Google account (the one matching the contact email in `config-and-release/config.ts`)
 - Access to Google Cloud Console
 - Access to your application's environment variables
 
@@ -1768,7 +1759,7 @@ Add this to your `AUTH_SECRET` environment variable.
 
 #### "Email not authorized" error
 
-- Only the email address in `config/config.ts` (`contact` field) can access the admin page
+- Only the email address in `config-and-release/config.ts` (`contact` field) can access the admin page
 - Ensure you're signing in with the correct Google account
 - The email comparison is case-insensitive
 

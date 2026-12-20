@@ -6,7 +6,7 @@ import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import Skeleton from "react-loading-skeleton";
 import { MilestonesTableSkeleton } from "@/components/skeletons";
-import { appConfig, featureFlags } from "@/config/config";
+import { appConfig, featureFlags } from "@/config-and-release/config";
 import SquadPlayersModal from "./SquadPlayersModal";
 import RecordsSection from "./RecordsSection";
 import BadgeLeaderboardSection from "./BadgeLeaderboardSection";
@@ -516,7 +516,8 @@ export default function ClubInformation() {
 					</div>
 				</div>
 
-				<div className='min-w-0 space-y-8 mt-8 lg:mt-0 w-full md:max-w-2xl md:mx-auto px-2 md:px-4'>
+				{/* lg+: fill its grid column like the left one, so both columns are equal (CI1). */}
+				<div className='min-w-0 space-y-8 mt-8 lg:mt-0 w-full md:max-w-2xl md:mx-auto lg:max-w-none px-2 md:px-4'>
 					{featureFlags.achievementBadges ? (
 						<LazyWhenVisible rootMargin='0px' className='min-h-[180px]'>
 							<BadgeLeaderboardSection />

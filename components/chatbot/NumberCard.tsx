@@ -1,7 +1,7 @@
 "use client";
 
 import { ChatbotResponse } from "@/lib/services/chatbotService";
-import { statObject } from "@/config/config";
+import { statObject } from "@/config-and-release/config";
 import { findMetricByAlias } from "@/lib/config/chatbotMetrics";
 import Image from "next/image";
 

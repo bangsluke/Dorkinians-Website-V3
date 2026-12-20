@@ -161,7 +161,7 @@ require("ts-node").register({
 			"@/*": ["./*"],
 			"@/components/*": ["./components/*"],
 			"@/lib/*": ["./lib/*"],
-			"@/config/*": ["./config/*"],
+			"@/config-and-release/*": ["./config/*"],
 			"@/types/*": ["./types/*"],
 			"@/utils/*": ["./utils/*"],
 		},
@@ -176,7 +176,7 @@ try {
 			"@/*": ["./*"],
 			"@/components/*": ["./components/*"],
 			"@/lib/*": ["./lib/*"],
-			"@/config/*": ["./config/*"],
+			"@/config-and-release/*": ["./config/*"],
 			"@/types/*": ["./types/*"],
 			"@/utils/*": ["./utils/*"],
 		},
@@ -207,7 +207,7 @@ try {
 
 // Import STAT_TEST_CONFIGS from chatbot-tests-config.ts and statObject from config.ts
 const testConfigPath = path.resolve(__dirname, '../chatbot-tests-config.ts');
-const configPath = path.resolve(__dirname, '../../config/config.ts');
+const configPath = path.resolve(__dirname, '../../config-and-release/config.ts');
 const zeroStatResponsesPath = path.resolve(__dirname, '../../lib/services/zeroStatResponses.ts');
 const { STAT_TEST_CONFIGS } = require(testConfigPath);
 const { statObject } = require(configPath);
@@ -1300,7 +1300,7 @@ function loadChatbotService() {
 						"@/*": ["./*"],
 						"@/components/*": ["./components/*"],
 						"@/lib/*": ["./lib/*"],
-						"@/config/*": ["./config/*"],
+						"@/config-and-release/*": ["./config/*"],
 						"@/types/*": ["./types/*"],
 						"@/utils/*": ["./utils/*"],
 					},
@@ -1315,7 +1315,7 @@ function loadChatbotService() {
 					"@/*": ["./*"],
 					"@/components/*": ["./components/*"],
 					"@/lib/*": ["./lib/*"],
-					"@/config/*": ["./config/*"],
+					"@/config-and-release/*": ["./config/*"],
 					"@/types/*": ["./types/*"],
 					"@/utils/*": ["./utils/*"],
 				},

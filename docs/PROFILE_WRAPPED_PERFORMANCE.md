@@ -29,4 +29,4 @@ This project now emits browser performance marks to help compare baseline vs opt
 - `wrappedStagedLoad`
 - `wrappedPriorityLogos`
 
-Use these flags in `config/config.ts` to compare old/new behavior and to instantly fall back if needed.
+Use these flags in `config-and-release/config.ts` to compare old/new behavior and to instantly fall back if needed.

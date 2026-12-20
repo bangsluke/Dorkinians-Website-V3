@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { XMarkIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useNavigationStore, type PlayerFilters } from "@/lib/stores/navigation";
-import { statsPageConfig } from "@/config/config";
+import { statsPageConfig } from "@/config-and-release/config";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { useToast } from "@/lib/hooks/useToast";

@@ -7,7 +7,7 @@ import { sanitizeError } from "@/lib/utils/errorSanitizer";
 import { log, logError, logQuery } from "@/lib/utils/logger";
 import { csrfProtection } from "@/lib/middleware/csrf";
 import { computeTeamStreakPayload, type TeamFixtureStreakRow } from "@/lib/stats/teamStreaksComputation";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { isStandardFormation } from "@/lib/utils/isStandardFormation";
 
 const corsHeaders = getCorsHeadersWithSecurity();

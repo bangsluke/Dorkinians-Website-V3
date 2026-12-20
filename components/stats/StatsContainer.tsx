@@ -8,6 +8,7 @@ import PlayerStats from "./PlayerStats";
 import TeamStats from "./TeamStats";
 import ClubStats from "./ClubStats";
 import Comparison from "./Comparison";
+import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { log } from "@/lib/utils/logger";
 
 // Define page arrays outside component to avoid dependency issues
@@ -22,6 +23,9 @@ export default function StatsContainer() {
 	const { currentStatsSubPage, setStatsSubPage, nextStatsSubPage, previousStatsSubPage, currentMainPage } = useNavigationStore();
 	const [showSwipeTooltip, setShowSwipeTooltip] = useState(false);
 	const swipeTooltipTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+	const swipeHintRef = React.useRef<HTMLDivElement>(null);
+	const swipeHintArrowRef = React.useRef<HTMLDivElement>(null);
+	useKeepInViewport(swipeHintRef, showSwipeTooltip, { arrowRef: swipeHintArrowRef });
 
 	const currentIndex = statsSubPages.findIndex((page) => page.id === currentStatsSubPage);
 
@@ -195,6 +199,8 @@ export default function StatsContainer() {
 				{/* Swipe Tooltip - appears below dots on mobile */}
 				{showSwipeTooltip && (
 					<motion.div
+						ref={swipeHintRef}
+						data-testid='stats-hint-swipe'
 						initial={{ opacity: 0, y: -10 }}
 						animate={{ opacity: 1, y: 0 }}
 						exit={{ opacity: 0, y: -10 }}
@@ -202,7 +208,7 @@ export default function StatsContainer() {
 						style={{ left: 'calc(50% - 40px)', transform: 'translateX(-50%)' }}
 						onClick={(e) => e.stopPropagation()}>
 						Swipe left or right to navigate
-						<div className='absolute bottom-full -mb-1 border-4 border-transparent border-b-dorkinians-yellow' style={{ left: '50%', transform: 'translateX(-50%)' }} />
+						<div ref={swipeHintArrowRef} className='absolute bottom-full -mb-1 border-4 border-transparent border-b-dorkinians-yellow' style={{ left: '50%', transform: 'translateX(-50%)' }} />
 					</motion.div>
 				)}
 			</div>

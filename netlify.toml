@@ -25,7 +25,7 @@
 [build.environment]
   NODE_VERSION = "24.15.0"
   NODE_ENV = "production"
-  # Feature flags: see config/config.ts — production preset on main; develop branch uses [context.develop] + isDevelopBranchDeploy().
+  # Feature flags: see config-and-release/config.ts — production preset on main; develop branch uses [context.develop] + isDevelopBranchDeploy().
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

@@ -1,5 +1,5 @@
 import GoogleProvider from "next-auth/providers/google";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import type { NextAuthConfig } from "next-auth";
 
 export const authOptions: NextAuthConfig = {

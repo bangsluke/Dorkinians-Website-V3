@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import Skeleton from "react-loading-skeleton";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 
 type Row = { playerName: string; totalBadges: number; highestBadgeTier: string | null };
 type TierRow = { playerName: string; count: number };

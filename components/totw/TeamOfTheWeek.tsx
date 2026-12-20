@@ -13,7 +13,7 @@ import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import Skeleton from "react-loading-skeleton";
 import { TOTWPitchSkeleton, TOTWPlayerDetailsSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
-import { appConfig } from "@/config/config";
+import { appConfig } from "@/config-and-release/config";
 import { log } from "@/lib/utils/logger";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import { UmamiEvents } from "@/lib/analytics/events";
@@ -1020,7 +1020,7 @@ export default function TeamOfTheWeek() {
 	}, [formation, playersInFormation, containerWidth, isDesktopViewport]);
 
 	return (
-		<div className='flex flex-col px-[11.2px] md:px-[16.8px] pt-2 md:pt-4 pb-4 md:pb-6 relative md:max-w-2xl md:mx-auto lg:max-w-6xl w-full'>
+		<div className='flex flex-col px-[11.2px] md:px-[16.8px] pt-2 md:pt-4 pb-4 md:pb-6 relative md:max-w-2xl md:mx-auto lg:max-w-6xl min-[1920px]:max-w-7xl w-full'>
 			{/* Header */}
 			<div className='text-center mb-3 flex items-center justify-center gap-2'>
 				<h1 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
-import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config/config";
+import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useMemo, useRef, useEffect } from "react";
@@ -533,7 +533,8 @@ function PenaltyStatsVisualization({ scored, missed, saved, conceded, penaltySho
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Penalty Stats</h3>
-			<div className='w-full relative' style={{ height: '200px', overflow: 'hidden' }}>
+			{/* lg+: keep the pitch graphic a fixed size instead of stretching with the card (P4). */}
+			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '200px', overflow: 'hidden' }}>
 				{/* Background SVG from TOTW - zoomed 3.5x, showing top center with less vertical height, trimmed more from bottom */}
 				<div className='absolute inset-0 w-full' style={{ top: '30px', bottom: '40px' }}>
 					<Image
@@ -1278,7 +1279,8 @@ function DistanceTravelledSection({
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
-			<div className='w-full relative' style={{ height: '210px', overflow: 'hidden', borderRadius: '0.5rem' }}>
+			{/* lg+: map and table stay together at a fixed width instead of spreading across a wide card (P5). */}
+			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '210px', overflow: 'hidden', borderRadius: '0.5rem' }}>
 				{/* Background Map Image */}
 				<div className='absolute inset-0 w-full h-full' style={{ borderRadius: '0.5rem', overflow: 'hidden' }}>
 					<Image
@@ -1573,7 +1575,8 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Positional Stats</h3>
-			<div className='w-full relative' style={{ height: '200px', overflow: 'hidden' }}>
+			{/* lg+: keep the pitch graphic a fixed size instead of stretching with the card (P4). */}
+			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '200px', overflow: 'hidden' }}>
 				{/* Background SVG - horizontal pitch */}
 				<div className='absolute inset-0 w-full h-full'>
 					<Image
@@ -2778,7 +2781,7 @@ export default function PlayerStats() {
 		return (
 			<div data-testid="loading-skeleton">
 				<div className='h-full flex flex-col'>
-				<div className='flex-shrink-0 p-2 md:p-4'>
+				<div className='relative flex-shrink-0 p-2 md:p-4'>
 					<div className='flex items-center justify-center mb-2 md:mb-4 space-x-2 md:space-x-3'>
 						<h2
 							className='text-xl md:text-2xl font-semibold text-dorkinians-yellow text-center'
@@ -2796,7 +2799,8 @@ export default function PlayerStats() {
 							</button>
 						</HoverTooltip>
 					</div>
-					<div className='flex justify-center mb-2 md:mb-4'>
+					{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
+				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
 						<button
 							onClick={() => {
 								const next = !isDataTableMode;
@@ -4610,7 +4614,7 @@ export default function PlayerStats() {
 
 	return (
 		<div className='h-full flex flex-col'>
-			<div className='flex-shrink-0 p-2 md:p-4'>
+			<div className='relative flex-shrink-0 p-2 md:p-4'>
 				<div className='flex flex-col items-center mb-2 md:mb-4 gap-2'>
 					<div className='flex items-center justify-center space-x-2 md:space-x-3'>
 						<h2
@@ -4631,7 +4635,8 @@ export default function PlayerStats() {
 					</div>
 					<PlayerPhoto playerName={selectedPlayer} size={120} priority />
 				</div>
-				<div className='flex justify-center mb-2 md:mb-4'>
+				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
+				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
 					<Button
 						variant="ghost"
 						size="sm"

@@ -67,8 +67,9 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 	return (
 		<div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6">
 			<h3 className="text-white font-semibold text-sm md:text-base mb-4">Opposition Performance</h3>
-			<div className='chart-container' style={{ touchAction: 'pan-y' }}>
-				<ResponsiveContainer width='100%' height={320}>
+			{/* Desktop (lg+): a little shorter so the two-column layout is not dominated by this card (P2). */}
+			<div className='chart-container h-[320px] lg:h-[280px]' style={{ touchAction: 'pan-y' }}>
+				<ResponsiveContainer width='100%' height='100%'>
 					<ScatterChart
 						margin={{ top: 10, right: 20, bottom: 20, left: 0 }}
 					>

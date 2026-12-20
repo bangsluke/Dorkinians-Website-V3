@@ -10,6 +10,8 @@
  *   - a registered feature's version is newer than package.json (bump package.json)
  *   - a feature new on this branch is registered at a version already on the base branch (it would show
  *     for every device at once instead of waiting for the update)
+ *   - package.json's version has no entry in config-and-release/releaseNotes.ts (the update toast and Settings
+ *     would have no notes for it)
  * Recommendations (exit 0 unless --strict):
  *   - features added but package.json not bumped past the base branch
  *   - new UI files added without registering a version-gated feature or bumping the version
@@ -23,6 +25,7 @@ const baseArgIndex = args.indexOf("--base");
 const requestedBase = baseArgIndex >= 0 ? args[baseArgIndex + 1] : null;
 
 const REGISTRY_PATH = "lib/features/releasedFeatures.ts";
+const RELEASE_NOTES_PATH = "config-and-release/releaseNotes.ts";
 
 function git(...gitArgs) {
 	try {
@@ -65,6 +68,18 @@ const registry = parseRegistry(readFileSync(REGISTRY_PATH, "utf8"));
 
 const errors = [];
 const recommendations = [];
+
+/** Versions listed in RELEASE_NOTES (`version: "x.y.z"` entries). */
+function parseReleaseNoteVersions(source) {
+	return [...source.matchAll(/\bversion:\s*["'](\d+(?:\.\d+)*)["']/g)].map((m) => m[1]);
+}
+
+const noteVersions = parseReleaseNoteVersions(readFileSync(RELEASE_NOTES_PATH, "utf8"));
+if (!noteVersions.some((v) => compare(v, pkgVersion) === 0)) {
+	errors.push(
+		`package.json is v${pkgVersion} but ${RELEASE_NOTES_PATH} has no entry for it. Add { version: "${pkgVersion}", notes: "..." } at the top of RELEASE_NOTES.`,
+	);
+}
 
 for (const [key, version] of registry) {
 	if (compare(version, pkgVersion) > 0) {
@@ -113,6 +128,6 @@ if (!base) {
 for (const e of errors) console.error(`✖ ${e}`);
 for (const r of recommendations) console.warn(`⚠ ${r}`);
 if (errors.length === 0 && recommendations.length === 0) {
-	console.log(`✔ Feature versions OK (package.json v${pkgVersion}, ${registry.size} gated feature(s)).`);
+	console.log(`✔ Feature versions OK (package.json v${pkgVersion}, ${registry.size} gated feature(s), release notes present).`);
 }
 process.exit(errors.length > 0 || (strict && recommendations.length > 0) ? 1 : 0);
