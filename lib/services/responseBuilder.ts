@@ -1,7 +1,7 @@
 import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
 import { findMetricByAlias, getMetricDisplayName } from "../config/chatbotMetrics";
 import { getZeroStatResponse } from "./zeroStatResponses";
-import { statObject } from "../../config/config";
+import { statObject } from "../../config-and-release/config";
 import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config/naturalLanguageResponses";
 import type { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
 import { loggingService } from "./loggingService";

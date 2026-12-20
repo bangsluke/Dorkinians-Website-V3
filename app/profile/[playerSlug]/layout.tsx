@@ -35,7 +35,7 @@ export default function PlayerProfileLayout({ children }: { children: React.Reac
 			<main className='main-content-container'>
 				<div className='frosted-container'>
 					<div
-						className='h-full overflow-y-auto'
+						className='desktop-content-cap h-full overflow-y-auto'
 						style={{
 							WebkitOverflowScrolling: "touch",
 							touchAction: "pan-y",

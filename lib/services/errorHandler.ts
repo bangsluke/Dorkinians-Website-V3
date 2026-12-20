@@ -1,6 +1,6 @@
 import { EntityNameResolver } from "./entityNameResolver";
 import { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
-import { allExampleQuestions } from "@/config/config";
+import { allExampleQuestions } from "@/config-and-release/config";
 
 export interface ErrorSuggestion {
 	type: "entity_not_found" | "invalid_metric" | "query_failed" | "ambiguous_query";

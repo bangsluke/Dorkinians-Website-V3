@@ -9,7 +9,7 @@ import { parseWrappedIncludeFriendlies, WRAPPED_FRIENDLIES_PARAM } from "@/lib/w
 import { wrappedSlugToPlayerName } from "@/lib/wrapped/slug";
 import { getSitePublicOrigin } from "@/lib/wrapped/siteOrigin";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 
 const corsHeaders = getCorsHeadersWithSecurity();
 

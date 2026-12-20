@@ -55,7 +55,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 			<main className='main-content-container settings-page'>
 				<div className='frosted-container settings-frosted-container'>
 					<div 
-						className='h-full overflow-y-auto'
+						className='desktop-content-cap h-full overflow-y-auto'
 						style={{ 
 							WebkitOverflowScrolling: 'touch',
 							touchAction: 'pan-y'

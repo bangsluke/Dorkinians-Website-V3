@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { appConfig } from "../../../config/config";
+import { appConfig } from "../../../config-and-release/config";
 
 // `/settings` route: modals, site-details cards (network), clipboard share, feedback with mocked API.
 test.describe("Settings Page Tests", () => {
@@ -151,16 +151,19 @@ test.describe("Settings Page Tests", () => {
 	});
 
 	test("6.6. expanding the 'Version Release Details' card should display the version release details", async ({ page }) => {
-		const detailsPromise = page.waitForResponse((r) => r.url().includes("/api/site-details") && r.ok(), { timeout: 35000 });
+		// Release notes are bundled with the build (config-and-release/releaseNotes.ts), so no API wait is needed.
 		await page.goto("/settings", { waitUntil: "domcontentloaded" });
-		const detailsOk = await detailsPromise.then(() => true).catch(() => false);
-		if (!detailsOk) {
-			test.skip(true, "/api/site-details did not return OK within timeout - cannot expand Version Release Details card.");
-			return;
-		}
 		const card = page.locator("div.cursor-pointer").filter({ has: page.getByRole("heading", { name: "Version Release Details" }) }).first();
-		await card.click({ force: true });
-		await expect(card.locator("p.text-gray-300.whitespace-pre-wrap")).toBeVisible({ timeout: 20000 });
+		const list = card.getByTestId("release-notes-list");
+		// Retry the click: one made before the page hydrates does nothing.
+		await expect(async () => {
+			if (!(await list.isVisible())) await card.click({ force: true });
+			await expect(list).toBeVisible({ timeout: 3000 });
+		}).toPass({ timeout: 30000 });
+		// Grouped by major version, newest first, one bullet per release.
+		await expect(list.getByRole("heading", { name: "Version 3" })).toBeVisible();
+		await expect(list.getByRole("heading", { name: "Version 1" })).toBeVisible();
+		await expect(card.getByTestId("release-notes-major-1").getByRole("listitem").last()).toContainText("v1.0");
 	});
 
 	test("6.7. expanding the 'Updates To Come' card should display the updates to come", async ({ page }) => {

@@ -56,11 +56,11 @@ describe("Unit - pwaUpdateService", () => {
 	});
 
 	/** A waiting worker plus fetch answering /api/app-version and /api/site-details (null = that endpoint fails). */
-	function setUpWaitingUpdate(appVersion: string | null, siteDetails: Record<string, unknown> | null) {
+	function setUpWaitingUpdate(appVersion: string | null, siteDetails: Record<string, unknown> | null, bundledNotes?: string) {
 		(global as any).fetch = jest.fn((url: string) => {
 			const u = String(url);
 			if (u.startsWith("/api/app-version")) {
-				return Promise.resolve(appVersion ? { ok: true, json: async () => ({ version: appVersion }) } : { ok: false });
+				return Promise.resolve(appVersion ? { ok: true, json: async () => ({ version: appVersion, releaseNotes: bundledNotes ?? null }) } : { ok: false });
 			}
 			if (u.startsWith("/api/site-details")) {
 				return Promise.resolve(siteDetails ? { ok: true, json: async () => siteDetails } : { ok: false });
@@ -102,6 +102,15 @@ describe("Unit - pwaUpdateService", () => {
 		expect(result.version).toBe("3.7.0");
 		expect(result.releaseNotes).toBe("Fixture previews");
 		expect((global as any).fetch).toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
+	});
+
+	test("checkForUpdates uses the notes bundled with the new build without asking SiteDetail", async () => {
+		setUpWaitingUpdate("3.7.0", { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG }, "Notes from the repo");
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		const result = await pwaUpdateService.checkForUpdates();
+		expect(result.version).toBe("3.7.0");
+		expect(result.releaseNotes).toBe("Notes from the repo");
+		expect((global as any).fetch).not.toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
 	});
 
 	test("checkForUpdates omits notes when the changelog has no entry for the new version", async () => {

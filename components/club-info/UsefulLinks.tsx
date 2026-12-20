@@ -1,6 +1,6 @@
 "use client";
 
-import { usefulLinks } from "@/config/config";
+import { usefulLinks } from "@/config-and-release/config";
 import { motion } from "framer-motion";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";

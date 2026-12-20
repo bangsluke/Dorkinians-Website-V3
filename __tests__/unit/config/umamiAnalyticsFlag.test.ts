@@ -1,4 +1,4 @@
-import { featureFlags, featureFlagPresets } from "@/config/config";
+import { featureFlags, featureFlagPresets } from "@/config-and-release/config";
 
 describe("umamiAnalytics feature flag", () => {
 	it("is off in the resolved featureFlags used by the app", () => {

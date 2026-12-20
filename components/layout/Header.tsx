@@ -3,11 +3,12 @@
 import { motion } from "framer-motion";
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import React from "react";
+import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { Cog6ToothIcon, XMarkIcon, FunnelIcon, Bars3Icon, UserCircleIcon } from "@heroicons/react/24/outline";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getActiveFilterCount } from "@/lib/utils/filterUtils";
 import Image from "next/image";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { useProfileNavigation } from "@/lib/hooks/useProfileNavigation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { usePathname } from "next/navigation";
@@ -64,6 +65,16 @@ export default function Header({
 	const [showMenuTooltip, setShowMenuTooltip] = useState(false);
 	const [showFilterTooltip, setShowFilterTooltip] = useState(false);
 	const [showProfileTooltip, setShowProfileTooltip] = useState(false);
+	// Hint boxes sit next to icons near the screen edge: keep them on screen.
+	const menuHintRef = useRef<HTMLDivElement>(null);
+	const menuHintArrowRef = useRef<HTMLDivElement>(null);
+	const filterHintRef = useRef<HTMLDivElement>(null);
+	const filterHintArrowRef = useRef<HTMLDivElement>(null);
+	const profileHintRef = useRef<HTMLDivElement>(null);
+	const profileHintArrowRef = useRef<HTMLDivElement>(null);
+	useKeepInViewport(menuHintRef, showMenuTooltip, { arrowRef: menuHintArrowRef });
+	useKeepInViewport(filterHintRef, showFilterTooltip, { arrowRef: filterHintArrowRef });
+	useKeepInViewport(profileHintRef, showProfileTooltip, { arrowRef: profileHintArrowRef });
 	/** Intro pulse finished this session (persisted flag comes from external store). */
 	const [menuIntroPulseSessionDone, setMenuIntroPulseSessionDone] = useState(false);
 	const menuIntroPulsePersisted = useSyncExternalStore(
@@ -346,6 +357,8 @@ export default function Header({
 								{/* Tooltip - bottom left on mobile, top center on desktop */}
 								{showMenuTooltip && (
 									<motion.div
+										ref={menuHintRef}
+										data-testid='header-hint-menu'
 										initial={{ opacity: 0, y: isMobile ? 10 : -10 }}
 										animate={{ opacity: 1, y: 0 }}
 										exit={{ opacity: 0, y: isMobile ? 10 : -10 }}
@@ -353,6 +366,7 @@ export default function Header({
 										onClick={(e) => e.stopPropagation()}>
 										Click to navigate sections
 										<div
+											ref={menuHintArrowRef}
 											className={`absolute ${isMobile ? "bottom-full left-8 -mb-1 border-4 border-transparent border-b-dorkinians-yellow" : "top-full left-1/2 transform -translate-x-1/2 -mt-1 border-4 border-transparent border-t-dorkinians-yellow"}`}
 										/>
 									</motion.div>
@@ -389,6 +403,8 @@ export default function Header({
 								{/* Filter Tooltip - bottom left on mobile */}
 								{showFilterTooltip && isMobile && (
 									<motion.div
+										ref={filterHintRef}
+										data-testid='header-hint-filter'
 										initial={{ opacity: 0, y: 10 }}
 										animate={{ opacity: 1, y: 0 }}
 										exit={{ opacity: 0, y: 10 }}
@@ -396,7 +412,7 @@ export default function Header({
 										style={{ left: "-72px" }}
 										onClick={(e) => e.stopPropagation()}>
 										Click to open stats filters
-										<div className='absolute bottom-full -mb-1 border-4 border-transparent border-b-dorkinians-yellow' style={{ left: "72px" }} />
+										<div ref={filterHintArrowRef} className='absolute bottom-full -mb-1 border-4 border-transparent border-b-dorkinians-yellow' style={{ left: "72px" }} />
 									</motion.div>
 								)}
 							</div>
@@ -430,12 +446,14 @@ export default function Header({
 								</HoverTooltip>
 								{showProfileTooltip && (
 									<motion.div
+										ref={profileHintRef}
+										data-testid='header-hint-profile'
 										initial={{ opacity: 0, y: 10 }}
 										animate={{ opacity: 1, y: 0 }}
 										className='absolute top-full right-0 mt-2 px-3 py-2 bg-dorkinians-yellow text-black text-xs font-medium rounded-lg shadow-lg whitespace-nowrap z-50'
 										onClick={(e) => e.stopPropagation()}>
 										Open player profile here
-										<div className='absolute bottom-full right-4 mb-0 border-4 border-transparent border-b-dorkinians-yellow' />
+										<div ref={profileHintArrowRef} className='absolute bottom-full right-4 mb-0 border-4 border-transparent border-b-dorkinians-yellow' />
 									</motion.div>
 								)}
 							</div>

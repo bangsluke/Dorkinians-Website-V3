@@ -135,6 +135,20 @@
 		}
 	}
 
+	/* Large desktop screens: step type (and every rem-based size) back up so 12px labels are not tiny
+	   on a 24"+ monitor. Laptops (up to ~1900px CSS wide) keep 85%. */
+	@media (min-width: 1920px) {
+		html {
+			font-size: 92.5%;
+		}
+	}
+
+	@media (min-width: 2400px) {
+		html {
+			font-size: 100%;
+		}
+	}
+
 	body {
 		@apply bg-gray-50 text-gray-900;
 		background: var(--color-background);
@@ -461,6 +475,13 @@
 			bottom: 11px;
 		}
 	}
+
+	/* Wider sidebar on large screens (SidebarNavigation uses min-[1920px]:w-[256px]). */
+	@media (min-width: 1920px) {
+		.frosted-container {
+			left: 267px;
+		}
+	}
 }
 
 /* Style the main content container with the frosted glass */
@@ -487,6 +508,13 @@
 
 	.main-content-container.settings-page {
 		padding: 11px 11px 11px 231px;
+	}
+
+	/* Page content inside the frosted panel stops growing past 1680px and centres, so cards and tables
+	   do not stretch across the whole of a wide monitor. No effect until the panel is wider than that. */
+	.desktop-content-cap > * {
+		max-width: 1680px;
+		margin-inline: auto;
 	}
 
 	/* Masonry layout for player stats - desktop only */
@@ -672,4 +700,11 @@
 }
 .hide-scrollbar::-webkit-scrollbar {
 	display: none;
+}
+/* Wider sidebar on large screens: keep the main area clear of it (matches .frosted-container left). */
+@media (min-width: 1920px) {
+	.main-content-container,
+	.main-content-container.settings-page {
+		padding-left: 267px;
+	}
 }

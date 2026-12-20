@@ -1,6 +1,6 @@
 import WrappedExperience from "@/components/wrapped/WrappedExperience";
 import { notFound } from "next/navigation";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { getPublicSiteRoot } from "@/lib/utils/publicSiteUrl";
 import { parseWrappedIncludeFriendlies, parseWrappedYear, wrappedFriendliesQuery } from "@/lib/wrapped/periodFilter";
 import { wrappedSlugToPlayerName } from "@/lib/wrapped/slug";

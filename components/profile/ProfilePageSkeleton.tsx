@@ -1,7 +1,7 @@
 "use client";
 
 import Skeleton from "react-loading-skeleton";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
 
 export default function ProfilePageSkeleton() {

@@ -1,6 +1,6 @@
 import { findMetricByAlias } from "../../config/chatbotMetrics";
 import { isStreakMetricKey } from "../../config/streakMetrics";
-import { statObject } from "../../../config/config";
+import { statObject } from "../../../config-and-release/config";
 import { loggingService } from "../loggingService";
 
 export class FormattingUtils {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
-import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config/config";
+import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
@@ -1059,7 +1059,7 @@ export default function TeamStats() {
 	if (error && !teamData) {
 		return (
 			<div className='h-full flex flex-col'>
-				<div className='flex-shrink-0 p-2 md:p-4'>
+				<div className='relative flex-shrink-0 p-2 md:p-4'>
 					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow text-center mb-4'>Team Stats</h2>
 				</div>
 				<div className='flex-1 px-2 md:px-4 pb-4 flex items-center justify-center'>
@@ -1085,7 +1085,7 @@ export default function TeamStats() {
 
 	return (
 		<div className='h-full flex flex-col'>
-			<div className='flex-shrink-0 p-2 md:p-4'>
+			<div className='relative flex-shrink-0 p-2 md:p-4'>
 				<div className='flex items-center justify-center mb-2 md:mb-4 relative'>
 					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>Team Stats</h2>
 				</div>
@@ -1129,7 +1129,8 @@ export default function TeamStats() {
 						</Listbox>
 					</div>
 				</div>
-				<div className='flex justify-center mb-2 md:mb-4'>
+				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
+				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
 					<Button
 						variant="ghost"
 						size="sm"

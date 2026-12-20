@@ -508,7 +508,7 @@ The chatbot processes natural language queries through a sophisticated multi-sta
 
 - **`generateResponse()` method**: Processes database results into user-friendly responses
 - **`naturalLanguageResponses.ts`**: Human-readable formatting and response templates
-- **Metric Formatting**: Applies decimal places and units based on `config/config.ts` settings
+- **Metric Formatting**: Applies decimal places and units based on `config-and-release/config.ts` settings
 - **Error Handling**: Structured error responses with debugging information
 
 **Visualization Pipeline** ([`components/ChatbotInterface.tsx`](./components/ChatbotInterface.tsx)):

@@ -3,25 +3,27 @@
 import { useEffect, useState } from "react";
 import {
 	PLAYER_PHOTO_MANIFEST_URL,
-	toPlayerSlug,
+	photoSlugCandidates,
 	type PlayerPhotoEntry,
 	type PlayerPhotoManifest,
 } from "@/lib/utils/playerPhoto";
+import { fetchPlayersList } from "@/lib/utils/playersListCache";
 
 type ManifestPlayers = PlayerPhotoManifest["players"];
+/** Player name -> Player.playerImage filename from the Players sheet. */
+type PlayerImages = Record<string, string>;
+type PhotoSources = { manifest: ManifestPlayers; images: PlayerImages };
 
-// One request per page session, shared by every PlayerPhoto on screen.
+// One request each per page session, shared by every PlayerPhoto on screen.
 let manifestPromise: Promise<ManifestPlayers> | null = null;
-let manifestCache: ManifestPlayers | null = null;
+let imagesPromise: Promise<PlayerImages> | null = null;
+let sourcesCache: PhotoSources | null = null;
 
 function loadManifest(): Promise<ManifestPlayers> {
 	if (!manifestPromise) {
 		manifestPromise = fetch(PLAYER_PHOTO_MANIFEST_URL, { mode: "cors" })
 			.then((res) => (res.ok ? (res.json() as Promise<PlayerPhotoManifest>) : { generated: null, players: {} }))
-			.then((manifest) => {
-				manifestCache = manifest?.players ?? {};
-				return manifestCache;
-			})
+			.then((manifest) => manifest?.players ?? {})
 			.catch(() => {
 				// Never break a page over a missing photo: behave as if nobody has one,
 				// and allow a retry on the next mount.
@@ -32,33 +34,63 @@ function loadManifest(): Promise<ManifestPlayers> {
 	return manifestPromise;
 }
 
+/** Filenames stored on Player nodes. Without them, photos fall back to name-derived slugs. */
+function loadPlayerImages(): Promise<PlayerImages> {
+	if (!imagesPromise) {
+		imagesPromise = fetchPlayersList()
+			.then((players) => {
+				const images: PlayerImages = {};
+				for (const p of players) {
+					if (p.playerName && p.playerImage) images[p.playerName] = p.playerImage;
+				}
+				return images;
+			})
+			.catch(() => {
+				imagesPromise = null;
+				return {};
+			});
+	}
+	return imagesPromise;
+}
+
+function loadSources(): Promise<PhotoSources> {
+	return Promise.all([loadManifest(), loadPlayerImages()]).then(([manifest, images]) => {
+		const sources = { manifest, images };
+		// A failed load clears its promise; keep the result for this mount but let the next mount retry.
+		if (manifestPromise && imagesPromise) sourcesCache = sources;
+		return sources;
+	});
+}
+
 export type PlayerPhotoState =
 	| { status: "loading" }
 	| { status: "none" }
 	| { status: "ready"; slug: string; entry: PlayerPhotoEntry };
 
-function resolve(players: ManifestPlayers, playerName: string | null | undefined): PlayerPhotoState {
+export function resolvePlayerPhoto(sources: PhotoSources, playerName: string | null | undefined): PlayerPhotoState {
 	if (!playerName) return { status: "none" };
-	const slug = toPlayerSlug(playerName);
-	const entry = slug ? players[slug] : undefined;
-	return entry ? { status: "ready", slug, entry } : { status: "none" };
+	for (const slug of photoSlugCandidates(playerName, sources.images[playerName])) {
+		const entry = sources.manifest[slug];
+		if (entry) return { status: "ready", slug, entry };
+	}
+	return { status: "none" };
 }
 
-/** Whether a player has a hosted photo, and which version to load. */
+/** Whether a player has a hosted photo, and which file and version to load. */
 export function usePlayerPhoto(playerName: string | null | undefined): PlayerPhotoState {
-	const [players, setPlayers] = useState<ManifestPlayers | null>(manifestCache);
+	const [sources, setSources] = useState<PhotoSources | null>(sourcesCache);
 
 	useEffect(() => {
-		if (players) return;
+		if (sources) return;
 		let cancelled = false;
-		loadManifest().then((loaded) => {
-			if (!cancelled) setPlayers(loaded);
+		loadSources().then((loaded) => {
+			if (!cancelled) setSources(loaded);
 		});
 		return () => {
 			cancelled = true;
 		};
-	}, [players]);
+	}, [sources]);
 
-	if (!players) return { status: "loading" };
-	return resolve(players, playerName);
+	if (!sources) return { status: "loading" };
+	return resolvePlayerPhoto(sources, playerName);
 }

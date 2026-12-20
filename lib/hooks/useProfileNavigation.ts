@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useTransition } from "react";
 import { getPlayerProfileHref } from "@/lib/profile/slug";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 
 export function useProfileNavigation(selectedPlayer: string | null) {

@@ -186,6 +186,7 @@ const schema = {
       'MID': 'mid',
       'FWD': 'fwd',
       'MostCommonPosition': 'mostCommonPosition',
+      'PLAYER IMAGE': 'playerImage', // Photo filename on bangsluke-assets, e.g. joe-beresford.webp
       'NODE_CREATION_LOGIC': 'nodeCreationLogic', // Used for filtering - not stored as node property
     },
     requiredColumns: ['ID', 'PLAYER NAME', 'ALLOW ON SITE'],
@@ -265,6 +266,7 @@ const schema = {
       mid: { type: 'integer', required: false },
       fwd: { type: 'integer', required: false },
       mostCommonPosition: { type: 'string', required: false },
+      playerImage: { type: 'string', required: false },
       starts: { type: 'integer', required: false },
       subAppearances: { type: 'integer', required: false },
       startRate: { type: 'number', required: false },

@@ -38,7 +38,7 @@ There are **two sibling repos** that work together:
 
 ### Feature flags (production vs local)
 
-Flags live in `config/config.ts` (`featureFlagPresets.develop` vs `featureFlagPresets.production`). There are **no** per-feature env vars.
+Flags live in `config-and-release/config.ts` (`featureFlagPresets.develop` vs `featureFlagPresets.production`). There are **no** per-feature env vars.
 
 | Environment | What is on |
 | ----------- | ---------- |
@@ -424,7 +424,7 @@ Do these when chatbot behaviour is stable (ideally after Wave 3):
 
 **Status:** Wave **5A** (automated sign-off) and Wave **5B** (production preset all user keys `true`) are done in code. Remaining: deploy/smoke main. Wave **5C** stays deferred (2026-10-12 decision).
 
-**Source of truth:** `config/config.ts` → `featureFlagsProductionDefault`. Flip flags **there** only (no env vars).
+**Source of truth:** `config-and-release/config.ts` → `featureFlagsProductionDefault`. Flip flags **there** only (no env vars).
 
 **Do not remove** `isDevelopBranchDeploy()` — that still drives the develop badge / manifest / layout branding, independent of flags.
 
@@ -448,7 +448,7 @@ npx playwright test __tests__/e2e/03-stats/gated-features.spec.ts --project=chro
 
 ### 5B. Enable everything on the production preset
 
-In `config/config.ts`, set **every** user key in `featureFlagsProductionDefault` to `true` so it matches `featureFlagsAllEnabled` (including the 17 that were `false`). Keep `umamiAnalytics` **false**.
+In `config-and-release/config.ts`, set **every** user key in `featureFlagsProductionDefault` to `true` so it matches `featureFlagsAllEnabled` (including the 17 that were `false`). Keep `umamiAnalytics` **false**.
 
 Those 17 (now on in the preset):
 
@@ -470,7 +470,7 @@ Only if you later choose to remove flags (after 5B is live and the production sm
 
 **Keep the “on” behaviour** (including Wrapped staged load / priority logos / profile server headline). Delete `if (featureFlags.*)` / ternary off-branches.
 
-1. Remove from `config/config.ts`: `FeatureFlags` type, `featureFlagsAllEnabled`, `featureFlagsProductionDefault`, `featureFlagPresets`, `resolveFeatureFlags`, `featureFlags` export, and the `isDevelopBranchDeploy` import **if it is unused after that**.  
+1. Remove from `config-and-release/config.ts`: `FeatureFlags` type, `featureFlagsAllEnabled`, `featureFlagsProductionDefault`, `featureFlagPresets`, `resolveFeatureFlags`, `featureFlags` export, and the `isDevelopBranchDeploy` import **if it is unused after that**.  
 2. Unwrap call sites (import + conditionals). Grep for `featureFlags` and fix every hit:
 
    | Area | Files |

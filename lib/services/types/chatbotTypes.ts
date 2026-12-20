@@ -1,4 +1,4 @@
-import type { VisualizationType } from "../../../config/config";
+import type { VisualizationType } from "../../../config-and-release/config";
 import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
 
 export interface ChatbotResponse {

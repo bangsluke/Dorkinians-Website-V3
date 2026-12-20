@@ -7,7 +7,7 @@ import PenOnPaperIcon from "@/components/icons/PenOnPaperIcon";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import FilterPills from "@/components/filters/FilterPills";
-import { statObject, statsPageConfig } from "@/config/config";
+import { statObject, statsPageConfig } from "@/config-and-release/config";
 import { TeamMappingUtils } from "@/lib/services/chatbotUtils/teamMappingUtils";
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";

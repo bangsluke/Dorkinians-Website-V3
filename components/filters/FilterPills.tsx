@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useNavigationStore, type PlayerFilters, type StatsSubPage } from "@/lib/stores/navigation";
-import { statsPageConfig } from "@/config/config";
+import { statsPageConfig } from "@/config-and-release/config";
 import { getActiveFilters, type ActiveFilter } from "@/lib/utils/filterUtils";
 
 interface FilterPillsProps {

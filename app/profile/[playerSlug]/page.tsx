@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import PlayerProfileView from "@/components/profile/PlayerProfileView";
-import { featureFlags } from "@/config/config";
+import { featureFlags } from "@/config-and-release/config";
 import type { PlayerData } from "@/lib/stores/navigation";
 import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";

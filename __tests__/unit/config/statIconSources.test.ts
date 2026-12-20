@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { statObject } from "@/config/config";
+import { statObject } from "@/config-and-release/config";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 

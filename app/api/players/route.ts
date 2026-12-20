@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
 import { Record } from "neo4j-driver";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
-import { apiCache, getCacheTTL } from "@/lib/utils/apiCache";
+import { apiCache, getCacheTTL, PLAYERS_CACHE_KEY } from "@/lib/utils/apiCache";
 import { withNoStore, withPublicCache } from "@/lib/utils/publicCacheHeaders";
 
 const corsHeaders = getCorsHeadersWithSecurity();
@@ -13,8 +13,8 @@ export async function OPTIONS() {
 
 export async function GET(_request: NextRequest) {
 	try {
-		const cacheKey = apiCache.generateKey("/api/players");
-		const cached = await apiCache.getAsync<{ players: { playerName: string; mostPlayedForTeam: string }[] }>(cacheKey);
+		const cacheKey = PLAYERS_CACHE_KEY;
+		const cached = await apiCache.getAsync<{ players: { playerName: string; mostPlayedForTeam: string; playerImage: string }[] }>(cacheKey);
 		if (cached) {
 			return NextResponse.json(cached, { headers: withPublicCache(corsHeaders) });
 		}
@@ -27,7 +27,7 @@ export async function GET(_request: NextRequest) {
 		const query = `
 			MATCH (p:Player {graphLabel: $graphLabel})
 			WHERE p.allowOnSite = true
-			RETURN p.playerName as playerName, p.mostPlayedForTeam as mostPlayedForTeam
+			RETURN p.playerName as playerName, p.mostPlayedForTeam as mostPlayedForTeam, p.playerImage as playerImage
 			ORDER BY p.playerName
 		`;
 		const params = { graphLabel: neo4jService.getGraphLabel() };
@@ -38,6 +38,7 @@ export async function GET(_request: NextRequest) {
 			.map((record: Record) => ({
 				playerName: String(record.get("playerName") || ""),
 				mostPlayedForTeam: String(record.get("mostPlayedForTeam") || ""),
+				playerImage: String(record.get("playerImage") || ""),
 			}))
 			.filter((player: { playerName: string }) => player.playerName && player.playerName.trim() !== "");
 

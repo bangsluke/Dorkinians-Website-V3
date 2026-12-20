@@ -2,7 +2,7 @@ import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
 import { findMetricByAlias, getMetricDisplayName } from "../config/chatbotMetrics";
 import { isStreakMetricKey } from "../config/streakMetrics";
 import { getZeroStatResponse } from "./zeroStatResponses";
-import { statObject, VisualizationType } from "../../config/config";
+import { statObject, VisualizationType } from "../../config-and-release/config";
 import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config/naturalLanguageResponses";
 import { EnhancedQuestionAnalyzer, EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
 import { EntityNameResolver } from "./entityNameResolver";

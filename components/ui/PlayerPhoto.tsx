@@ -24,6 +24,8 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 	const [open, setOpen] = useState(false);
 	// Track which thumbnail has loaded (not a boolean) so switching player re-runs the fade-in.
 	const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+	// A thumbnail that fails to load (file removed from the Assets site) hides the photo, never a broken image.
+	const [failedSrc, setFailedSrc] = useState<string | null>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const preloadedRef = useRef<string | null>(null);
 
@@ -43,7 +45,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 		setTimeout(() => triggerRef.current?.focus({ preventScroll: true }), 0);
 	}, []);
 
-	if (photo.status !== "ready" || !urls || !playerName) return null;
+	if (photo.status !== "ready" || !urls || !playerName || failedSrc === urls.thumb) return null;
 
 	return (
 		<>
@@ -74,6 +76,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 					fetchPriority={priority ? "high" : "auto"}
 					decoding='async'
 					onLoad={() => setLoadedSrc(urls.thumb)}
+					onError={() => setFailedSrc(urls.thumb)}
 					className={cn(
 						"h-full w-full object-cover transition-opacity duration-300",
 						loadedSrc === urls.thumb ? "opacity-100" : "opacity-0",
