@@ -68,6 +68,8 @@ The job queries **`event-data/values`** for current and prior windows on propert
 **Schedule:** Friday **00:00 UTC** - `0 0 * * 5` (via `export const config` in the function).  
 **Timeout:** `netlify.toml` → `[functions."umami-weekly-report"]` = 60s.
 
+> **Switched off while Cloudflare is the provider (2026-12-20).** The report returns `{ skipped: true }` unless `ANALYTICS_PROVIDER` (or `NEXT_PUBLIC_ANALYTICS_PROVIDER`) is `umami` or `both`. The Cloudflare email is `netlify/functions/cloudflare-weekly-report.mjs`, on the same Friday schedule; see `docs/CLOUDFLARE_ANALYTICS_PLAN.md`.
+
 ### What the email contains
 
 - **Time windows:** **Completed UTC weeks** - Sunday **00:00** → next Sunday **00:00** (7 days). If the current week is incomplete, the report uses the **previous** full week. The **prior week** column uses the 7 days before that. Subject and body use **en-GB**-style date strings (weekday + day + month + year, UTC).
