@@ -11,7 +11,8 @@
  *      major bumps for bigger releases, and only when the user asks for one.
  *   2. Add `<key>: "<that version>"` below. Use the new version, never one already released.
  *   3. Gate the UI with `useFeatureRelease("<key>")`.
- *   4. Add a "v<version> - ..." entry to SiteDetail.versionReleaseDetails so the update toast has notes.
+ *   4. Add a { version, notes } entry at the top of RELEASE_NOTES in lib/releases/releaseNotes.ts so the
+ *      update toast and Settings have notes.
  * `npm run check:feature-version` (and the unit test) flag a registered feature whose version is not yet in
  * package.json, and recommend a bump when features are added without one.
  *

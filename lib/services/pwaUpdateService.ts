@@ -93,13 +93,19 @@ class PWAUpdateService {
 		}
 	}
 
-	/** Version of the build the server is now running, i.e. the one the waiting service worker belongs to. */
-	private async fetchNextAppVersion(): Promise<string | null> {
+	/**
+	 * Version and bundled release notes (lib/releases/releaseNotes.ts) of the build the server is now
+	 * running, i.e. the one the waiting service worker belongs to. Deployments from before the notes moved
+	 * into the repo answer with the version only.
+	 */
+	private async fetchNextAppRelease(): Promise<{ version: string; releaseNotes?: string } | null> {
 		try {
 			const res = await fetch(`/api/app-version?_=${Date.now()}`, { cache: "no-store" });
 			if (!res.ok) return null;
-			const data = (await res.json()) as { version?: unknown };
-			return typeof data?.version === "string" && data.version.trim() ? normaliseVersion(data.version) : null;
+			const data = (await res.json()) as { version?: unknown; releaseNotes?: unknown };
+			if (typeof data?.version !== "string" || !data.version.trim()) return null;
+			const notes = typeof data.releaseNotes === "string" ? data.releaseNotes.trim() : "";
+			return { version: normaliseVersion(data.version), releaseNotes: notes || undefined };
 		} catch (error) {
 			console.error("[PWAUpdateService] Error fetching next app version:", error);
 			return null;
@@ -127,16 +133,21 @@ class PWAUpdateService {
 
 	/**
 	 * The waiting release's version and notes.
-	 * - Version: from /api/app-version, which the new deployment answers with its own package.json version.
-	 * - Notes: the entry for that version in SiteDetail.versionReleaseDetails (a newest-first "vX.Y.Z - text"
-	 *   changelog). No entry for that version means no notes, rather than another version's text.
-	 * If the version endpoint can't be reached, falls back to SiteDetail.versionNumber and its entry (or the
-	 * newest entry). Fetched only once an update is detected; memoised per page session unless incomplete.
+	 * - Both come from /api/app-version: the new deployment answers with its own package.json version and
+	 *   that version's entry in its bundled lib/releases/releaseNotes.ts.
+	 * - Legacy fallback, for a deployment without bundled notes: the entry for that version in
+	 *   SiteDetail.versionReleaseDetails. No entry for that version means no notes, rather than another
+	 *   version's text. If the version endpoint can't be reached, falls back to SiteDetail.versionNumber and
+	 *   its entry (or the newest entry).
+	 * Fetched only once an update is detected; memoised per page session unless incomplete.
 	 */
 	private fetchReleaseInfo(): Promise<ReleaseInfo> {
 		if (!this.releaseInfoPromise) {
 			const promise = (async () => {
-				const [nextVersion, site] = await Promise.all([this.fetchNextAppVersion(), this.fetchSiteDetailRelease()]);
+				const next = await this.fetchNextAppRelease();
+				if (next?.releaseNotes) return { version: next.version, releaseNotes: next.releaseNotes };
+				const nextVersion = next?.version ?? null;
+				const site = await this.fetchSiteDetailRelease();
 				if (!nextVersion || !site) this.releaseInfoPromise = null; // retry next time
 				if (nextVersion) {
 					const entry = site ? findReleaseEntry(site.releaseText, nextVersion) : null;
