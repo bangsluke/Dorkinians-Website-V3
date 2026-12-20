@@ -20,3 +20,11 @@ When building a new feature:
 5. Run `npm run check:feature-version`. It errors if a feature's version is ahead of package.json or already on main, and recommends a bump when features or new UI files are added without one. If it recommends a bump, raise that with the user.
 
 Bug fixes, copy tweaks and data changes do not need gating or a feature entry.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
