@@ -1,5 +1,5 @@
 import type { VisualizationType } from "../../../config/config";
-import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
+import type { EnhancedQuestionAnalysis } from "../../config-and-release/enhancedQuestionAnalysis";
 
 export interface ChatbotResponse {
 	answer: string;

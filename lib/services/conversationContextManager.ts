@@ -1,4 +1,4 @@
-import { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
+import { EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
 
 export interface ConversationHistory {
 	question: string;
@@ -164,7 +164,7 @@ export class ConversationContextManager {
 					
 					// Create merged analysis with the original analysis structure but updated question
 					// Re-analyze the merged question to get correct entities and type (not clarification_needed)
-					const { EnhancedQuestionAnalyzer } = await import("../config/enhancedQuestionAnalysis");
+					const { EnhancedQuestionAnalyzer } = await import("../config-and-release/enhancedQuestionAnalysis");
 					// Get userContext from pending clarification or current analysis
 					const userContext = pendingClarification.userContext || 
 						(currentAnalysis as any).userContext || undefined;

@@ -1,10 +1,10 @@
 import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
-import { findMetricByAlias, getMetricDisplayName } from "../config/chatbotMetrics";
-import { isStreakMetricKey } from "../config/streakMetrics";
+import { findMetricByAlias, getMetricDisplayName } from "../config-and-release/chatbotMetrics";
+import { isStreakMetricKey } from "../config-and-release/streakMetrics";
 import { getZeroStatResponse } from "./zeroStatResponses";
 import { statObject, VisualizationType } from "../../config/config";
-import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config/naturalLanguageResponses";
-import { EnhancedQuestionAnalyzer, EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
+import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config-and-release/naturalLanguageResponses";
+import { EnhancedQuestionAnalyzer, EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
 import { EntityNameResolver } from "./entityNameResolver";
 import { loggingService } from "./loggingService";
 import { spellingCorrector } from "./spellingCorrector";

@@ -9,7 +9,7 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import LeagueResultsModal from "./LeagueResultsModal";
 import FullTimeLeagueTable from "./FullTimeLeagueTable";
-import { getFullTimeLeagueEmbedCode, getFullTimeLeagueTeamKeys } from "@/lib/config/fullTimeLeagueEmbeds";
+import { getFullTimeLeagueEmbedCode, getFullTimeLeagueTeamKeys } from "@/lib/config-and-release/fullTimeLeagueEmbeds";
 import { calculateCurrentSeason, includeCurrentSeason } from "@/lib/utils/leagueSeasonList";
 import FixtureExpandedDetails, { type FixtureLineupPlayer } from "./FixtureExpandedDetails";
 import VeoWatchMatchButtons from "./VeoWatchMatchButtons";

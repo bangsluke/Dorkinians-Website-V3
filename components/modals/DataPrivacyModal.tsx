@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
-import { APP_VERSION } from "@/lib/config/appVersion";
+import { APP_VERSION } from "@/lib/config-and-release/appVersion";
 import Input from "@/components/ui/Input";
 import FullscreenModalContent from "./FullscreenModalContent";
 import ModalWrapper from "./ModalWrapper";

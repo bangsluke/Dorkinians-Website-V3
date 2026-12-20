@@ -108,7 +108,7 @@ Order may shift slightly with nav menu; use live `StatsNavigationMenu` + tests a
 | Badges (site catalogue) | `lib/badges/catalog.ts` (**sync with DB**) |
 | Player Stats UI | `components/stats/PlayerStats.tsx` |
 | Form chart | `components/stats/player-stats/FormComposedChart.tsx`, related components |
-| Chatbot | `lib/config/chatbotMetrics.ts`, `lib/services/chatbotService.ts` |
+| Chatbot | `lib/config-and-release/chatbotMetrics.ts`, `lib/services/chatbotService.ts` |
 | Wrapped | `app/wrapped/...`, `lib/wrapped/*`, `app/api/wrapped/...` |
 | Club milestones API | `app/api/milestones/route.ts` (thresholds + Cypher in route; `apiCache` TTL) |
 

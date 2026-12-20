@@ -240,7 +240,7 @@ The chatbot uses a sophisticated entity extraction pipeline for sports terminolo
 
 - **`natural`**: Fuzzy string matching for all entity types (players, teams, oppositions, leagues)
 - **`compromise`**: Advanced text parsing and linguistic analysis for better entity extraction
-- **Custom Entity Extraction**: [`lib/config/entityExtraction.ts`](./lib/config/entityExtraction.ts) for domain-specific sports terminology
+- **Custom Entity Extraction**: [`lib/config-and-release/entityExtraction.ts`](./lib/config/entityExtraction.ts) for domain-specific sports terminology
 - **Entity Name Resolution**: [`lib/services/entityNameResolver.ts`](./lib/services/entityNameResolver.ts) for intelligent fuzzy matching of all entity types
 
 **7-Class Entity Recognition** ([`EntityExtractor` class](./lib/config/entityExtraction.ts)):
@@ -270,7 +270,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Stage 1: Text Preprocessing
 
-**File**: [`lib/config/entityExtraction.ts`](./lib/config/entityExtraction.ts) (EntityExtractor constructor)
+**File**: [`lib/config-and-release/entityExtraction.ts`](./lib/config/entityExtraction.ts) (EntityExtractor constructor)
 
 - **Question Normalization**: Converts to lowercase, removes special characters, normalizes whitespace
 - **Context Extraction**: Analyzes user context and previous conversation state
@@ -283,7 +283,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Stage 2: Entity Recognition
 
-**File**: [`lib/config/entityExtraction.ts`](./lib/config/entityExtraction.ts) (extractEntities method)
+**File**: [`lib/config-and-release/entityExtraction.ts`](./lib/config/entityExtraction.ts) (extractEntities method)
 
 - **Multi-Pass Extraction**: Uses regex patterns and NLP techniques to identify entities
 - **7-Class Recognition**: Players, teams, stat types, indicators, question types, negative clauses, locations, time frames
@@ -301,7 +301,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Stage 3: Fuzzy Resolution
 
-**File**: [`lib/config/entityExtraction.ts`](./lib/config/entityExtraction.ts) (resolveEntitiesWithFuzzyMatching method)
+**File**: [`lib/config-and-release/entityExtraction.ts`](./lib/config/entityExtraction.ts) (resolveEntitiesWithFuzzyMatching method)
 
 - **Intelligent Matching**: Resolves all entities using multiple fuzzy matching algorithms
 - **Confidence Scoring**: Only suggests matches above 60% confidence threshold
@@ -318,7 +318,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Stage 4: Question Analysis
 
-**File**: [`lib/config/enhancedQuestionAnalysis.ts`](./lib/config/enhancedQuestionAnalysis.ts) (analyze method)
+**File**: [`lib/config-and-release/enhancedQuestionAnalysis.ts`](./lib/config/enhancedQuestionAnalysis.ts) (analyze method)
 
 - **Complexity Assessment**: Categorizes questions as simple, moderate, or complex
 - **Clarification Detection**: Identifies ambiguous queries requiring user input
@@ -358,7 +358,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Stage 6: Natural Language Response Generation
 
-**File**: [`lib/config/naturalLanguageResponses.ts`](./lib/config/naturalLanguageResponses.ts) (imported functions)
+**File**: [`lib/config-and-release/naturalLanguageResponses.ts`](./lib/config/naturalLanguageResponses.ts) (imported functions)
 
 - **Template Selection**: Chooses appropriate response templates based on question type
 - **Verb Conjugation**: Automatically selects correct verb forms (has/have, is/are, etc.)
@@ -394,7 +394,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
 
 ### Core Processing Files
 
-**`lib/config/entityExtraction.ts`** - Entity Recognition Engine
+**`lib/config-and-release/entityExtraction.ts`** - Entity Recognition Engine
 
 - **Purpose**: Identifies and extracts all relevant entities from user questions
 - **Key Features**:
@@ -414,7 +414,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
   - Database integration for comprehensive entity matching
   - Caching system for performance optimization
 
-**`lib/config/naturalLanguageResponses.ts`** - Response Generation Engine
+**`lib/config-and-release/naturalLanguageResponses.ts`** - Response Generation Engine
 
 - **Purpose**: Generates natural, contextually appropriate responses
 - **Key Features**:
@@ -424,7 +424,7 @@ The chatbot processes user questions through a sophisticated multi-stage pipelin
   - Personalization using user selection context
   - Dynamic language adaptation
 
-**`lib/config/enhancedQuestionAnalysis.ts`** - Question Intelligence
+**`lib/config-and-release/enhancedQuestionAnalysis.ts`** - Question Intelligence
 
 - **Purpose**: Analyzes question complexity and determines processing requirements
 - **Key Features**:
@@ -470,7 +470,7 @@ The chatbot processes natural language queries through a sophisticated multi-sta
    - User submits query via [`ChatbotInterface`](./components/ChatbotInterface.tsx) component and passes player context to the API endpoint ([`app/api/chatbot/route.ts`](./app/api/chatbot/route.ts))
    - API endpoint validates input and receives player context directly
 
-2. **Enhanced Entity Extraction** ([`lib/config/enhancedQuestionAnalysis.ts`](./lib/config/enhancedQuestionAnalysis.ts))
+2. **Enhanced Entity Extraction** ([`lib/config-and-release/enhancedQuestionAnalysis.ts`](./lib/config/enhancedQuestionAnalysis.ts))
    - [`EnhancedQuestionAnalyzer` class](./lib/config/enhancedQuestionAnalysis.ts) processes the question and uses `EntityExtractor` to identify 7 entity types: players, teams, stats, indicators, question types, locations, timeframes
    - It assesses the complexity of the question (based on how many entities and stat types are present) and determines if it requires clarification
    - It determines the question type (e.g. player, team, club, fixture, comparison) based on the extracted entities and content
@@ -680,7 +680,7 @@ The application validates all required environment variables at startup using Zo
 
 See [Additional_Details.md](./docs/Additional_Details.md#environment-setup) for detailed environment configuration instructions.
 
-**If the live site returns 500 for every URL (including `/favicon.ico`):** You are on **Netlify** (this Next.js app), not the Heroku **seeder** (`database-dorkinians`). In **Netlify → Logs**, search for `Environment variable validation failed` from `app/layout.tsx` / `lib/config/envValidation.ts`. Ensure required keys exist in the Netlify UI and include **Builds** and **Functions** scopes where offered. Production builds run `scripts/sync-build-env-to-dotenv.cjs` before `next build` (see `netlify.toml`) so those values are bundled for the Next server handler.
+**If the live site returns 500 for every URL (including `/favicon.ico`):** You are on **Netlify** (this Next.js app), not the Heroku **seeder** (`database-dorkinians`). In **Netlify → Logs**, search for `Environment variable validation failed` from `app/layout.tsx` / `lib/config-and-release/envValidation.ts`. Ensure required keys exist in the Netlify UI and include **Builds** and **Functions** scopes where offered. Production builds run `scripts/sync-build-env-to-dotenv.cjs` before `next build` (see `netlify.toml`) so those values are bundled for the Next server handler.
 
 > [Back to Table of Contents](#table-of-contents)
 

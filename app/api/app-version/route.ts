@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getBundledReleaseNote } from "@/lib/releases/releaseNotes";
+import { getBundledReleaseNote } from "@/lib/config-and-release/releaseNotes";
 
 /**
  * The version of the build this deployment is running (package.json "version", injected as
- * NEXT_PUBLIC_APP_VERSION by next.config.mjs) and its release notes from lib/releases/releaseNotes.ts.
+ * NEXT_PUBLIC_APP_VERSION by next.config.mjs) and its release notes from lib/config-and-release/releaseNotes.ts.
  * A browser still on the old service worker calls this to learn which version is waiting and what it
  * brings, since its own bundle only knows the version and notes it was built with.
  */

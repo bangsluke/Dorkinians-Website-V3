@@ -1,4 +1,4 @@
-import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config/fullTimeLeagueEmbeds";
+import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config-and-release/fullTimeLeagueEmbeds";
 
 jest.mock("@/config/dataSources.js", () => ({
 	dataSources: [

@@ -503,7 +503,7 @@ const compareFaSeasonLabels = (a: string, b: string): number => {
 // Function to generate league links from dataSources
 export const generateLeagueLinks = (): UsefulLink[] => {
 	// Import dataSources dynamically to avoid circular dependencies
-	const { dataSources } = require("../lib/config/dataSources.js");
+	const { dataSources } = require("../lib/config-and-release/dataSources.js");
 
 	// Derive current + previous seasons from FA league table entries (no hardcoded season)
 	const leagueSeasons = Array.from(

@@ -1,5 +1,5 @@
-import { findMetricByAlias } from "../../config/chatbotMetrics";
-import { isStreakMetricKey } from "../../config/streakMetrics";
+import { findMetricByAlias } from "../../config-and-release/chatbotMetrics";
+import { isStreakMetricKey } from "../../config-and-release/streakMetrics";
 import { statObject } from "../../../config/config";
 import { loggingService } from "../loggingService";
 

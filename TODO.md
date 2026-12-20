@@ -339,7 +339,7 @@ You always do **both** repos:
 1. On the site, open Player Stats for a player with partnerships; note a known partner name and win-rate delta so you have a **ground-truth** answer.  
 2. Ask the chatbot the same question today; note the failure mode (unsupported / wrong / generic).  
 3. In code (website repo):  
-   - Add metrics / intents in `lib/config/chatbotMetrics.ts` (and entity extraction / question analysis as needed).  
+   - Add metrics / intents in `lib/config-and-release/chatbotMetrics.ts` (and entity extraction / question analysis as needed).  
    - Route those intents through handlers that reuse **existing** partnership/impact computation or APIs used by Player Stats — do **not** invent a second Cypher truth source.  
    - Add response templates that state partner name, shared games (≥5 rule), and signed % delta vs baseline where applicable.  
 4. Add automated tests for the new phrasings.  

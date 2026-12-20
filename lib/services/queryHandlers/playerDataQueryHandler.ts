@@ -1,5 +1,5 @@
-import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
-import { isStreakMetricKey } from "../../config/streakMetrics";
+import type { EnhancedQuestionAnalysis } from "../../config-and-release/enhancedQuestionAnalysis";
+import { isStreakMetricKey } from "../../config-and-release/streakMetrics";
 import { neo4jService } from "../../../netlify/functions/lib/neo4j.js";
 import { PlayerQueryBuilder } from "../queryBuilders/playerQueryBuilder";
 import { EntityResolutionUtils } from "../chatbotUtils/entityResolutionUtils";

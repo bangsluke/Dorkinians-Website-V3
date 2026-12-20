@@ -1,5 +1,5 @@
 import { EntityNameResolver } from "./entityNameResolver";
-import { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
+import { EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
 import { allExampleQuestions } from "@/config/config";
 
 export interface ErrorSuggestion {

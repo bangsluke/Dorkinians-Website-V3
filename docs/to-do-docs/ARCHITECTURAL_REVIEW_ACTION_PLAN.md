@@ -79,7 +79,7 @@
 
 #### Chatbot System (Core Feature)
 - **Main Service**: `lib/services/chatbotService.ts` (5,324 lines - needs refactoring)
-- **Entity Extraction**: `lib/config/entityExtraction.ts` + `lib/config/enhancedQuestionAnalysis.ts` (2,990 lines)
+- **Entity Extraction**: `lib/config-and-release/entityExtraction.ts` + `lib/config-and-release/enhancedQuestionAnalysis.ts` (2,990 lines)
 - **Query Handlers**: 
   - `lib/services/queryHandlers/playerDataQueryHandler.ts` (1,839 lines)
   - `lib/services/queryHandlers/leagueTableQueryHandler.ts` (776 lines)
@@ -281,7 +281,7 @@ this.logToBoth(`message ${var}`, null, "log");
 
 ### 1.3 Add Environment Variable Validation
 
-- [x] **File**: Create `lib/config/envValidation.ts`
+- [x] **File**: Create `lib/config-and-release/envValidation.ts`
 - [x] Validate all required environment variables at startup
 - [x] Provide clear error messages for missing variables
 - [x] Use Zod or similar for schema validation
@@ -329,8 +329,8 @@ this.logToBoth(`message ${var}`, null, "log");
 
 **Existing Type Definitions:**
 - `lib/services/types/chatbotTypes.ts` - Contains `ChatbotResponse`, `QuestionContext`, `ProcessingDetails`
-- `lib/config/enhancedQuestionAnalysis.ts` - Contains `EnhancedQuestionAnalysis` type
-- `lib/config/chatbotMetrics.ts` - Contains metric-related types
+- `lib/config-and-release/enhancedQuestionAnalysis.ts` - Contains `EnhancedQuestionAnalysis` type
+- `lib/config-and-release/chatbotMetrics.ts` - Contains metric-related types
 
 **Strategy:**
 - Create type definitions file: `lib/services/types/chatbotServiceTypes.ts`

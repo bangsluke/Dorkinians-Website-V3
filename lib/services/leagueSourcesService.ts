@@ -1,4 +1,4 @@
-import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config/fullTimeLeagueEmbeds";
+import { FALLBACK_FULL_TIME_LEAGUE_EMBED_CODES } from "@/lib/config-and-release/fullTimeLeagueEmbeds";
 import { calculateCurrentSeason } from "@/lib/utils/leagueSeasonList";
 
 const EMBED_CODE_PATTERN = /^\d{5,12}$/;

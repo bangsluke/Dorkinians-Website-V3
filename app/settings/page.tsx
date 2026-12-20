@@ -16,14 +16,14 @@ import {
 	ShareIcon,
 } from "@heroicons/react/24/outline";
 import { appConfig } from "@/config/config";
-import { APP_VERSION } from "@/lib/config/appVersion";
+import { APP_VERSION } from "@/lib/config-and-release/appVersion";
 import dynamic from "next/dynamic";
 import FeedbackModal from "@/components/modals/FeedbackModal";
 import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
-import { RELEASE_NOTES } from "@/lib/releases/releaseNotes";
+import { RELEASE_NOTES } from "@/lib/config-and-release/releaseNotes";
 
 // Dynamically import PWA components to avoid SSR issues
 // [COMMENTED OUT: Check for Updates Section] - UpdateToast import disabled as it's only used for manual check on Settings page
@@ -434,7 +434,7 @@ export default function SettingsPage() {
 								</div>
 								{expandedCards.versionReleaseDetails && (
 									<div className='mt-3 pt-3 border-t border-white/20'>
-										{/* Bundled with the build (lib/releases/releaseNotes.ts), so it always matches this version. */}
+										{/* Bundled with the build (lib/config-and-release/releaseNotes.ts), so it always matches this version. */}
 										<p className='text-sm text-gray-300 whitespace-pre-wrap'>
 											{RELEASE_NOTES.map((r) => `v${r.version} - ${r.notes}`).join("\n")}
 										</p>

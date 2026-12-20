@@ -1,9 +1,9 @@
 import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
-import { findMetricByAlias, getMetricDisplayName } from "../config/chatbotMetrics";
+import { findMetricByAlias, getMetricDisplayName } from "../config-and-release/chatbotMetrics";
 import { getZeroStatResponse } from "./zeroStatResponses";
 import { statObject } from "../../config/config";
-import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config/naturalLanguageResponses";
-import type { EnhancedQuestionAnalysis } from "../config/enhancedQuestionAnalysis";
+import { getAppropriateVerb, getResponseTemplate, formatNaturalResponse } from "../config-and-release/naturalLanguageResponses";
+import type { EnhancedQuestionAnalysis } from "../config-and-release/enhancedQuestionAnalysis";
 import { loggingService } from "./loggingService";
 import { responseTemplateManager } from "./responseTemplates";
 import type { LeagueTableEntry } from "./leagueTableService";
