@@ -8,6 +8,7 @@
 		"dev:debug": "cross-env NODE_OPTIONS=--use-system-ca CONSOLE_LOG_LEVEL=debug next dev",
 		"dev:quiet": "cross-env NODE_OPTIONS=--use-system-ca CONSOLE_LOG_LEVEL=error next dev",
 		"build": "next build --webpack",
+		"postbuild": "node scripts/check-client-bundle-leaks.mjs",
 		"start": "next start",
 		"lint": "eslint .",
 		"format": "prettier --write .",
