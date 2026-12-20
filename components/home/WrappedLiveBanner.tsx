@@ -6,12 +6,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { featureFlags } from "@/config/config";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { useNavigationStore } from "@/lib/stores/navigation";
-import { getActiveWrappedPromo, type ActiveWrappedPromo } from "@/lib/wrapped/seasonWrappedPromo";
+import {
+	getActiveWrappedPromo,
+	WRAPPED_LIVE_BANNER_SESSION_KEY as SESSION_KEY,
+	type ActiveWrappedPromo,
+} from "@/lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
 
 /** How long the banner stays fully visible before fading out. */
 export const WRAPPED_LIVE_BANNER_VISIBLE_MS = 3500;
-const SESSION_KEY = "dorkinians:wrapped-live-banner-shown";
 
 function hasShownThisSession(): boolean {
 	try {
@@ -83,8 +86,13 @@ export default function WrappedLiveBanner(): React.JSX.Element | null {
 					animate={{ opacity: 1, y: 0 }}
 					exit={{ opacity: 0, y: -16 }}
 					transition={{ duration: 0.5, ease: "easeOut" }}
-					onMouseEnter={() => setPaused(true)}
-					onMouseLeave={() => setPaused(false)}
+					// Only a real mouse pauses the fade: on touch screens a tap fires pointerenter with no matching leave.
+					onPointerEnter={(e) => {
+						if (e.pointerType === "mouse") setPaused(true);
+					}}
+					onPointerLeave={(e) => {
+						if (e.pointerType === "mouse") setPaused(false);
+					}}
 					onFocusCapture={() => setPaused(true)}
 					onBlurCapture={() => setPaused(false)}
 					className='fixed inset-x-0 top-0 z-[450] flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none'>
