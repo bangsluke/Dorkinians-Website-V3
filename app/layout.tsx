@@ -20,9 +20,9 @@ import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
 import { logError } from "@/lib/utils/logger";
 import { featureFlags } from "@/config-and-release/config";
 import {
-	CLOUDFLARE_BEACON_SRC,
 	cloudflareAnalyticsEnabled,
-	cloudflareBeaconConfig,
+	cloudflareBeaconLoaderScript,
+	cloudflareProductionHosts,
 	umamiAnalyticsEnabled,
 } from "@/lib/analytics/provider";
 
@@ -289,13 +289,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 						<Script async defer data-website-id={umamiWebsiteId} src={umamiScriptUrl} strategy='lazyOnload' nonce={nonce} />
 					)}
 					{showUmami ? <UmamiAnalytics /> : null}
+					{/* Cloudflare beacon: added in the browser only on the production host and never in automated browsers
+					    (the E2E suite runs against production), so tests and deploy previews aren't counted. */}
 					{cloudflareAnalyticsEnabled && cfBeaconToken && (
 						<Script
-							defer
-							src={CLOUDFLARE_BEACON_SRC}
-							data-cf-beacon={cloudflareBeaconConfig(cfBeaconToken)}
+							id='cf-beacon-loader'
 							strategy='afterInteractive'
 							nonce={nonce}
+							dangerouslySetInnerHTML={{ __html: cloudflareBeaconLoaderScript(cfBeaconToken, cloudflareProductionHosts) }}
 						/>
 					)}
 					{/* End of body: avoids blocking parse of children; same sanitizer as before (head was parse-blocking) */}

@@ -475,6 +475,14 @@ function simpleRow(cells, i, last) {
 }
 
 export default async () => {
+	// Analytics provider switch (docs/CLOUDFLARE_ANALYTICS_PLAN.md): this report only runs when Umami is on.
+	// A missing or unknown value counts as "cloudflare"; cloudflare-weekly-report.mjs sends the email then.
+	const provider = String(process.env.ANALYTICS_PROVIDER || process.env.NEXT_PUBLIC_ANALYTICS_PROVIDER || "").trim().toLowerCase();
+	if (provider !== "umami" && provider !== "both") {
+		console.log(`umami-weekly-report: skipped (analytics provider is ${provider || "cloudflare (default)"})`);
+		return new Response(JSON.stringify({ skipped: true, provider: provider || "cloudflare" }), { status: 200 });
+	}
+
 	const websiteId = process.env.UMAMI_WEBSITE_ID;
 	const apiKey = process.env.UMAMI_API_KEY;
 	const base = (process.env.UMAMI_BASE_URL || "https://api.umami.is/v1").replace(/\/$/, "");

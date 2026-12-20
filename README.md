@@ -647,6 +647,15 @@ SMTP_PASSWORD=your-app-password
 SMTP_FROM_EMAIL=your-email@gmail.com
 SMTP_TO_EMAIL=recipient@example.com
 
+# Cloudflare Web Analytics API (Netlify `cloudflare-weekly-report` scheduled function - server-side only, never NEXT_PUBLIC_)
+# Token needs Account > Account Analytics > Read; mark it secret in Netlify.
+CF_ANALYTICS_TOKEN=your-cloudflare-api-token
+CF_ACCOUNT_ID=your-cloudflare-account-id
+CF_SITE_TAG=your-cloudflare-site-tag
+# Optional: hosts the report counts (default dorkiniansfcstats.co.uk) and a link for the email header.
+# CF_PRODUCTION_HOST=dorkiniansfcstats.co.uk
+# CF_DASHBOARD_URL=https://dash.cloudflare.com/<account-id>/web-analytics/overview?siteTag~in=<site-tag>
+
 # Umami Analytics Configuration - https://cloud.umami.is/analytics/eu/websites/351bdc1f-abd3-4b55-8e6f-23b3693b13b4
 NEXT_PUBLIC_UMAMI_SCRIPT_URL=https://your-umami-instance.com/script.js
 NEXT_PUBLIC_UMAMI_WEBSITE_ID=your-website-id-here

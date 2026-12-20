@@ -62,6 +62,9 @@
 [functions."umami-weekly-report"]
   timeout = 60
 
+[functions."cloudflare-weekly-report"]
+  timeout = 60
+
 # Legacy manifest path (public/manifest.json removed; App Router serves /manifest.webmanifest)
 [[redirects]]
   from = "/manifest.json"

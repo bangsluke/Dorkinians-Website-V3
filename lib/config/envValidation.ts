@@ -32,6 +32,7 @@ const envSchema = z.object({
 	// Free text on purpose: an unknown value falls back to "cloudflare" rather than failing validation in production.
 	NEXT_PUBLIC_ANALYTICS_PROVIDER: z.string().optional(),
 	NEXT_PUBLIC_CF_BEACON_TOKEN: z.string().optional(),
+	NEXT_PUBLIC_CF_PRODUCTION_HOST: z.string().optional(),
 
 	// App Version (optional)
 	NEXT_PUBLIC_APP_VERSION: z.string().optional(),
