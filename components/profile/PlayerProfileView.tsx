@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import Skeleton from "react-loading-skeleton";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
@@ -120,6 +121,12 @@ export default function PlayerProfileView({
 	const seasonDropdownRef = useRef<HTMLDivElement>(null);
 	const pastSeasonsTriggerRef = useRef<HTMLButtonElement>(null);
 	const pastSeasonsDropdownRef = useRef<HTMLDivElement>(null);
+	// Both menus open above their button when there is no room below, and stay inside the screen edges.
+	useKeepInViewport(pastSeasonsDropdownRef, pastSeasonsOpen && pastSeasonsMenuPos !== null, {
+		anchorRef: pastSeasonsTriggerRef,
+		positionKey: pastSeasonsMenuPos,
+	});
+	useKeepInViewport(seasonDropdownRef, seasonMenuPos !== null, { anchorRef: seasonTriggerRef, positionKey: seasonMenuPos });
 	const [wrappedDefaultSeason, setWrappedDefaultSeason] = useState<string | null>(
 		() => cachedProfilePayload?.wrappedDefaultSeason ?? initialWrappedMeta?.defaultSeason ?? null,
 	);

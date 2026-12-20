@@ -1456,11 +1456,12 @@ export default function ClubStats() {
 
 	return (
 		<div className='h-full flex flex-col'>
-			<div className='flex-shrink-0 p-2 md:p-4'>
+			<div className='relative flex-shrink-0 p-2 md:p-4'>
 				<div className='flex items-center justify-center mb-2 md:mb-4 relative'>
 					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>{pageHeading}</h2>
 				</div>
-				<div className='flex justify-center mb-2 md:mb-4'>
+				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
+				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
 					<Button
 						variant="ghost"
 						size="sm"

@@ -248,7 +248,8 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 	return (
 		<div className='mb-3' data-testid='player-recent-form-boxes'>
 			<p className='text-white/70 text-xs mb-2'>Recent match scores (last 10, same filters)</p>
-			<div className='flex gap-1 w-full md:scale-[0.7] md:origin-top md:max-w-[calc(100%/0.7)]'>
+			{/* lg+: undo the tablet 70% scale; boxes fill the row up to 56px each with readable scores (P1). */}
+			<div className='flex gap-1 w-full md:scale-[0.7] md:origin-top md:max-w-[calc(100%/0.7)] lg:scale-100 lg:max-w-none lg:justify-center lg:gap-1.5'>
 				{boxesToShow.map((m, index) => {
 					const presentation = ratingBandPresentation(m ? m.displayScore : null);
 					return (
@@ -258,7 +259,7 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 							ref={(el) => {
 								boxRefs.current[index] = el;
 							}}
-							className={`flex-1 aspect-square rounded flex items-center justify-center cursor-help relative font-bold text-[10px] sm:text-xs ${presentation.className}`}
+							className={`flex-1 aspect-square rounded flex items-center justify-center cursor-help relative font-bold text-[10px] sm:text-xs lg:max-w-[56px] ${presentation.className}`}
 							style={presentation.style}
 							onMouseEnter={() => m && handleMouseEnter(index)}
 							onMouseLeave={handleMouseLeave}

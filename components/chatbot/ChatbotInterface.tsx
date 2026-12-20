@@ -498,7 +498,7 @@ export default function ChatbotInterface() {
 
 
 	return (
-		<div className='w-full max-w-2xl'>
+		<div className='w-full max-w-2xl xl:max-w-3xl'>
 			{/* Question Input */}
 			<form onSubmit={handleSubmit} className='space-y-3 md:space-y-4'>
 				<div className='space-y-2'>
@@ -678,7 +678,7 @@ export default function ChatbotInterface() {
 				{conversationHistory.length === 0 && (
 					<div>
 						<h3 className='font-semibold text-white pb-4 pb-4mb-3 md:mb-4 text-sm'>Try these questions:</h3>
-						<div className='space-y-2 md:space-y-3 pb-4'>
+						<div className='space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
 							{homepageQuestions.map((q, index) => (
 								<motion.div
 									key={q.id}
@@ -762,7 +762,7 @@ export default function ChatbotInterface() {
 									))}
 							</div>
 						) : (
- 							<div className='space-y-2 md:space-y-3 pb-4'>
+ 							<div className='space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
 								{homepageQuestions.map((q, index) => (
 									<motion.div
 										key={q.id}
