@@ -1,12 +1,32 @@
 # Moving every site from Umami to Cloudflare Web Analytics
 
-Plan version 2, written 2026-12-12. Built so far: section 4.6 (SoL, as `WebsiteViews.gs` logging to the Life Log sheet, 2026-12-13) and step C, the tracking script and provider switch on all four sites (branch `feature/cloudflare-web-analytics` in each repo, 2026-12-13). It covers:
+Plan version 2, written 2026-12-12. Built so far: section 4.6 (SoL, as `WebsiteViews.gs` logging to the Life Log sheet, 2026-12-13) and step C, the tracking script and provider switch on all four sites (branch `feature/cloudflare-web-analytics` in each repo, 2026-12-13). Step D for V3 and Portfolio (`cloudflare-weekly-report.mjs`, `cloudflare-report.mjs`, the shared `netlify/functions/lib/cloudflareAnalytics.mjs`, and the provider check in both Umami reports), plus the counting fix below, on 2026-12-20 (branch `fix/cloudflare-analytics-counts`). It covers:
 - **Dorkinians Website V3** (this repo);
 - **Portfolio V2**;
 - **bangsluke Documentation**;
 - **Bangeroo Music Website**;
 - **New Tab V2**, which shows the stats rather than being tracked;
 - **SoL**: its daily, weekly, monthly and annual emails get a new Cloudflare analytics section.
+
+## 0. Counting fix (2026-12-20)
+
+The first week of SoL figures was far too high and jumped from day to day. The causes:
+- **The V3 E2E suite runs against production.** It ran on every push and dependency merge, and each run loaded the beacon hundreds of times.
+- **Deploy previews and branch deploys** sent beacons under the same site tag.
+- The SoL fetch **dropped the bot filter silently** if Cloudflare ever rejected it.
+
+What `diagnoseWebsiteViews()` showed for 7 to 20 December:
+- **V3:** 3,470 of 3,600 page views were on `dorkinians-website-v3.netlify.app`. They came in bursts on push days (13, 15, 18 and 20 December), almost all from the US and Canada. The browsers were Windows Chrome and Android Chrome, which are Playwright's emulated desktop and mobile devices.
+- **Real V3 traffic** is on `dorkiniansfcstats.co.uk`: 70 page views, all from GB.
+- **Cloudflare's bot filter** removed almost none of the test traffic.
+- **Sampling:** every figure is a multiple of 10 with a sample interval of 10, so small counts are coarse estimates.
+- **Production hosts:** V3 is `dorkiniansfcstats.co.uk` and Bangeroo is `bangeroo.net`. Their `netlify.app` addresses aren't counted.
+
+The fixes:
+- **Every beacon is added by a small inline loader.** The loader only runs on the production host (`*_CF_PRODUCTION_HOST`) and never when `navigator.webdriver` is set (Playwright, Puppeteer and Lighthouse set it).
+- **Every query filters on the production `requestHost` and `bot: 0`:** SoL's `WebsiteViews.gs` and the shared Node helper.
+- **SoL now logs visits as well as page views** and shows visits first.
+- **`diagnoseWebsiteViews()` in SoL** logs the figures with and without the filters, plus host, browser, OS, country and device breakdowns.
 
 ## 1. Decisions
 
@@ -302,7 +322,7 @@ All figures say "visits", not "visitors", because Cloudflare has no unique visit
 2. You add each site's environment variables (sections 4.1 to 4.4), deploy, and check the dashboard. A week or two of `both` is optional, for comparison.
 3. Data starts building up. The reports need a full week of it.
 
-**Step D: the reports (me, then you)**
+**Step D: the reports (me, then you)** (V3 and Portfolio built 2026-12-20; Bangeroo monthly still to do)
 1. I build `cfQuery` and the V3 weekly, Portfolio weekly and Bangeroo monthly Cloudflare reports, with the provider check added to the Umami reports.
 2. After 7 days of data, you run each report by hand (Netlify **Run now**, Apps Script **Run**) and check it against the dashboard.
 
