@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Record } from "neo4j-driver";
 import { neo4jService } from "@/lib/neo4j";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
-import { apiCache, getCacheTTL } from "@/lib/utils/apiCache";
+import { apiCache, getCacheTTL, FILTER_BOOTSTRAP_CACHE_KEY, PLAYERS_CACHE_KEY } from "@/lib/utils/apiCache";
 import { PUBLIC_CACHE_MEDIUM, withNoStore, withPublicCache } from "@/lib/utils/publicCacheHeaders";
 import { logError } from "@/lib/utils/logger";
 
@@ -14,7 +14,7 @@ type BootstrapPayload = {
 	opposition: { name: string }[];
 	oppositionClubs: { shortTeamName: string }[];
 	competitions: { name: string; type: string }[];
-	players: { playerName: string; mostPlayedForTeam: string }[];
+	players: { playerName: string; mostPlayedForTeam: string; playerImage: string }[];
 };
 
 export async function OPTIONS() {
@@ -24,13 +24,13 @@ export async function OPTIONS() {
 /** Single round-trip for homepage filter data — parallel Neo4j reads, shared in-process cache. */
 export async function GET() {
 	try {
-		const cacheKey = apiCache.generateKey("/api/filter-bootstrap");
+		const cacheKey = FILTER_BOOTSTRAP_CACHE_KEY;
 		const cached = await apiCache.getAsync<BootstrapPayload>(cacheKey);
 		// Require players field so pre-wave caches are rebuilt once
 		if (cached && Array.isArray(cached.players)) {
 			// Keep /api/players L2 warm even when bootstrap is served from cache
 			void apiCache.setAsync(
-				apiCache.generateKey("/api/players"),
+				PLAYERS_CACHE_KEY,
 				{ players: cached.players },
 				getCacheTTL("/api/players"),
 			);
@@ -102,7 +102,7 @@ export async function GET() {
 					`
 				MATCH (p:Player {graphLabel: $graphLabel})
 				WHERE p.allowOnSite = true
-				RETURN p.playerName as playerName, p.mostPlayedForTeam as mostPlayedForTeam
+				RETURN p.playerName as playerName, p.mostPlayedForTeam as mostPlayedForTeam, p.playerImage as playerImage
 				ORDER BY p.playerName
 				`,
 					{ graphLabel },
@@ -113,6 +113,7 @@ export async function GET() {
 			.map((r: Record) => ({
 				playerName: String(r.get("playerName") || ""),
 				mostPlayedForTeam: String(r.get("mostPlayedForTeam") || ""),
+				playerImage: String(r.get("playerImage") || ""),
 			}))
 			.filter((p) => p.playerName && p.playerName.trim() !== "");
 
@@ -137,7 +138,7 @@ export async function GET() {
 		// Write-through so GET /api/players is warm for any other callers
 		await Promise.all([
 			apiCache.setAsync(cacheKey, payload, getCacheTTL("/api/filter-bootstrap")),
-			apiCache.setAsync(apiCache.generateKey("/api/players"), { players }, getCacheTTL("/api/players")),
+			apiCache.setAsync(PLAYERS_CACHE_KEY, { players }, getCacheTTL("/api/players")),
 		]);
 		return NextResponse.json(payload, { headers: withPublicCache(corsHeaders, PUBLIC_CACHE_MEDIUM) });
 	} catch (error) {
