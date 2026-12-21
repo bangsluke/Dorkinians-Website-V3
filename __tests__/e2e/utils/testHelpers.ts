@@ -1,7 +1,7 @@
 import { Page, TestInfo, Locator, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { WRAPPED_LIVE_BANNER_SESSION_KEY } from '../../../lib/wrapped/seasonWrappedPromo';
+import { INFO_POPUP_SESSION_KEY } from '../../../lib/infoPopup/sessionKey';
 
 // Shared Playwright helpers for specs under __tests__/e2e/: section logging (cross-project), main-page nav,
 // Club Info / TOTW / Stats sub-pages, player Listbox selection (retries on mobile detach), localStorage shortcuts,
@@ -188,24 +188,24 @@ export async function waitForDataLoad(page: Page, skeletonSelector?: string) {
 	await page.waitForLoadState('networkidle');
 }
 
-const suppressedBannerPages = new WeakSet<Page>();
+const suppressedInfoPopupPages = new WeakSet<Page>();
 
 /**
- * Mark the "Wrapped Now Live" banner as already shown for this tab, before any page script runs.
- * The banner is a fixed overlay at the top of the screen: on mobile it covers the sub-page dot
+ * Mark the Info Pop-up (e.g. "Wrapped Now Live") as already shown for this tab, before any page script runs.
+ * The pop-up is a fixed overlay at the top of the screen: on mobile it covers the sub-page dot
  * indicators, so force-clicks land on it and every Club Info sub-page navigation fails while it shows.
  * Its own behaviour is covered in 10-wrapped/wrapped.spec.ts, which does not use this helper.
  */
-export async function suppressWrappedLiveBanner(page: Page) {
-	if (suppressedBannerPages.has(page)) return;
-	suppressedBannerPages.add(page);
+export async function suppressInfoPopup(page: Page) {
+	if (suppressedInfoPopupPages.has(page)) return;
+	suppressedInfoPopupPages.add(page);
 	await page.addInitScript((key) => {
 		try {
 			window.sessionStorage.setItem(key, '1');
 		} catch {
-			// sessionStorage unavailable: the banner may show, which only matters on mobile
+			// sessionStorage unavailable: the pop-up may show, which only matters on mobile
 		}
-	}, WRAPPED_LIVE_BANNER_SESSION_KEY);
+	}, INFO_POPUP_SESSION_KEY);
 }
 
 /**
@@ -220,7 +220,7 @@ export async function navigateToMainPage(page: Page, pageName: 'home' | 'stats' 
 		settings: '/settings',
 	};
 
-	await suppressWrappedLiveBanner(page);
+	await suppressInfoPopup(page);
 	await page.goto(pageMap[pageName], { timeout: 30000, waitUntil: 'domcontentloaded' });
 
 	// If not settings and not home, use the same visible nav control as navigation tests (footer vs sidebar).

@@ -18,9 +18,6 @@ const schema = {
   // ============================================================================
   TBL_SiteDetails: {
     csvColumns: {
-      'Version Number': 'versionNumber',
-      'Version Release Details': 'versionReleaseDetails',
-      'Updates To Come': 'updatesToCome',
       'Last Updated Stats': 'lastUpdatedStats',
       'Page Details Last Refreshed': 'pageDetailsLastRefreshed',
       'Last Seeded Stats': 'lastSeededStats',
@@ -59,15 +56,12 @@ const schema = {
       'PLAYED_AGAINST_OPPONENT Relationship Count': 'playedAgainstOpponentRelationshipCount',
       'TOTW_HAS_DETAILS Relationship Count': 'totwHasDetailsRelationshipCount',
     },
-    requiredColumns: ['Version Number', 'Current Season'],
+    requiredColumns: ['Current Season'],
     nodeType: 'SiteDetail',
     properties: {
-      versionNumber: { type: 'string', required: true },
       currentSeason: { type: 'string', required: true },
       latestGameweek: { type: 'string', required: false },
       latestGameweekDate: { type: 'string', required: false },
-      versionReleaseDetails: { type: 'string', required: false },
-      updatesToCome: { type: 'string', required: false },
       lastUpdatedStats: { type: 'string', required: false },
       pageDetailsLastRefreshed: { type: 'string', required: false },
       lastSeededStats: { type: 'string', required: false },
@@ -103,7 +97,8 @@ const schema = {
       playedAgainstOpponentRelationshipCount: { type: 'integer', required: false },
       totwHasDetailsRelationshipCount: { type: 'integer', required: false }
     },
-    idPattern: 'site_{versionNumber}',
+    // One SiteDetail row per graph. Version number and release notes now live in the website repo.
+    idPattern: 'site_details',
     constraints: ['CREATE CONSTRAINT site_detail_id_graphlabel IF NOT EXISTS FOR (sd:SiteDetail) REQUIRE (sd.id, sd.graphLabel) IS UNIQUE']
   },
 

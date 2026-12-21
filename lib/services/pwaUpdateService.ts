@@ -1,5 +1,6 @@
-import { markDeviceUpToDate, markUpdateApplied } from "@/lib/features/appVersionGate";
-import { findReleaseEntry, getReleaseEntry, normaliseVersion } from "@/lib/utils/releaseNotes";
+import { getAcceptedAppVersion, markDeviceUpToDate, markUpdateApplied } from "@/lib/features/appVersionGate";
+import { compareAppVersions } from "@/lib/features/releasedFeatures";
+import { normaliseVersion } from "@/lib/utils/releaseNotes";
 
 // NOTE: This service is still actively used by the UpdateToast component on the main page (app/page.tsx)
 // for automatic update notifications. Only the manual "Check for Updates" section on the Settings page
@@ -112,53 +113,20 @@ class PWAUpdateService {
 		}
 	}
 
-	private async fetchSiteDetailRelease(): Promise<{ versionNumber: string; releaseText: string } | null> {
-		try {
-			// fresh=1 skips the 5-minute public cache so details edited alongside a release show straight away.
-			const res = await fetch("/api/site-details?fresh=1", { cache: "no-store" });
-			if (!res.ok) return null;
-			const data = (await res.json()) as { versionNumber?: unknown; versionReleaseDetails?: unknown };
-			const rawVersion = data?.versionNumber;
-			return {
-				versionNumber: normaliseVersion(
-					typeof rawVersion === "string" || typeof rawVersion === "number" ? String(rawVersion) : "",
-				),
-				releaseText: typeof data?.versionReleaseDetails === "string" ? data.versionReleaseDetails : "",
-			};
-		} catch (error) {
-			console.error("[PWAUpdateService] Error fetching release details from site details:", error);
-			return null;
-		}
-	}
-
 	/**
-	 * The waiting release's version and notes.
-	 * - Both come from /api/app-version: the new deployment answers with its own package.json version and
-	 *   that version's entry in its bundled config-and-release/releaseNotes.ts.
-	 * - Legacy fallback, for a deployment without bundled notes: the entry for that version in
-	 *   SiteDetail.versionReleaseDetails. No entry for that version means no notes, rather than another
-	 *   version's text. If the version endpoint can't be reached, falls back to SiteDetail.versionNumber and
-	 *   its entry (or the newest entry).
-	 * Fetched only once an update is detected; memoised per page session unless incomplete.
+	 * The waiting release's version and notes, from /api/app-version: the new deployment answers with its own
+	 * package.json version and that version's entry in its bundled config-and-release/releaseNotes.ts.
+	 * Fetched only once a waiting worker is found; memoised per page session, retried if it failed.
 	 */
 	private fetchReleaseInfo(): Promise<ReleaseInfo> {
 		if (!this.releaseInfoPromise) {
-			const promise = (async () => {
-				const next = await this.fetchNextAppRelease();
-				if (next?.releaseNotes) return { version: next.version, releaseNotes: next.releaseNotes };
-				const nextVersion = next?.version ?? null;
-				const site = await this.fetchSiteDetailRelease();
-				if (!nextVersion || !site) this.releaseInfoPromise = null; // retry next time
-				if (nextVersion) {
-					const entry = site ? findReleaseEntry(site.releaseText, nextVersion) : null;
-					return { version: nextVersion, releaseNotes: entry?.details || undefined };
+			const promise = this.fetchNextAppRelease().then((next) => {
+				if (!next) {
+					this.releaseInfoPromise = null; // retry next time
+					return {};
 				}
-				if (!site) return {};
-				const entry = getReleaseEntry(site.releaseText, site.versionNumber);
-				if (entry) return { version: normaliseVersion(entry.version), releaseNotes: entry.details || undefined };
-				// No "vX.Y.Z - " lines: treat the whole field as this release's notes.
-				return { version: site.versionNumber || undefined, releaseNotes: site.releaseText.trim() || undefined };
-			})();
+				return { version: next.version, releaseNotes: next.releaseNotes };
+			});
 			this.releaseInfoPromise = promise;
 			return promise;
 		}
@@ -166,13 +134,23 @@ class PWAUpdateService {
 	}
 
 	/**
-	 * Fill in the waiting release's version and notes. The version this bundle was built with is the
-	 * current one, not the waiting one, so it is never shown; with nothing known the toast omits it.
+	 * A waiting service worker only counts as an update when it brings a new version number. A deploy that
+	 * didn't bump package.json "version" (a data or config push, a rebuild) gets a new service worker too, but
+	 * the device already runs that code (pages are network-first), so no toast is shown for it.
+	 * - Waiting version newer than the one this device accepted: update available, with its notes.
+	 * - Same (or older) version: no update; the device is up to date for version-gated features.
+	 * - Version unknown (/api/app-version unreachable): no toast now; the next check asks again.
 	 */
 	private async withReleaseInfo(info: UpdateInfo): Promise<UpdateInfo> {
 		if (!info.isUpdateAvailable) return info;
 		const release = await this.fetchReleaseInfo();
-		return { ...info, version: release.version, releaseNotes: release.releaseNotes };
+		if (!release.version) return { isUpdateAvailable: false };
+		const accepted = getAcceptedAppVersion();
+		if (accepted && compareAppVersions(release.version, accepted) <= 0) {
+			markDeviceUpToDate();
+			return { isUpdateAvailable: false };
+		}
+		return { isUpdateAvailable: true, version: release.version, releaseNotes: release.releaseNotes };
 	}
 
 	// NOTE: This method is still used by UpdateToast component on the main page for automatic update detection
@@ -373,7 +351,17 @@ class PWAUpdateService {
 						})
 						.finally(() => {
 							// After fetching, trigger the update check
-							registration.update().catch((error) => {
+							registration
+								.update()
+								.then(() => {
+									// update() settles after the script check; "updatefound" fires first if there was a new
+									// worker. Nothing installing or waiting means no update, so don't sit out the 10s timeout
+									// (the Info Pop-up waits for this check).
+									if (!registration.installing && !registration.waiting) {
+										resolveOnce({ isUpdateAvailable: false });
+									}
+								})
+								.catch((error) => {
 								console.error("[PWAUpdateService] Error in registration.update():", error);
 								// Remove listener on error
 								if (updateFoundHandler) {

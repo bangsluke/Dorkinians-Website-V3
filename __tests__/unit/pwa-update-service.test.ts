@@ -23,7 +23,7 @@ describe("Unit - pwaUpdateService", () => {
 		expect(result.isUpdateAvailable).toBe(false);
 	});
 
-	test("checkForUpdates detects waiting worker as available update", async () => {
+	test("checkForUpdates ignores a waiting worker whose version can't be confirmed", async () => {
 		const registration: any = {
 			waiting: { postMessage: jest.fn() },
 			installing: null,
@@ -50,23 +50,24 @@ describe("Unit - pwaUpdateService", () => {
 
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
-		expect(result.isUpdateAvailable).toBe(true);
-		// Default fetch mock has no json(), so there are no release notes and no hard-coded fallback.
-		expect(result.releaseNotes).toBeUndefined();
+		// Default fetch mock has no json(), so /api/app-version gives no version: not shown as a new version.
+		expect(result.isUpdateAvailable).toBe(false);
 	});
 
-	/** A waiting worker plus fetch answering /api/app-version and /api/site-details (null = that endpoint fails). */
-	function setUpWaitingUpdate(appVersion: string | null, siteDetails: Record<string, unknown> | null, bundledNotes?: string) {
+	/**
+	 * A waiting worker plus fetch answering /api/app-version (null = it fails). `acceptedVersion` is the
+	 * version this device last accepted (localStorage), the one the waiting build is compared with.
+	 */
+	function setUpWaitingUpdate(appVersion: string | null, acceptedVersion: string | null, bundledNotes?: string) {
 		(global as any).fetch = jest.fn((url: string) => {
-			const u = String(url);
-			if (u.startsWith("/api/app-version")) {
-				return Promise.resolve(appVersion ? { ok: true, json: async () => ({ version: appVersion, releaseNotes: bundledNotes ?? null }) } : { ok: false });
-			}
-			if (u.startsWith("/api/site-details")) {
-				return Promise.resolve(siteDetails ? { ok: true, json: async () => siteDetails } : { ok: false });
+			if (String(url).startsWith("/api/app-version")) {
+				return Promise.resolve(
+					appVersion ? { ok: true, json: async () => ({ version: appVersion, releaseNotes: bundledNotes ?? null }) } : { ok: false },
+				);
 			}
 			return Promise.resolve({ ok: true });
 		});
+		const store: Record<string, string> = acceptedVersion ? { "dorkinians-accepted-app-version": acceptedVersion } : {};
 		const registration: any = {
 			waiting: { postMessage: jest.fn() },
 			installing: null,
@@ -75,7 +76,18 @@ describe("Unit - pwaUpdateService", () => {
 			removeEventListener: jest.fn(),
 		};
 		Object.defineProperty(global, "window", {
-			value: { location: { origin: "http://localhost:3000", reload: jest.fn() } },
+			value: {
+				location: { origin: "http://localhost:3000", reload: jest.fn() },
+				localStorage: {
+					getItem: (k: string) => store[k] ?? null,
+					setItem: (k: string, v: string) => {
+						store[k] = v;
+					},
+					removeItem: (k: string) => {
+						delete store[k];
+					},
+				},
+			},
 			configurable: true,
 		});
 		Object.defineProperty(global, "navigator", {
@@ -91,42 +103,42 @@ describe("Unit - pwaUpdateService", () => {
 		});
 	}
 
-	const CHANGELOG = "v3.7.0 - Fixture previews\nv3.6.0 - Player images being added\nv3.5.0 - Speed improvements";
-
-	test("checkForUpdates shows the new build's version with its changelog entry", async () => {
-		// SiteDetail.versionNumber not bumped yet: the deployed build's own version still wins.
-		setUpWaitingUpdate("3.7.0", { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG });
+	test("checkForUpdates shows the toast when the waiting build has a new version, with its bundled notes", async () => {
+		setUpWaitingUpdate("3.7.0", "3.6.2", "Notes from the repo");
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
 		expect(result.isUpdateAvailable).toBe(true);
 		expect(result.version).toBe("3.7.0");
-		expect(result.releaseNotes).toBe("Fixture previews");
-		expect((global as any).fetch).toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
-	});
-
-	test("checkForUpdates uses the notes bundled with the new build without asking SiteDetail", async () => {
-		setUpWaitingUpdate("3.7.0", { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG }, "Notes from the repo");
-		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
-		const result = await pwaUpdateService.checkForUpdates();
-		expect(result.version).toBe("3.7.0");
 		expect(result.releaseNotes).toBe("Notes from the repo");
-		expect((global as any).fetch).not.toHaveBeenCalledWith("/api/site-details?fresh=1", { cache: "no-store" });
+		expect((global as any).fetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/site-details"), expect.anything());
 	});
 
-	test("checkForUpdates omits notes when the changelog has no entry for the new version", async () => {
-		setUpWaitingUpdate("3.8.0", { versionNumber: "v3.7.0", versionReleaseDetails: CHANGELOG });
+	test("checkForUpdates omits notes when the new version has none", async () => {
+		setUpWaitingUpdate("3.8.0", "3.7.0");
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
+		expect(result.isUpdateAvailable).toBe(true);
 		expect(result.version).toBe("3.8.0");
 		expect(result.releaseNotes).toBeUndefined();
 	});
 
-	test("checkForUpdates falls back to SiteDetail when the version endpoint fails", async () => {
-		setUpWaitingUpdate(null, { versionNumber: "v3.6.0", versionReleaseDetails: CHANGELOG });
+	test("checkForUpdates shows no toast when the push kept the same version number", async () => {
+		setUpWaitingUpdate("3.7.0", "3.7.0", "Notes from the repo");
 		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
 		const result = await pwaUpdateService.checkForUpdates();
-		expect(result.version).toBe("3.6.0");
-		expect(result.releaseNotes).toBe("Player images being added");
+		expect(result).toEqual({ isUpdateAvailable: false });
+	});
+
+	test("checkForUpdates treats 3.7 and v3.7.0 as the same version", async () => {
+		setUpWaitingUpdate("v3.7.0", "3.7");
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		expect((await pwaUpdateService.checkForUpdates()).isUpdateAvailable).toBe(false);
+	});
+
+	test("checkForUpdates shows no toast when the waiting version can't be read", async () => {
+		setUpWaitingUpdate(null, "3.6.2");
+		const { pwaUpdateService } = await import("@/lib/services/pwaUpdateService");
+		expect(await pwaUpdateService.checkForUpdates()).toEqual({ isUpdateAvailable: false });
 	});
 
 	test("activateUpdate waits for controllerchange before reload and returns success", async () => {

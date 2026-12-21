@@ -120,11 +120,8 @@ export async function GET(request: NextRequest) {
 		// Extract relevant properties
 		const siteDetails = {
 			lastSeededStats: properties.lastSeededStats || null,
-			versionReleaseDetails: properties.versionReleaseDetails || null,
-			updatesToCome: properties.updatesToCome || null,
 			statLimitations: properties.statLimitations || null,
 			pageDetailsLastRefreshed: properties.pageDetailsLastRefreshed || null,
-			versionNumber: properties.versionNumber || null,
 			currentSeason: properties.currentSeason || null,
 			...seedMeta,
 		};

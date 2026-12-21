@@ -4,9 +4,6 @@ const csvHeaderConfigs = [
 	{
 		name: "TBL_SiteDetails",
 		expectedHeaders: [
-			"Version Number",
-			"Version Release Details",
-			"Updates To Come",
 			"Last Updated Stats",
 			"Page Details Last Refreshed",
 			"Current Season",

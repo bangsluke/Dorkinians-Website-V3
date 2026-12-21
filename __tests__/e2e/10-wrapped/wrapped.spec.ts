@@ -113,10 +113,10 @@ test.describe("Season Wrapped", () => {
 		expect(seasonParam).toBe(next);
 	});
 
-	test("10.x homepage shows the Wrapped live banner once, then it fades out", async ({ page }) => {
+	test("10.x homepage shows the Wrapped Info Pop-up once, then it fades out", async ({ page }) => {
 		const promo = getActiveWrappedPromo(new Date());
 		await page.goto("/");
-		const banner = page.getByTestId("wrapped-live-banner");
+		const banner = page.getByTestId("info-popup");
 		if (!promo) {
 			await expect(banner).toHaveCount(0);
 			return;

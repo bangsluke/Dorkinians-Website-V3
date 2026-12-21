@@ -15,7 +15,6 @@ slug: /projects/dorkinians-website/settings-page
 - [Available Screens Navigation](#available-screens-navigation)
 - [App Information](#app-information)
   - [Version Release Details](#version-release-details)
-  - [Updates To Come](#updates-to-come)
   - [Stat Limitations](#stat-limitations)
   - [Share Site](#share-site)
   - [Report Bug / Request Feature](#report-bug--request-feature)
@@ -99,17 +98,11 @@ Use the sub-page navigation to jump directly to a specific section without havin
 
 ## App Information
 
-The App Information section displays information about the app including release details, future updates, the version number and other features.
+The App Information section displays information about the app including release details, the version number and other features.
 
 ### Version Release Details
 
 The version release details provides a history of all of the app's releases including the version number and release notes.
-
-> [Back to Table of Contents](#table-of-contents)
-
-### Updates To Come
-
-The updates to come section provides a list of upcoming features and improvements to the app that are planned.
 
 > [Back to Table of Contents](#table-of-contents)
 

@@ -77,10 +77,19 @@ async function scrollIntoViewCapped(locator: ReturnType<Page["locator"]>): Promi
 	await locator.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
 }
 
-const DB_RETRY_ATTEMPTS = 3;
+const API_RETRY_ATTEMPTS = 4;
 
-function isDbConnectionFailure(status: number, json: Record<string, unknown>): boolean {
-	return status === 500 && json.error === "Database connection failed";
+/**
+ * The suite runs against the deployed site, so a 5xx (or 429) is usually a short blip at Netlify or Neo4j,
+ * not a bug in the feature. Retry those with backoff; a 4xx still fails at once.
+ */
+function isTransientServerError(status: number): boolean {
+	return status >= 500 || status === 429;
+}
+
+/** 2s, 4s, 6s between attempts. */
+function retryDelayMs(attempt: number): number {
+	return 2000 * (attempt + 1);
 }
 
 async function pause(ms: number): Promise<void> {
@@ -97,17 +106,17 @@ async function postJson(
 		status: 0,
 		json: {},
 	};
-	for (let attempt = 0; attempt < DB_RETRY_ATTEMPTS; attempt++) {
+	for (let attempt = 0; attempt < API_RETRY_ATTEMPTS; attempt++) {
 		const res = await request.post(path, {
 			data: body,
 			headers: { "Content-Type": "application/json" },
 		});
 		const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 		last = { ok: res.ok(), status: res.status(), json };
-		if (last.ok || !isDbConnectionFailure(last.status, last.json) || attempt === DB_RETRY_ATTEMPTS - 1) {
+		if (last.ok || !isTransientServerError(last.status) || attempt === API_RETRY_ATTEMPTS - 1) {
 			return last;
 		}
-		await pause(1000 * (attempt + 1));
+		await pause(retryDelayMs(attempt));
 	}
 	return last;
 }
@@ -138,14 +147,14 @@ async function recordingCount(
 async function readImpactDelta(request: APIRequestContext, playerName: string): Promise<number | null> {
 	let lastStatus = 0;
 	let lastJson: Record<string, unknown> = {};
-	for (let attempt = 0; attempt < DB_RETRY_ATTEMPTS; attempt++) {
+	for (let attempt = 0; attempt < API_RETRY_ATTEMPTS; attempt++) {
 		const res = await request.get(`/api/player-data?playerName=${encodeURIComponent(playerName)}`);
 		const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 		lastStatus = res.status();
 		lastJson = json;
 		if (!res.ok()) {
-			if (isDbConnectionFailure(res.status(), json) && attempt < DB_RETRY_ATTEMPTS - 1) {
-				await pause(1000 * (attempt + 1));
+			if (isTransientServerError(res.status()) && attempt < API_RETRY_ATTEMPTS - 1) {
+				await pause(retryDelayMs(attempt));
 				continue;
 			}
 			expect(res.ok(), `GET /api/player-data failed (${res.status()}): ${JSON.stringify(json)}`).toBe(true);
@@ -179,15 +188,15 @@ async function findPlayerWithPositiveImpact(request: APIRequestContext): Promise
 	let playersJson: Record<string, unknown> = {};
 	let playersOk = false;
 	let playersStatus = 0;
-	for (let attempt = 0; attempt < DB_RETRY_ATTEMPTS; attempt++) {
+	for (let attempt = 0; attempt < API_RETRY_ATTEMPTS; attempt++) {
 		const res = await request.get("/api/players");
 		playersJson = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 		playersOk = res.ok();
 		playersStatus = res.status();
-		if (playersOk || !isDbConnectionFailure(playersStatus, playersJson) || attempt === DB_RETRY_ATTEMPTS - 1) {
+		if (playersOk || !isTransientServerError(playersStatus) || attempt === API_RETRY_ATTEMPTS - 1) {
 			break;
 		}
-		await pause(1000 * (attempt + 1));
+		await pause(retryDelayMs(attempt));
 	}
 	expect(playersOk, `GET /api/players failed (${playersStatus}): ${JSON.stringify(playersJson)}`).toBe(true);
 
