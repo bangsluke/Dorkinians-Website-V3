@@ -1,10 +1,16 @@
 import { test, expect } from "@playwright/test";
-import { isMobileProject, selectPlayer, submitChatbotQuery, waitForChatbot } from "../utils/testHelpers";
+import { isMobileProject, selectPlayer, submitChatbotQuery, waitForChatbot, suppressInfoPopup } from "../utils/testHelpers";
 
 const DEFAULT_PLAYER = process.env.E2E_PLAYER_NAME || "Luke Bangs";
 
 // Home: hero + player Listbox, then chatbot panel below once a player is chosen. selectPlayer may use localStorage fallback on flaky mobile dropdowns.
 test.describe("Home Page Tests", () => {
+	// The Info Pop-up appears once the update check settles and covers the mobile sub-page dots; its own
+	// behaviour is covered in 10-wrapped/wrapped.spec.ts.
+	test.beforeEach(async ({ page }) => {
+		await suppressInfoPopup(page);
+	});
+
 	test("2.0. profile icon is hidden on home when no player is selected", async ({ page }, testInfo) => {
 		await page.goto("/");
 		const mobile = isMobileProject(testInfo);

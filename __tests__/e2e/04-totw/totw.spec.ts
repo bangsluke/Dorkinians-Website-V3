@@ -5,6 +5,7 @@ import {
 	goToTOTWSubPage,
 	waitForTotwSkeletonsGone,
 	selectPlayer,
+	suppressInfoPopup,
 } from "../utils/testHelpers";
 
 const DEFAULT_PLAYER = process.env.E2E_PLAYER_NAME || "Luke Bangs";
@@ -95,6 +96,12 @@ async function hasPlayersOfMonthDataReady(page: import("@playwright/test").Page)
 }
 
 test.describe("TOTW Page Tests", () => {
+	// The Info Pop-up appears once the update check settles and covers the mobile sub-page dots; its own
+	// behaviour is covered in 10-wrapped/wrapped.spec.ts.
+	test.beforeEach(async ({ page }) => {
+		await suppressInfoPopup(page);
+	});
+
 	// Serial + single-file workers=1 runs prevent one closed browser from cascading timeouts across the file.
 	test.describe.configure({ mode: "serial", timeout: 90_000 });
 
