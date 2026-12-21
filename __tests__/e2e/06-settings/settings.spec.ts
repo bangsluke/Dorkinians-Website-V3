@@ -166,17 +166,11 @@ test.describe("Settings Page Tests", () => {
 		await expect(card.getByTestId("release-notes-major-1").getByRole("listitem").last()).toContainText("v1.0");
 	});
 
-	test("6.7. expanding the 'Updates To Come' card should display the updates to come", async ({ page }) => {
-		const detailsPromise = page.waitForResponse((r) => r.url().includes("/api/site-details") && r.ok(), { timeout: 35000 });
+	test("6.7. the 'Updates To Come' card should no longer be shown", async ({ page }) => {
 		await page.goto("/settings", { waitUntil: "domcontentloaded" });
-		const detailsOk = await detailsPromise.then(() => true).catch(() => false);
-		if (!detailsOk) {
-			test.skip(true, "/api/site-details did not return OK within timeout - cannot expand Updates To Come card.");
-			return;
-		}
-		const card = page.locator("div.cursor-pointer").filter({ has: page.getByRole("heading", { name: "Updates To Come" }) }).first();
-		await card.click({ force: true });
-		await expect(card.locator("p.text-gray-300.whitespace-pre-wrap")).toBeVisible({ timeout: 20000 });
+		// Wait for the App Information cards to render before checking the removed one is absent.
+		await expect(page.getByRole("heading", { name: "Stat Limitations" })).toBeVisible({ timeout: 25000 });
+		await expect(page.getByRole("heading", { name: "Updates To Come" })).toHaveCount(0);
 	});
 
 	test("6.8. expanding the 'Stat Limitations' card should display the stat limitations", async ({ page }) => {

@@ -20,7 +20,7 @@
  * shows for everyone.
  */
 export const RELEASED_FEATURES = {
-	/** Home "Wrapped Now Live" banner (Season Wrapped Apr–Aug, Calendar Wrapped in December). */
+	/** Home Info Pop-up (components/home/InfoPopup.tsx), introduced for "Wrapped Now Live". Key kept for history. */
 	wrappedLiveBanner: "3.6.1",
 	/** "Include friendlies" checkbox under the profile's Open Wrapped links. */
 	wrappedFriendliesToggle: "3.6.2",

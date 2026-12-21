@@ -52,7 +52,7 @@ const Settings = dynamic(() => wrapDynamicImport(() => import("@/components/page
 });
 
 import UpdateToast from "@/components/admin/UpdateToast";
-import WrappedLiveBanner from "@/components/home/WrappedLiveBanner";
+import InfoPopup from "@/components/home/InfoPopup";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import DevClearStorageFAB from "@/components/admin/DevClearStorageFAB";
 import Neo4jPreWarm from "@/components/Neo4jPreWarm";
@@ -145,6 +145,9 @@ export default function HomePage() {
 
 	const [chatbotRevealReady, setChatbotRevealReady] = useState(true);
 	const [showUpdateToast, setShowUpdateToast] = useState(true);
+	// The update prompt goes first: the Info Pop-up waits until the update check found nothing, or the
+	// prompt was dismissed.
+	const [updatePromptSettled, setUpdatePromptSettled] = useState(false);
 	const recentPlayers = useSyncExternalStore(
 		subscribeRecentPlayers,
 		getRecentPlayersSnapshot,
@@ -500,10 +503,18 @@ export default function HomePage() {
 			</div>
 
 			{/* Update Toast */}
-			{showUpdateToast && <UpdateToast onClose={() => setShowUpdateToast(false)} />}
+			{showUpdateToast && (
+				<UpdateToast
+					onClose={() => {
+						setShowUpdateToast(false);
+						setUpdatePromptSettled(true);
+					}}
+					onNoUpdate={() => setUpdatePromptSettled(true)}
+				/>
+			)}
 
-			{/* Season / Calendar Wrapped launch announcement (fades out) */}
-			<WrappedLiveBanner />
+			{/* Info Pop-up (announcements such as Wrapped going live); shown after the update prompt */}
+			<InfoPopup ready={updatePromptSettled} />
 
 			{/* Development Clear Storage FAB */}
 			<DevClearStorageFAB />

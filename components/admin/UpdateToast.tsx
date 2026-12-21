@@ -13,9 +13,11 @@ import { TOAST_SURFACE } from "@/components/ui/Toast";
 
 interface UpdateToastProps {
 	onClose: () => void;
+	/** The check on mount found no new version, so other pop-ups can show. */
+	onNoUpdate?: () => void;
 }
 
-export default function UpdateToast({ onClose }: UpdateToastProps) {
+export default function UpdateToast({ onClose, onNoUpdate }: UpdateToastProps) {
 	const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 	const [isUpdating, setIsUpdating] = useState(false);
 	const [showDismissMessage, setShowDismissMessage] = useState(false);
@@ -34,8 +36,12 @@ export default function UpdateToast({ onClose }: UpdateToastProps) {
 		pwaUpdateService.checkForUpdates().then((info) => {
 			if (info.isUpdateAvailable) {
 				setUpdateInfo(info);
+			} else {
+				onNoUpdate?.();
 			}
 		});
+		// Mount-only: the check runs once per page load.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	const handleUpdate = async () => {

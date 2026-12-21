@@ -2,9 +2,6 @@
 export const SEASON_WRAPPED_PROMO_MONTH_MIN = 3; // April
 export const SEASON_WRAPPED_PROMO_MONTH_MAX = 7; // August
 
-/** sessionStorage flag set once the "Wrapped Now Live" banner has shown in this tab (E2E tests set it to keep the banner away). */
-export const WRAPPED_LIVE_BANNER_SESSION_KEY = "dorkinians:wrapped-live-banner-shown";
-
 /** 0-based month: December. */
 export const CALENDAR_WRAPPED_PROMO_MONTH = 11;
 
