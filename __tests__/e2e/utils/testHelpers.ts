@@ -829,7 +829,19 @@ export type StatsSubPageId = "player-stats" | "team-stats" | "club-stats" | "com
  * Click a stats sub-page control and wait for the target content to render.
  * Mobile uses the dot indicators; desktop uses the sidebar buttons.
  */
+/**
+ * Open a Stats sub-page and wait for its marker. On a cold deploy the first tap can land mid-render
+ * and the switch never happens, so the click is tried once more before reporting failure.
+ */
 export async function clickStatsSubPage(page: Page, subPageId: StatsSubPageId): Promise<boolean> {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		if (await clickStatsSubPageOnce(page, subPageId)) return true;
+		if (page.isClosed()) return false;
+	}
+	return false;
+}
+
+async function clickStatsSubPageOnce(page: Page, subPageId: StatsSubPageId): Promise<boolean> {
 	const viewport = page.viewportSize();
 	const isMobile = viewport !== null && viewport.width < 768;
 	

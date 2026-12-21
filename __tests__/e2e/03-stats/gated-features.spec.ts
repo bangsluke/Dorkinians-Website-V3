@@ -74,6 +74,27 @@ async function expectSectionVisible(page: Page, sectionId: string, timeout = 200
 	await section.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
 }
 
+/**
+ * Open Team or Club Stats and wait until its data has loaded. Gated sections only mount once the
+ * data request finishes, and Team Stats can switch team once mostPlayedForTeam arrives, so
+ * asserting straight after the sub-page switch races the load on a cold CI run.
+ */
+async function openStatsSubPageReady(page: Page, subPage: "team-stats" | "club-stats"): Promise<void> {
+	const label = subPage === "team-stats" ? "Team Stats" : "Club Stats";
+	const opened = await clickStatsSubPage(page, subPage);
+	expect(opened, `Could not open ${label} sub-page.`).toBe(true);
+	const keyStatsId = subPage === "team-stats" ? "team-key-performance-stats" : "club-key-performance-stats";
+	await expect(page.locator(`#${keyStatsId}`), `${label} data did not finish loading.`).toBeVisible({
+		timeout: 45000,
+	});
+	const noTeam = await page
+		.getByText(/No team data available/i)
+		.first()
+		.isVisible({ timeout: 1000 })
+		.catch(() => false);
+	expect(noTeam, `${label} has no team data for the selected player/team.`).toBe(false);
+}
+
 async function scrollIntoViewCapped(locator: ReturnType<Page["locator"]>): Promise<void> {
 	await locator.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
 }
@@ -358,29 +379,20 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 	test("teamStatsFormationsUsed: Formations Used section on Team Stats", async ({ page }) => {
 		test.setTimeout(90_000);
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "team-stats");
-		expect(opened, "Could not open Team Stats sub-page.").toBe(true);
-		const noTeam = await page
-			.getByText(/No team data available/i)
-			.first()
-			.isVisible({ timeout: 3000 })
-			.catch(() => false);
-		expect(noTeam, "Team Stats has no team data for the selected player/team.").toBe(false);
+		await openStatsSubPageReady(page, "team-stats");
 		await expectSectionVisible(page, "team-formation-breakdown");
 		await expect(page.getByRole("heading", { name: /Formations used/i })).toBeVisible();
 	});
 
 	test("teamStatsXiStreakCards: Team XI streak cards section", async ({ page }) => {
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "team-stats");
-		expect(opened, "Could not open Team Stats sub-page.").toBe(true);
+		await openStatsSubPageReady(page, "team-stats");
 		await expectSectionVisible(page, "team-streaks-section");
 	});
 
 	test("teamStatsStreakAndForm: streak leaders and Best current form option", async ({ page }) => {
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "team-stats");
-		expect(opened, "Could not open Team Stats sub-page.").toBe(true);
+		await openStatsSubPageReady(page, "team-stats");
 		await expectSectionVisible(page, "team-streak-leaders");
 		await expect(page.getByRole("heading", { name: /Team Streaks/i })).toBeVisible();
 
@@ -395,8 +407,7 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 
 	test("teamStatsTeamRecordings: section matches API fixture count", async ({ page, request }) => {
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "team-stats");
-		expect(opened, "Could not open Team Stats sub-page.").toBe(true);
+		await openStatsSubPageReady(page, "team-stats");
 		const teamName = await selectedTeamLabel(page);
 		const count = await recordingCount(request, "team", teamName);
 		const section = page.locator("#team-recordings");
@@ -416,16 +427,14 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 
 	test("clubStatsLongestActiveStreaks: Club streak leaders", async ({ page }) => {
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "club-stats");
-		expect(opened, "Could not open Club Stats sub-page.").toBe(true);
+		await openStatsSubPageReady(page, "club-stats");
 		await expectSectionVisible(page, "club-streak-leaders");
 	});
 
 	test("clubStatsClubRecordings: section matches API fixture count", async ({ page, request }) => {
 		const count = await recordingCount(request, "team", "Whole Club");
 		await openStatsReady(page);
-		const opened = await clickStatsSubPage(page, "club-stats");
-		expect(opened, "Could not open Club Stats sub-page.").toBe(true);
+		await openStatsSubPageReady(page, "club-stats");
 		const section = page.locator("#club-recordings");
 		if (count > 0) {
 			await scrollIntoViewCapped(section);
@@ -446,7 +455,7 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 		test.setTimeout(240_000);
 		await openStatsReady(page);
 
-		expect(await clickStatsSubPage(page, "team-stats"), "Could not open Team Stats.").toBe(true);
+		await openStatsSubPageReady(page, "team-stats");
 		const teamShowAll = page.locator("#team-top-players").getByRole("button", { name: /^Show all$/i });
 		await scrollIntoViewCapped(teamShowAll);
 		await expect(teamShowAll, "Team Stats Show all must be visible when statsTopPlayersShowAll is on.").toBeVisible({
@@ -456,7 +465,7 @@ test.describe("Gated feature sign-off (production-hidden flags)", () => {
 		await expect(page.getByRole("heading", { name: /Top 25/i }).first()).toBeVisible({ timeout: 10000 });
 		await page.getByRole("button", { name: /Close Top 25/i }).click();
 
-		expect(await clickStatsSubPage(page, "club-stats"), "Could not open Club Stats.").toBe(true);
+		await openStatsSubPageReady(page, "club-stats");
 		const clubShowAll = page.locator("#club-top-players").getByRole("button", { name: /^Show all$/i });
 		await scrollIntoViewCapped(clubShowAll);
 		await expect(clubShowAll, "Club Stats Show all must be visible when statsTopPlayersShowAll is on.").toBeVisible({
