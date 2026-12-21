@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
-import { Record } from "neo4j-driver";
+import { Record as Neo4jRecord } from "neo4j-driver";
 import { apiCache, getCacheTTL } from "@/lib/utils/apiCache";
 import { withNoStore, withPublicCache, PUBLIC_CACHE_TOTW } from "@/lib/utils/publicCacheHeaders";
 
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
 
 		console.log(`[API] Fetched ${weeksResult.records.length} weeks for season: ${season}`);
 
-		const weeks = weeksResult.records.map((record: Record) => {
+		const weeks = weeksResult.records.map((record: Neo4jRecord) => {
 			const week = Number(record.get("week") || 0);
 			const dateLookup = String(record.get("dateLookup") || "");
 			const weekAdjusted = String(record.get("weekAdjusted") || String(week));

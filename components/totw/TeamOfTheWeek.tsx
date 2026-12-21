@@ -1099,7 +1099,6 @@ export default function TeamOfTheWeek() {
 								<Listbox.Button 
 									data-testid="totw-week-selector" 
 									className={`relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-[0.65rem] md:text-sm ${isAllTimeSelected ? "opacity-50 cursor-not-allowed" : ""}`}
-									disabled={isAllTimeSelected}
 									aria-disabled={isAllTimeSelected}
 								>
 									<span className={`block truncate ${selectedWeek ? "text-white" : "text-yellow-300"}`}>

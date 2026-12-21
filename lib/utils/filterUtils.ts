@@ -194,9 +194,7 @@ export function getActiveFilterCount(
 	if (
 		playerFilters.competition &&
 		(competitionMode === "individual" ||
-			(!hasAllCompTypes && compTypes.length > 0) ||
-			(competitionMode === "individual" &&
-				!!playerFilters.competition?.searchTerm?.trim()))
+			(!hasAllCompTypes && compTypes.length > 0))
 	)
 		count++;
 

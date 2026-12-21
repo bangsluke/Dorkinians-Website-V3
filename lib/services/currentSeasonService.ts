@@ -22,7 +22,7 @@ export async function fetchAndCacheCurrentSeason(): Promise<string | null> {
 			},
 		});
 		if (!response.ok) {
-			log("warn", "Failed to fetch site details:", response.status, response.statusText);
+			log("warn", "Failed to fetch site details:", { status: response.status, statusText: response.statusText });
 			notifyNeo4jColdStartStillFailing();
 			return null;
 		}

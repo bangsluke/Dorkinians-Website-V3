@@ -223,7 +223,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 					const bounds = new google.maps.LatLngBounds();
 					markers.forEach((marker) => {
 						if (marker && marker.position) {
-							const pos = marker.position as google.maps.LatLng;
+							const pos = marker.position;
 							if (pos) {
 								bounds.extend(pos);
 							}

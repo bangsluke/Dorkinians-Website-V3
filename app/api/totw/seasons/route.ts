@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
-import { Record } from "neo4j-driver";
+import { Record as Neo4jRecord } from "neo4j-driver";
 import { apiCache, getCacheTTL } from "@/lib/utils/apiCache";
 import { withNoStore, withPublicCache, PUBLIC_CACHE_TOTW } from "@/lib/utils/publicCacheHeaders";
 
@@ -59,7 +59,7 @@ export async function GET(_request: NextRequest) {
 			neo4jService.runQuery(currentSeasonQuery, { graphLabel }),
 		]);
 
-		const seasons = seasonsResult.records.map((record: Record) => String(record.get("season") || ""));
+		const seasons = seasonsResult.records.map((record: Neo4jRecord) => String(record.get("season") || ""));
 		
 		// If "All Time" SeasonTOTW exists, add it at the top of the seasons array
 		if (allTimeResult.records.length > 0) {

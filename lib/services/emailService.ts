@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import type { Transporter } from "nodemailer";
 
 export interface CSVHeaderValidationFailure {
 	sourceName: string;
@@ -43,7 +44,7 @@ export interface EmailConfig {
 
 export class EmailService {
 	private static instance: EmailService;
-	private transporter: nodemailer.Transporter | null = null;
+	private transporter: Transporter | null = null;
 	private config: EmailConfig | null = null;
 
 	static getInstance(): EmailService {

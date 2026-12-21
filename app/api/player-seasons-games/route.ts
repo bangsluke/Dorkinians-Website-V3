@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
+import type { Record as Neo4jRecord } from "neo4j-driver";
 import { buildFilterConditions } from "@/app/api/player-data/route";
 
 const corsHeaders = {
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
 
 		const result = await neo4jService.runQuery(query, params);
 
-		const seasons = result.records.map((r) => {
+		const seasons = result.records.map((r: Neo4jRecord) => {
 			const rawSeason = r.get("rawSeason");
 			const seasonStr = rawSeason != null ? String(rawSeason) : "";
 			const avgRaw = r.get("avgRatingRaw");

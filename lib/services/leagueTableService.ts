@@ -4,6 +4,7 @@
  */
 
 import { neo4jService } from '../neo4j';
+import type { Record as Neo4jRecord } from 'neo4j-driver';
 import fs from 'fs';
 import path from 'path';
 
@@ -561,7 +562,7 @@ export async function getPlayerHighestLeagueFinish(playerName: string): Promise<
 		
 		// Collect all positions for teams/seasons the player has played for
 		// Use parallel fetching to avoid timeout
-		const positionPromises = result.records.map(async (record) => {
+		const positionPromises = result.records.map(async (record: Neo4jRecord) => {
 			const team = record.get('team');
 			const season = record.get('season');
 			const teamKey = teamNameToKey(team);

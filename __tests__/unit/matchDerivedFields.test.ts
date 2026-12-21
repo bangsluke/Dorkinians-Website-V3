@@ -138,8 +138,9 @@ if (!dbRoot) {
 					PLAYER: `P${i}`,
 				}));
 				assignMatchDetailStarterFields(rows);
-				expect(rows.slice(0, 11).every((r: { _starterStarted?: boolean }) => r._starterStarted)).toBe(true);
-				expect(rows.slice(11).every((r: { _starterStarted?: boolean }) => r._starterStarted === false)).toBe(true);
+				const starterRows = rows as Array<{ _starterStarted?: boolean }>;
+				expect(starterRows.slice(0, 11).every((r) => r._starterStarted)).toBe(true);
+				expect(starterRows.slice(11).every((r) => r._starterStarted === false)).toBe(true);
 			});
 		});
 

@@ -15,7 +15,7 @@ export const CALENDAR_MONTH_NAMES = [
 ] as const;
 
 const MONTH_NAME_SET = new Set<string>(CALENDAR_MONTH_NAMES);
-const MONTH_INDEX = new Map(CALENDAR_MONTH_NAMES.map((name, index) => [name, index]));
+const MONTH_INDEX = new Map<string, number>(CALENDAR_MONTH_NAMES.map((name, index) => [name, index]));
 
 export type PomMonthOccurrence = {
 	monthName: string;

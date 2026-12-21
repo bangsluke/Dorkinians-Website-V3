@@ -42,7 +42,8 @@ export function hashParams(params: Record<string, any>): string {
 // Generate cache key for page data
 export function generatePageCacheKey(
 	mainPage: MainPage,
-	subPage: StatsSubPage | TOTWSubPage | ClubInfoSubPage | null,
+	// "team-of-the-week" is a cache namespace used by TeamOfTheWeek, kept separate from the store's "totw" entries
+	subPage: StatsSubPage | TOTWSubPage | ClubInfoSubPage | "team-of-the-week" | null,
 	dataType: string,
 	params?: Record<string, any>
 ): string {

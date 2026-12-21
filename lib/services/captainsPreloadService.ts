@@ -36,7 +36,7 @@ export async function preloadCaptainsData(season: string): Promise<void> {
 		);
 
 		if (!response.ok) {
-			log("warn", "Captains preload skipped:", response.status, response.statusText);
+			log("warn", "Captains preload skipped:", { status: response.status, statusText: response.statusText });
 			notifyNeo4jColdStartStillFailing();
 			return;
 		}
