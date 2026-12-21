@@ -6,6 +6,7 @@ import {
 	setupPlayerStatsPage,
 	toggleDataTable,
 	waitForStatsContentWithRecovery,
+	suppressInfoPopup,
 } from "../utils/testHelpers";
 
 /**
@@ -256,6 +257,12 @@ async function selectedTeamLabel(page: Page): Promise<string> {
 }
 
 test.describe("Gated feature sign-off (production-hidden flags)", () => {
+	// The Info Pop-up appears once the update check settles and covers the mobile sub-page dots; its own
+	// behaviour is covered in 10-wrapped/wrapped.spec.ts.
+	test.beforeEach(async ({ page }) => {
+		await suppressInfoPopup(page);
+	});
+
 	test("playerStatsKeyPerformance: Key Performance Stats section renders", async ({ page }) => {
 		await openStatsReady(page);
 		await expectSectionVisible(page, "key-performance-stats");

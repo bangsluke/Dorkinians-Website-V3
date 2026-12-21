@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clickStatsSubPage, getVisibleNavButton, isMobileProject } from "../utils/testHelpers";
+import { clickStatsSubPage, getVisibleNavButton, isMobileProject, suppressInfoPopup } from "../utils/testHelpers";
 
 // Minimal shell readiness after goto - avoids waiting on networkidle (analytics, etc.).
 async function expectMainPageReady(page: import("@playwright/test").Page) {
@@ -9,6 +9,12 @@ async function expectMainPageReady(page: import("@playwright/test").Page) {
 
 // Footer icons on narrow viewports vs left sidebar on desktop; Stats/TOTW/Club Info keep you on `/` with client state - only Settings uses `/settings`.
 test.describe("Navigation Tests", () => {
+	// The Info Pop-up appears once the update check settles and covers the mobile sub-page dots; its own
+	// behaviour is covered in 10-wrapped/wrapped.spec.ts.
+	test.beforeEach(async ({ page }) => {
+		await suppressInfoPopup(page);
+	});
+
 	test("1.1. should navigate to Home page", async ({ page }) => {
 		await page.goto("/");
 		await expectMainPageReady(page);

@@ -8,6 +8,7 @@ import {
 	setupPlayerStatsPage,
 	toggleDataTable,
 	waitForStatsContentWithRecovery,
+	suppressInfoPopup,
 } from "../utils/testHelpers";
 
 // Default player for stats flows; override with E2E_PLAYER_NAME when testing another roster entry.
@@ -158,6 +159,12 @@ async function openStatsFromHome(page: import("@playwright/test").Page): Promise
 // Stats lives on `/` via persisted navigation - tests use openStatsFromHome and often skip when API returns no player/team data.
 // UI mental model: left sidebar or mobile dots switch Player / Team / Club / Comparison; filter opens a slide-over; tables toggle with charts via one button.
 test.describe("Stats Page Tests", () => {
+	// The Info Pop-up appears once the update check settles and covers the mobile sub-page dots; its own
+	// behaviour is covered in 10-wrapped/wrapped.spec.ts.
+	test.beforeEach(async ({ page }) => {
+		await suppressInfoPopup(page);
+	});
+
 	test("3.1. should display Player Stats page by default", async ({ page }) => {
 		// Land on Stats with default player (or empty state if data missing).
 		await openStatsFromHome(page);
