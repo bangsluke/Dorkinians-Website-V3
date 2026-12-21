@@ -277,10 +277,13 @@ export default function AdminPanel() {
 		showGlobalToast(message, type);
 	};
 
-	// Timer effect - simplified since timer management is now handled in status check functions
+	// Timer effect - timer is started in triggerSeeding / status checks; this only stops it once the job ends.
+	// No cleanup return here: a cleanup would run on every status change (e.g. null -> "running" right after
+	// triggerSeeding starts the interval) and kill the live timer, leaving Elapsed Time stuck at 0s.
+	// Unmount cleanup is handled by the separate effect below.
 	useEffect(() => {
-		// Only handle cleanup when status changes to non-running states
-		if (result?.status === "completed" || result?.status === "failed") {
+		const status = result?.status;
+		if (status === "completed" || status === "failed" || status === "killed") {
 			if (timerRef.current) {
 				clearInterval(timerRef.current);
 				timerRef.current = null;
@@ -288,15 +291,9 @@ export default function AdminPanel() {
 		}
 
 		// Use backend duration when job is completed
-		if (result?.status === "completed" && result?.result?.duration) {
+		if (status === "completed" && result?.result?.duration) {
 			setElapsedTime(Math.floor(result.result.duration / 1000)); // Convert ms to seconds
 		}
-
-		return () => {
-			if (timerRef.current) {
-				clearInterval(timerRef.current);
-			}
-		};
 	}, [result?.status, result?.result?.duration]);
 
 	// Cleanup function for component unmount

@@ -1438,7 +1438,7 @@ export default function PlayersOfMonth() {
 															</thead>
 															<tbody>
 																{displayedSeasonRows.map((row, index) => {
-																	if (row.isDots) {
+																	if ("isDots" in row && row.isDots) {
 																		return (
 																			<tr
 																				key={`dots-${index}`}

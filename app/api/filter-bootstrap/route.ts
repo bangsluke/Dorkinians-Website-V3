@@ -115,7 +115,7 @@ export async function GET() {
 				mostPlayedForTeam: String(r.get("mostPlayedForTeam") || ""),
 				playerImage: String(r.get("playerImage") || ""),
 			}))
-			.filter((p) => p.playerName && p.playerName.trim() !== "");
+			.filter((p: { playerName: string }) => p.playerName && p.playerName.trim() !== "");
 
 		const payload: BootstrapPayload = {
 			seasons: seasonsResult.records.map((r: Record) => ({

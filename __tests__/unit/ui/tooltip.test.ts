@@ -44,7 +44,7 @@ describe("Tooltip surface", () => {
 	});
 
 	test("WeekDateTooltip uses the shared surface instead of a native title", () => {
-		render(React.createElement(WeekDateTooltip, { seasonWeek: "2016/17-37" }, "Week 37"));
+		render(React.createElement(WeekDateTooltip, { seasonWeek: "2016/17-37", children: "Week 37" }));
 
 		fireEvent.mouseEnter(screen.getByText("Week 37"));
 		const tooltip = screen.getByRole("tooltip");
@@ -57,7 +57,7 @@ describe("Tooltip surface", () => {
 
 	test("HoverTooltip renders shared surface on hover and skips wrapper when content is empty", () => {
 		const { rerender } = render(
-			React.createElement(HoverTooltip, { content: "Previous page" }, React.createElement("button", null, "Prev")),
+			React.createElement(HoverTooltip, { content: "Previous page", children: React.createElement("button", null, "Prev") }),
 		);
 
 		expect(screen.queryByRole("tooltip")).toBeNull();
@@ -70,14 +70,14 @@ describe("Tooltip surface", () => {
 		expect(screen.getByRole("button", { name: "Prev" }).getAttribute("title")).toBeNull();
 
 		rerender(
-			React.createElement(HoverTooltip, { content: "" }, React.createElement("button", null, "Prev")),
+			React.createElement(HoverTooltip, { content: "", children: React.createElement("button", null, "Prev") }),
 		);
 		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
 
 	test("HoverTooltip dismisses on click and stays hidden until pointer leaves then re-enters", () => {
 		render(
-			React.createElement(HoverTooltip, { content: "Open filters" }, React.createElement("button", null, "Filter")),
+			React.createElement(HoverTooltip, { content: "Open filters", children: React.createElement("button", null, "Filter") }),
 		);
 
 		const button = screen.getByRole("button", { name: "Filter" });

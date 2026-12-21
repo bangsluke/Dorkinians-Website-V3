@@ -219,8 +219,7 @@ export default function SidebarNavigation({
 		const competitionCounted = !!(
 			playerFilters.competition &&
 			(competitionMode === "individual" ||
-				(!hasAllCompetitionTypes && competitionTypes.length > 0) ||
-				(competitionMode === "individual" && playerFilters.competition.searchTerm && playerFilters.competition.searchTerm.trim() !== ""))
+				(!hasAllCompetitionTypes && competitionTypes.length > 0))
 		);
 		if (competitionCounted) count++;
 		filterChecks.competition = {

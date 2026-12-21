@@ -53,7 +53,7 @@ if (typeof (cleanupInterval as any).unref === "function") {
 function createInMemoryRateLimiter(config: RateLimitConfig) {
 	return async (request: NextRequest): Promise<NextResponse | null> => {
 		const forwarded = request.headers.get("x-forwarded-for");
-		const ip = forwarded ? forwarded.split(",")[0].trim() : request.ip || "unknown";
+		const ip = forwarded ? forwarded.split(",")[0].trim() : request.headers.get("x-real-ip") || "unknown";
 		const now = Date.now();
 
 		const userLimit = rateLimitStore.get(ip);
@@ -115,7 +115,7 @@ function createRedisRateLimiter(config: RateLimitConfig) {
 
 	return async (request: NextRequest): Promise<NextResponse | null> => {
 		const forwarded = request.headers.get("x-forwarded-for");
-		const ip = forwarded ? forwarded.split(",")[0].trim() : request.ip || "unknown";
+		const ip = forwarded ? forwarded.split(",")[0].trim() : request.headers.get("x-real-ip") || "unknown";
 
 		// Circuit breaker: if Redis has failed recently, use fallback immediately
 		const now = Date.now();

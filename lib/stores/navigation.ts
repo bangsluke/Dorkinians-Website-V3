@@ -587,6 +587,7 @@ export const useNavigationStore = create<NavigationState>((set, get) => ({
 		seasons: [],
 		teams: [],
 		opposition: [],
+		oppositionClubs: [],
 		competitions: [],
 	},
 	isFilterDataLoaded: false,
@@ -1395,7 +1396,7 @@ export const useNavigationStore = create<NavigationState>((set, get) => ({
 		const updatedFilters = {
 			...currentFilters,
 			opposition: {
-				mode: "all",
+				mode: "all" as const,
 				searchTerm: "",
 			},
 		};
@@ -1452,7 +1453,7 @@ export const useNavigationStore = create<NavigationState>((set, get) => ({
 			...currentFilters,
 			competition: {
 				...currentFilters.competition,
-				mode: "types",
+				mode: "types" as const,
 				searchTerm: "",
 			},
 		};

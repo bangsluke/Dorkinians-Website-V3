@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
-import { Record } from "neo4j-driver";
+import { Record as Neo4jRecord } from "neo4j-driver";
 import { buildFilterConditions } from "../player-data/route";
 
 const corsHeaders = {
@@ -140,7 +140,7 @@ function toNumber(value: unknown): number {
 	return isNaN(num) ? 0 : num;
 }
 
-function mapRecordToPlayer(record: Record, statType: StatType) {
+function mapRecordToPlayer(record: Neo4jRecord, statType: StatType) {
 	const statField = STAT_FIELD_MAP[statType];
 	const player = {
 		playerName: String(record.get("playerName") || ""),
@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		const players = result.records.map((record: Record, index: number) => ({
+		const players = result.records.map((record: Neo4jRecord, index: number) => ({
 			...mapRecordToPlayer(record, statType),
 			rank: index + 1,
 		}));
@@ -403,7 +403,7 @@ export async function POST(request: NextRequest) {
 
 		if (typeof highlightPlayerName === "string" && highlightPlayerName.trim()) {
 			const trimmedName = highlightPlayerName.trim();
-			const inResults = players.some((p) => p.playerName === trimmedName);
+			const inResults = players.some((p: { playerName: string }) => p.playerName === trimmedName);
 
 			if (!inResults) {
 				const rankParams: Record<string, unknown> = { graphLabel };
@@ -418,7 +418,7 @@ export async function POST(request: NextRequest) {
 				totalCount = rankResult.records.length;
 
 				const highlightIndex = rankResult.records.findIndex(
-					(record: Record) => String(record.get("playerName") || "") === trimmedName
+					(record: Neo4jRecord) => String(record.get("playerName") || "") === trimmedName
 				);
 
 				if (highlightIndex >= 0) {

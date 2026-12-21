@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
+import type { Record as Neo4jRecord } from "neo4j-driver";
 
 const corsHeaders = {
 	"Access-Control-Allow-Origin": "*",
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
 			fixtureId: fixtureId.trim(),
 		});
 
-		const lineup = result.records.map((r) => ({
+		const lineup = result.records.map((r: Neo4jRecord) => ({
 			playerName: r.get("playerName") != null ? String(r.get("playerName")) : "",
 			position: r.get("position") != null ? String(r.get("position")) : "",
 			minutes: toNum(r.get("minutes")),

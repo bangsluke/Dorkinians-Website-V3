@@ -8,7 +8,7 @@ import ModalWrapper from "@/components/modals/ModalWrapper";
 import TopPlayersTable from "@/components/stats/TopPlayersTable";
 import { TopPlayersTableSkeleton } from "@/components/skeletons";
 import { ErrorState, EmptyState } from "@/components/ui/StateComponents";
-import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
+import { cachedFetch, generatePageCacheKey, type CachedPageData } from "@/lib/utils/pageCache";
 import {
 	getStatTypeLabel,
 	normalizeTopPlayer,
@@ -26,7 +26,7 @@ interface TopPlayersModalProps {
 	highlightPlayerName?: string | null;
 	pageSource: "team-stats" | "club-stats";
 	cacheScopeKey?: string;
-	getCachedPageData?: (key: string) => unknown;
+	getCachedPageData?: (key: string) => CachedPageData | null;
 	setCachedPageData?: (key: string, data: unknown) => void;
 }
 
