@@ -175,6 +175,8 @@ async function loadClubBadgeAggregates(graphLabel: string): Promise<ClubBadgeAgg
 			sum(CASE WHEN toUpper(trim(coalesce(md.class, ""))) = "DEF" THEN coalesce(md.conceded, 0) ELSE 0 END) AS defConceded,
 			sum(CASE WHEN coalesce(md.assists, 0) >= 2 THEN 1 ELSE 0 END) AS assistGames2Plus,
 			sum(coalesce(md.penaltyShootoutPenaltiesSaved, 0)) AS penaltyShootoutPenaltiesSaved,
+			count(md) AS matchCount,
+			sum(coalesce(md.fantasyPoints, 0)) AS matchFantasyPoints,
 			${WEEKDAY_GAMES_CYPHER}
 		RETURN
 			p.playerName AS playerName,
@@ -198,9 +200,24 @@ async function loadClubBadgeAggregates(graphLabel: string): Promise<ClubBadgeAgg
 			defConceded,
 			assistGames2Plus,
 			penaltyShootoutPenaltiesSaved,
+			matchCount,
+			matchFantasyPoints,
 			weekdayGames
 		`,
 		{ graphLabel },
+	);
+
+	const oneTeamResult = await neo4jService.runQuery(
+		`
+		MATCH (p:Player {graphLabel: $graphLabel})-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
+		WHERE coalesce(p.allowOnSite, true) = true AND trim(coalesce(md.team, "")) <> ""
+		WITH p, trim(md.team) AS team, count(md) AS games
+		RETURN p.playerName AS playerName, max(games) AS maxGamesForOneTeam
+		`,
+		{ graphLabel },
+	);
+	const maxGamesForOneTeam = new Map<string, number>(
+		oneTeamResult.records.map((row: NeoRecord) => [str(row.get("playerName")), num(row.get("maxGamesForOneTeam"))]),
 	);
 
 	const enrichedLeaders: Array<{ playerName: string; player: BadgePlayer }> = [];
@@ -232,6 +249,9 @@ async function loadClubBadgeAggregates(graphLabel: string): Promise<ClubBadgeAgg
 				assistGames2Plus: num(row.get("assistGames2Plus")),
 				penaltyShootoutPenaltiesSaved: num(row.get("penaltyShootoutPenaltiesSaved")),
 				weekdayGames: num(row.get("weekdayGames")),
+				maxGamesForOneTeam: maxGamesForOneTeam.get(nm) ?? 0,
+				matchCount: num(row.get("matchCount")),
+				matchFantasyPoints: num(row.get("matchFantasyPoints")),
 			},
 		});
 	}
@@ -306,6 +326,8 @@ export async function GET(request: NextRequest) {
 			WHERE p.allowOnSite = true
 			OPTIONAL MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})<-[:HAS_MATCH_DETAILS]-(f:Fixture {graphLabel: $graphLabel})
 			RETURN
+				md IS NOT NULL AS hasMatch,
+				coalesce(md.fantasyPoints, 0) AS fantasyPoints,
 				coalesce(md.date, "") AS matchDate,
 				coalesce(f.season, "") AS season,
 				coalesce(md.seasonWeek, "") AS seasonWeek,
@@ -326,6 +348,8 @@ export async function GET(request: NextRequest) {
 			{ graphLabel, playerName },
 		);
 
+		let matchCount = 0;
+		let matchFantasyPoints = 0;
 		let weekdayGames = 0;
 		let leagueWins = 0;
 		let cupWins = 0;
@@ -345,9 +369,14 @@ export async function GET(request: NextRequest) {
 		let assistGames2Plus = 0;
 		let penaltyShootoutPenaltiesSaved = 0;
 		const gamesByWeekKey = new Map<string, number>();
+		const gamesByTeam = new Map<string, number>();
 		const seasonDiscipline = new Map<string, { apps: number; cards: number }>();
 
 		for (const row of derivedRowsResult.records) {
+			if (row.get("hasMatch") === true) {
+				matchCount += 1;
+				matchFantasyPoints += num(row.get("fantasyPoints"));
+			}
 			const matchDate = str(row.get("matchDate"));
 			const dt = parseFixtureDate(matchDate);
 			const day = dt?.getDay();
@@ -385,6 +414,8 @@ export async function GET(request: NextRequest) {
 			}
 
 			if (str(row.get("veoLink")).trim() !== "") veoLinkedGames += 1;
+			const team = str(row.get("team")).trim();
+			if (team) gamesByTeam.set(team, (gamesByTeam.get(team) ?? 0) + 1);
 			if (isFirstXiLabel(str(row.get("team")))) firstXiGames += 1;
 			if (isVetXiLabel(str(row.get("team")))) vetXiGames += 1;
 			const classCode = str(row.get("classCode")).trim().toUpperCase();
@@ -463,6 +494,9 @@ export async function GET(request: NextRequest) {
 			penaltyShootoutPenaltiesSaved,
 			weeksWithMultiGames,
 			cleanSeasonCount,
+			maxGamesForOneTeam: Math.max(0, ...gamesByTeam.values()),
+			matchCount,
+			matchFantasyPoints,
 			leagueTitles: leagueTitleKeys.size,
 			cupTitles: cupTitleKeys.size,
 		};

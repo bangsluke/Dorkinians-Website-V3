@@ -286,7 +286,7 @@ You always do **both** repos:
 #### Appearances
 
 - [ ] **Ever Ready** — consistency: `appearances / numberSeasonsPlayedFor` above tier thresholds.  
-- [ ] **Bench Utility** — `subAppearances` tiers e.g. 10 / 25 / 50 / 100.  
+- [x] **Bench Utility** (built 23 December 2026, tiers set from real player numbers) — `subAppearances`, tiers 10 / 20 / 30 / 40.  
 
 #### Goals
 
@@ -308,12 +308,12 @@ You always do **both** repos:
 #### Performance
 
 - [ ] **Form Floor** — sustained high `formBaseline` (example bands 7.0 / 7.5 / 8.0 / 8.5).  
-- [ ] **Points Engine** — `fantasyPointsPerApp`.  
+- [x] **Points Engine** (built 23 December 2026, tiers set from real player numbers) — fantasy points per game from match records, 10+ games, tiers 3 / 4 / 5 / 6.  
 - [ ] **Big Match Winner** — combine `wins` and `gamesPercentWon` thresholds.  
 
 #### Special
 
-- [ ] **Team Loyalist** — high `mostPlayedForTeamAppearances`.  
+- [x] **Team Loyalist** (built 23 December 2026, tiers set from real player numbers) — most games for one team, tiers 25 / 50 / 100 / 150.  
 - [ ] **Road Warrior** — high `awayGames` **and** strong `awayGamesPercentWon`.  
 - [ ] **Starter Impact** — high `winRateWhenStarting` with a minimum `starts` count.  
 

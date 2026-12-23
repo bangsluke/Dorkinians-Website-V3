@@ -183,7 +183,7 @@ Anthropic describes Haiku 5.5 as built for classification and routing. Run both 
 
 | Outstanding | Can I do it? | Notes |
 | --- | --- | --- |
-| Wave 2: 16 badges | Yes, then you re-seed | None are in the catalogue yet |
+| Wave 2: 16 badges | 3 chosen and built, then you re-seed | Bench Utility, Points Engine and Team Loyalist are in; the other 13 were not chosen |
 | Wave 3: chatbot partnerships, impact, badges | Yes | Section 2, step 2 |
 | 0E: stronger TOTW test | Yes | Section 6 |
 | 0F: streak checks | Partly | I can automate "Stats equals chatbot equals rankings". Changing seed data needs you |
@@ -352,7 +352,7 @@ The document was well out of date. It now opens with a "Status check: 23 Decembe
 | 4 | Mocked e2e suite, priority 1 tests | - |
 | 5 | Share graphic: four cards, contact sheet, then the rest | Approve the designs, test on two phones |
 | 6 | Chatbot test set, registry, partnerships, impact, badges | Choose the router |
-| 7 | 16 badges | One full re-seed |
+| 7 | 3 badges (built): Bench Utility, Points Engine, Team Loyalist | One full re-seed |
 | 8 | Move old chatbot questions, split the store | - |
 
 Phases 5, 6 and 7 are independent and can be reordered.
