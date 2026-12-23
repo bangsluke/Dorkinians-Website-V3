@@ -1,5 +1,6 @@
-import { awards, badges, comparison, filterSummary, form, keyPerformance, match, MAX_ROWS, opponents, partnerships, seasons, streaks, teams } from "@/lib/share/cardData";
-import { shareImageUrl } from "@/lib/share/cards";
+import { findDorkiniansRow } from "@/lib/league/dorkiniansRow";
+import { awards, badges, clubPartnerships, clubTeams, comparison, filterSummary, form, keyPerformance, match, MAX_ROWS, opponents, partnerships, results, seasonFinish, seasons, streaks, teams, teamSeasons, teamStreaks, teamSummary, topPlayers } from "@/lib/share/cardData";
+import { cardKind, cardsFor, SHARE_CARDS, shareImageUrl } from "@/lib/share/cards";
 
 const everything = { timeRange: { type: "allTime" }, location: ["Home", "Away"], opposition: { mode: "all" }, competition: { mode: "types", types: ["League", "Cup", "Friendly"] }, result: ["Win", "Draw", "Loss"], position: ["GK", "DEF", "MID", "FWD"] };
 
@@ -111,8 +112,8 @@ describe("share card data", () => {
 		expect(card.headline).toBe("Lost 1-4 v Epsom");
 		const cupTie = match({ result: "W", goalsFor: 1, goalsAgainst: 1, opposition: "Oxted" });
 		expect(cupTie?.kind === "tiles" && cupTie.headline).toBe("Won 1-1 on pens v Oxted");
-		expect(card.summary).toBe("Sat, 12 Oct 2024 · 3rd XI · Away · League");
-		expect(card.tiles.slice(0, 2)).toEqual([{ label: "Match rating", value: "7.0" }, { label: "Goals", value: "1" }]);
+		expect(card.details).toBe("Sat, 12 Oct 2024 · 3rd XI · Away · League");
+		expect(card.tiles.slice(1, 3)).toEqual([{ label: "Match rating", value: "7.0" }, { label: "Goals", value: "1" }]);
 		expect(card.tiles.map((tile) => tile.label)).toContain("Man of the match");
 	});
 
@@ -122,5 +123,93 @@ describe("share card data", () => {
 
 	it("escapes names in the image address", () => {
 		expect(new URL(shareImageUrl("form", "story", "O'Neil & Sons", {}), "http://x").searchParams.get("player")).toBe("O'Neil & Sons");
+	});
+});
+
+describe("team and club share cards", () => {
+	it("offers each page its own cards", () => {
+		expect(cardsFor("team")).toHaveLength(6);
+		expect(cardsFor("club")).toHaveLength(6);
+		expect(cardsFor("player").some((card) => cardKind(card.id) !== "player" || card.id === "comparison")).toBe(false);
+		expect(cardsFor("player").length + 13).toBe(SHARE_CARDS.length);
+	});
+
+	it("names the team in the address and nothing for the club", () => {
+		const params = (url: string) => new URL(url, "http://x").searchParams;
+		expect(params(shareImageUrl("team-form", "story", "1st XI", {})).get("team")).toBe("1st XI");
+		expect(params(shareImageUrl("club-numbers", "story", "Dorkinians FC", {})).toString()).not.toContain("Dorkinians");
+		expect(params(shareImageUrl("club-top-players", "story", "", {}, { stat: "goals" })).get("stat")).toBe("goals");
+	});
+
+	it("draws nothing for a team without games", () => {
+		expect(teamSummary({ gamesPlayed: 0 })).toBeNull();
+		expect(results([{ result: "", opposition: "Next week" }])).toBeNull();
+		expect(clubTeams([{ team: "8th XI", data: { gamesPlayed: 0 } }])).toBeNull();
+		expect(teamStreaks(undefined, {})).toBeNull();
+	});
+
+	it("keeps the top five, counts penalties as goals and leaves out players on zero", () => {
+		const card = topPlayers([{ playerName: "A", goals: 1300, penaltiesScored: 4, appearances: 9 }, { playerName: "B", goals: 1, appearances: 1 }, { playerName: "C", goals: 0, appearances: 30 }], "goals");
+		if (card?.kind !== "list") throw new Error("expected list");
+		expect(card.rows).toEqual([
+			{ title: "1. A", detail: "1,304", sub: "in 9 games" },
+			{ title: "2. B", detail: "1", sub: "in 1 game" },
+		]);
+		expect(topPlayers(Array.from({ length: 9 }, () => ({ playerName: "A", assists: 1 })), "assists")).toMatchObject({ rows: { length: 5 } });
+	});
+
+	it("lists results newest first, skips unplayed games and marks shootouts", () => {
+		const card = results([
+			{ result: "", opposition: "Unplayed" },
+			{ result: "W", team: "1st XI", opposition: "Old Boys", goalsScored: 2, goalsConceded: 2, date: "2026-12-19", homeOrAway: "Home", compType: "Cup" },
+			{ result: "L", opposition: "Rovers", goalsScored: 0, goalsConceded: 1, date: "2026-12-12" },
+		]);
+		if (card?.kind !== "results") throw new Error("expected results");
+		expect(card.headline).toBe("Won 1 · Drew 0 · Lost 1");
+		expect(card.rows[0]).toEqual({ result: "W", title: "1st XI v Old Boys", detail: "Home · Cup · 19 Dec 2026", score: "2-2 on pens" });
+		expect(card.rows[1]).toMatchObject({ title: "Rovers", score: "0-1" });
+	});
+
+	it("shows wins for a team and games for the club", () => {
+		const rows = [{ season: "2025/26", gamesPlayed: 20, wins: 12, goalsScored: 50 }];
+		expect(teamSeasons(rows, "wins")).toMatchObject({ legend: ["Goals", "Wins"], bars: [{ label: "25/26", value: 50, secondary: 12 }] });
+		expect(teamSeasons(rows, "gamesPlayed")).toMatchObject({ legend: ["Goals", "Games"], bars: [{ secondary: 20 }] });
+	});
+
+	it("shows a team's current run only when the filters reach today", () => {
+		const data = { wins: { current: 2, allTimeBest: 9 }, unbeaten: { current: 0, allTimeBest: 0 } };
+		expect(teamStreaks(data, {})).toEqual({ kind: "tiles", tiles: [{ label: "Wins", value: "9", note: "Now: 2" }] });
+		expect(teamStreaks(data, { timeRange: { type: "season", seasons: ["2018/19"] } })).toEqual({ kind: "tiles", tiles: [{ label: "Wins", value: "9" }] });
+	});
+
+	it("finds the right XI when two share a division", () => {
+		const table = [{ team: "Dorkinians 7th" }, { team: "Old Boys" }, { team: "Dorkinians 8th" }, { team: "Dorkinians IV" }, { team: "Dorkinians" }];
+		expect(findDorkiniansRow(table, "8s")).toBe(table[2]);
+		expect(findDorkiniansRow(table, "4s")).toBe(table[3]);
+		expect(findDorkiniansRow(table, "1s")).toBe(table[4]);
+		expect(findDorkiniansRow(table, "5s")).toBeUndefined();
+	});
+
+	it("words a league finish", () => {
+		const row = { position: 2, team: "Dorkinians 3rd", played: 20, won: 12, drawn: 3, lost: 5, goalsFor: 50, goalsAgainst: 30, points: 39 };
+		const card = seasonFinish({ season: "2024/25", division: "Division 2", teamKey: "3s", captains: ["A", "B"], table: [row] });
+		expect(card).toMatchObject({ headline: "2nd in Division 2", details: "2024/25 · 1 teams · Captains: A & B" });
+		if (card?.kind !== "tiles") throw new Error("expected tiles");
+		expect(card.tiles).toContainEqual({ label: "Goal difference", value: "+20" });
+	});
+
+	it("compares teams by win percentage and pairs by win rate", () => {
+		expect(clubTeams([{ team: "1st XI", data: { gamesPlayed: 200, winPercentage: 55.6 } }])).toMatchObject({ unit: "%", bars: [{ label: "1sts", value: 56, note: "200" }] });
+		expect(clubPartnerships([{ player1: "A", player2: "B", matches: 6, winRate: 83.3 }])).toMatchObject({ rows: [{ title: "1. A & B", detail: "83.3%", sub: "won in 6 games" }] });
+	});
+
+	it("says what each card covers", () => {
+		const filters = { ...everything, position: ["GK"], teams: ["1st XI"], timeRange: { type: "season", seasons: ["2025/26"] } };
+		expect(filterSummary(filters, "team-form")).toBe("2025/26");
+		expect(filterSummary(filters, "team-top-players")).toBe("2025/26 · GK");
+		expect(filterSummary(filters, "team-seasons")).toBe("All seasons · GK");
+		expect(filterSummary(filters, "team-finish")).toBe("All time");
+		expect(filterSummary(filters, "club-teams")).toBe("2025/26 · All teams");
+		expect(filterSummary(filters, "club-numbers")).toBe("2025/26 · 1st XI · GK");
 	});
 });

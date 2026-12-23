@@ -43,6 +43,7 @@ const ResponsiveSankey = dynamic(
 	}
 );
 import Button from "@/components/ui/Button";
+import ShareStatsButton from "@/components/stats/share/ShareStatsButton";
 
 type StatType = Extract<
 	TopPlayersStatType,
@@ -2961,7 +2962,9 @@ export default function ClubStats() {
 										dataTableContent
 									)
 								)}
-								<div className='mt-4'></div>
+								<div className='mt-4 flex justify-center pb-8 md:pb-12'>
+									<ShareStatsButton kind='club' name='Dorkinians FC' filters={playerFilters} testId='share-club-stats-button' />
+								</div>
 							</>
 						);
 					})()}

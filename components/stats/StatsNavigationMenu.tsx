@@ -471,7 +471,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 						<div className='flex-shrink-0 flex items-center justify-center gap-3 p-4 border-t border-[var(--color-border)]' style={{ backgroundColor: 'var(--color-background)' }}>
 							{selectedPlayer && (
 								<ShareStatsButton
-									playerName={selectedPlayer}
+									name={selectedPlayer}
 									filters={playerFiltersByPage["player-stats"]}
 									testId='share-stats-button-menu'
 									onOpen={onClose}

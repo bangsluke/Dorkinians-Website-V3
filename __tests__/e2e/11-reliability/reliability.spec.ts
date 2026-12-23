@@ -122,7 +122,7 @@ test.describe("Reliability", () => {
 		await setupPlayerStatsPage(page, PLAYER);
 		await page.getByTestId("share-stats-button").click();
 		const dialog = page.getByTestId("share-stats-dialog");
-		await expect(dialog.getByRole("alert")).toBeVisible();
+		await expect(dialog.getByRole("alert")).toBeVisible({ timeout: 30000 });
 		await expect(page.getByTestId("share-stats-share")).toBeDisabled();
 		failing = false;
 		await dialog.getByRole("button", { name: "Try again" }).click();

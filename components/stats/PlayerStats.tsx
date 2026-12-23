@@ -4665,8 +4665,8 @@ export default function PlayerStats() {
 						dataTableContent
 					)
 				)}
-				<div className='mt-4 flex justify-center'>
-					<ShareStatsButton playerName={selectedPlayer} filters={playerFilters} />
+				<div className='mt-4 flex justify-center pb-8 md:pb-12'>
+					<ShareStatsButton name={selectedPlayer} filters={playerFilters} />
 				</div>
 				
 				{/* COMMENTED OUT: Share Stats functionality - will be re-added in the future */}

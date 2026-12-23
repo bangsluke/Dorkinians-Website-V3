@@ -1,13 +1,13 @@
 import type { CardContent, Tile } from "@/lib/share/cardData";
 
-type Props = { playerName: string; title: string; summary: string; content: CardContent; width: number; height: number; crest: string | null };
+type Props = { name: string; title: string; summary: string; content: CardContent; width: number; height: number; crest: string | null };
 
 const YELLOW = "#F9ED32";
 const MUTED = "rgba(255,255,255,0.72)";
 const PANEL = "rgba(255,255,255,0.09)";
 const RESULT_COLOURS: Record<string, string> = { W: "#4ADE80", D: "#FACC15", L: "#F87171" };
 
-function Tiles({ tiles, columns, wide }: { tiles: Tile[]; columns: number; wide: boolean }) {
+function Tiles({ tiles, columns, wide, compact = false }: { tiles: Tile[]; columns: number; wide: boolean; compact?: boolean }) {
 	const gap = wide ? 16 : 24;
 	const rows: (typeof tiles)[] = [];
 	for (let i = 0; i < tiles.length; i += columns) rows.push(tiles.slice(i, i + columns));
@@ -19,7 +19,7 @@ function Tiles({ tiles, columns, wide }: { tiles: Tile[]; columns: number; wide:
 						<div
 							key={tile.label}
 							style={{ display: "flex", flexDirection: "column", flex: 1, alignItems: "center", justifyContent: "center", background: PANEL, borderRadius: 28, padding: wide ? 6 : 12 }}>
-							<div style={{ display: "flex", fontSize: wide ? 60 : 92, fontWeight: 700, color: YELLOW, lineHeight: 1.1 }}>{tile.value}</div>
+							<div style={{ display: "flex", fontSize: compact ? 50 : wide ? 60 : 92, fontWeight: 700, color: YELLOW, lineHeight: 1.1 }}>{tile.value}</div>
 							<div style={{ display: "flex", fontSize: wide ? 28 : 34, color: "#fff", textAlign: "center" }}>{tile.label}</div>
 							{tile.note && <div style={{ display: "flex", fontSize: 28, color: MUTED }}>{tile.note}</div>}
 						</div>
@@ -30,10 +30,10 @@ function Tiles({ tiles, columns, wide }: { tiles: Tile[]; columns: number; wide:
 	);
 }
 
-function Bar({ value, max, area, colour, width }: { value: number; max: number; area: number; colour: string; width: number }) {
+function Bar({ value, unit = "", max, area, colour, width }: { value: number; unit?: string; max: number; area: number; colour: string; width: number }) {
 	return (
 		<div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", width }}>
-			<div style={{ display: "flex", fontSize: 28, color: "#fff" }}>{String(value)}</div>
+			<div style={{ display: "flex", fontSize: 28, color: "#fff" }}>{`${value}${unit}`}</div>
 			<div style={{ display: "flex", width: width - 6, height: Math.max(4, Math.round((value / max) * area)), background: colour, borderRadius: 6 }} />
 		</div>
 	);
@@ -45,13 +45,17 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 	const barArea = height - (wide ? 480 : height > 1500 ? 980 : 760);
 	const area = content.kind === "form" ? height - 420 : barArea;
 	if (content.kind === "tiles") {
-		if (!content.headline) return <Tiles tiles={content.tiles} columns={wide ? 4 : 2} wide={wide} />;
+		const columns = wide ? (content.tiles.length > 6 ? 4 : 3) : 2;
+		if (!content.headline) return <Tiles tiles={content.tiles} columns={columns} wide={wide} />;
 		// Shrink a long opponent's name to keep the score on one line
 		const headlineSize = Math.min(wide ? 44 : 60, Math.floor((width - 160) / (content.headline.length * 0.56)));
 		return (
-			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 12 : 24 }}>
-				<div style={{ display: "flex", justifyContent: "center", fontSize: headlineSize, fontWeight: 700 }}>{content.headline}</div>
-				<Tiles tiles={content.tiles} columns={wide ? 3 : 2} wide={wide} />
+			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 10 : 24 }}>
+				<div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+					<div style={{ display: "flex", fontSize: headlineSize, fontWeight: 700, lineHeight: 1.1 }}>{content.headline}</div>
+					{content.details && <div style={{ display: "flex", fontSize: wide ? 26 : 32, color: MUTED, textAlign: "center" }}>{content.details}</div>}
+				</div>
+				<Tiles tiles={content.tiles} columns={columns} wide={wide} compact={wide} />
 			</div>
 		);
 	}
@@ -81,23 +85,25 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 	}
 
 	if (content.kind === "bars") {
-		const max = Math.max(1, ...content.bars.flatMap((bar) => [bar.value, bar.secondary]));
+		const max = Math.max(1, ...content.bars.flatMap((bar) => [bar.value, bar.secondary ?? 0]));
 		const slot = (width - 180) / content.bars.length;
-		const barWidth = Math.min(80, slot / 2 - 2);
+		const paired = content.bars.some((bar) => bar.secondary !== undefined);
+		const barWidth = Math.min(80, paired ? slot / 2 - 2 : slot - 16);
 		return (
 			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, background: PANEL, borderRadius: 28, padding: 24 }}>
 				<div style={{ display: "flex", justifyContent: "center", gap: 40, fontSize: 30 }}>
 					<div style={{ display: "flex", color: YELLOW }}>{content.legend[0]}</div>
-					<div style={{ display: "flex", color: "#7DD3FC" }}>{content.legend[1]}</div>
+					<div style={{ display: "flex", color: paired ? "#7DD3FC" : MUTED }}>{content.legend[1]}</div>
 				</div>
 				<div style={{ display: "flex", flexGrow: 1, alignItems: "flex-end", justifyContent: "space-around" }}>
 					{content.bars.map((bar) => (
 						<div key={bar.label} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
 							<div style={{ display: "flex", alignItems: "flex-end" }}>
-								<Bar value={bar.value} max={max} area={area} colour={YELLOW} width={barWidth} />
-								<Bar value={bar.secondary} max={max} area={area} colour='#7DD3FC' width={barWidth} />
+								<Bar value={bar.value} unit={content.unit} max={max} area={area} colour={YELLOW} width={barWidth} />
+								{bar.secondary !== undefined && <Bar value={bar.secondary} max={max} area={area} colour='#7DD3FC' width={barWidth} />}
 							</div>
-							<div style={{ display: "flex", fontSize: 28, color: MUTED, marginTop: 8 }}>{bar.label}</div>
+							<div style={{ display: "flex", fontSize: 28, color: bar.note ? "#fff" : MUTED, marginTop: 8 }}>{bar.label}</div>
+							{bar.note && <div style={{ display: "flex", fontSize: 28, color: MUTED }}>{bar.note}</div>}
 						</div>
 					))}
 				</div>
@@ -139,12 +145,47 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 		);
 	}
 
-	const rows = wide ? content.rows.slice(0, content.tiles.length ? 2 : 4) : content.rows;
+	if (content.kind === "results") {
+		// Two columns when wide, as there isn't the height for ten rows
+		const columns = wide ? [content.rows.slice(0, Math.ceil(content.rows.length / 2)), content.rows.slice(Math.ceil(content.rows.length / 2))] : [content.rows];
+		const scoreWidth = (score: string) => (score.length > 6 ? 210 : 90);
+		const line = (score: string) =>
+			({ display: "block", width: (wide ? 544 : width - 112) - 48 - 48 - scoreWidth(score), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
+		return (
+			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 8 : 12 }}>
+				<div style={{ display: "flex", justifyContent: "center", fontSize: wide ? 30 : 44, fontWeight: 700 }}>{content.headline}</div>
+				<div style={{ display: "flex", flexGrow: 1, gap: 16 }}>
+					{columns.map((rows, column) => (
+						<div key={column} style={{ display: "flex", flexDirection: "column", flex: 1, gap: wide ? 8 : 10 }}>
+							{rows.map((row, index) => (
+								<div key={index} style={{ display: "flex", flexGrow: 1, maxHeight: wide ? 64 : 140, alignItems: "center", background: PANEL, borderRadius: 18, padding: "0 24px", fontSize: wide ? 28 : 34 }}>
+									<div style={{ display: "flex", width: 48, fontWeight: 700, color: RESULT_COLOURS[row.result] }}>{row.result}</div>
+									<div style={{ display: "flex", flexDirection: "column" }}>
+										<div style={line(row.score)}>{wide ? row.title.replace(" XI v ", "s v ") : row.title}</div>
+										{!wide && <div style={{ ...line(row.score), fontSize: 28, color: MUTED }}>{row.detail}</div>}
+									</div>
+									<div style={{ display: "flex", width: scoreWidth(row.score), flexShrink: 0, whiteSpace: "nowrap", justifyContent: "flex-end", fontWeight: 700, color: YELLOW }}>{row.score}</div>
+								</div>
+							))}
+						</div>
+					))}
+				</div>
+			</div>
+		);
+	}
+
+	const rows = wide ? content.rows.slice(0, content.tiles.length ? 2 : 5) : content.rows;
 	const hidden = content.hidden === null ? 0 : content.hidden + content.rows.length - rows.length;
-	const rowHeight = wide ? 56 : height > 1500 && content.tiles.length === 0 ? 120 : 84;
+	const rowHeight = wide ? 56 : content.tiles.length > 0 ? 84 : Math.min(200, Math.floor((height > 1500 ? 1200 : 850) / rows.length) - 20);
 	// Satori needs a fixed width to cut a long name short, so leave what the right-hand text doesn't use
 	const rowFont = wide ? 28 : 34;
-	const detailWidth = Math.max(0, ...rows.map((row) => row.detail.length)) * rowFont * 0.5;
+	const longest = (texts: (string | undefined)[]) => Math.max(0, ...texts.map((text) => text?.length ?? 0));
+	const subLength = longest(rows.map((row) => row.sub));
+	const detailLength = longest(rows.map((row) => row.detail));
+	const detailWidth = (wide ? detailLength + subLength : Math.max(detailLength, subLength)) * rowFont * 0.5;
+	const titleWidth = width - 200 - detailWidth;
+	// Tall rows have room for bigger names, as long as none is cut short by it
+	const titleFont = rowHeight < 110 ? rowFont : Math.max(rowFont, Math.min(48, Math.floor(titleWidth / (longest(rows.map((row) => row.title)) * 0.54))));
 	return (
 		<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 12 : 20 }}>
 			{content.tiles.length > 0 && (
@@ -154,8 +195,11 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 			)}
 			{rows.map((row, index) => (
 				<div key={index} style={{ display: "flex", height: rowHeight, alignItems: "center", justifyContent: "space-between", background: PANEL, borderRadius: 18, padding: "0 28px", fontSize: rowFont }}>
-					<div style={{ display: "block", width: width - 200 - detailWidth, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.title}</div>
-					<div style={{ display: "flex", color: YELLOW }}>{row.detail}</div>
+					<div style={{ display: "block", width: titleWidth, fontSize: titleFont, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.title}</div>
+					<div style={{ display: "flex", flexDirection: wide ? "row-reverse" : "column", alignItems: wide ? "center" : "flex-end", gap: wide ? 16 : 0 }}>
+						<div style={{ display: "flex", color: YELLOW, fontSize: row.sub && !wide ? 44 : rowFont, fontWeight: row.sub ? 700 : 400, lineHeight: 1.1 }}>{row.detail}</div>
+						{row.sub && <div style={{ display: "flex", fontSize: 28, color: MUTED, lineHeight: 1.1 }}>{row.sub}</div>}
+					</div>
 				</div>
 			))}
 			{hidden > 0 && <div style={{ display: "flex", justifyContent: "center", fontSize: 28, color: MUTED }}>{`+${hidden} more`}</div>}
@@ -164,9 +208,9 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 }
 
 /** Drawn on the server so every device gets the same picture. Satori only supports flexbox and inline styles. */
-export function ShareCardImage({ playerName, title, summary, content, width, height, crest }: Props) {
+export function ShareCardImage({ name, title, summary, content, width, height, crest }: Props) {
 	const wide = width > height;
-	const nameSize = Math.min(wide ? 60 : 88, Math.floor((width - (wide ? 200 : 260)) / (playerName.length * 0.56)));
+	const nameSize = Math.min(wide ? 60 : 88, Math.floor((width - (wide ? 200 : 260)) / (name.length * 0.56)));
 	return (
 		<div
 			style={{
@@ -181,7 +225,7 @@ export function ShareCardImage({ playerName, title, summary, content, width, hei
 			}}>
 			<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
 				<div style={{ display: "flex", flexDirection: "column" }}>
-					<div style={{ display: "flex", fontSize: nameSize, fontWeight: 700, lineHeight: 1.1 }}>{playerName}</div>
+					<div style={{ display: "flex", fontSize: nameSize, fontWeight: 700, lineHeight: 1.1 }}>{name}</div>
 					<div style={{ display: "flex", fontSize: wide ? 32 : 44, color: YELLOW }}>{title}</div>
 					<div style={{ display: "flex", fontSize: 28, color: MUTED }}>{summary}</div>
 				</div>

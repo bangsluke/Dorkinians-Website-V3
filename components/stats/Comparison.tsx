@@ -18,6 +18,7 @@ import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Tooltip,
 import { RadarChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface, TooltipArrow, HoverTooltip } from "@/components/ui/Tooltip";
 import Button from "@/components/ui/Button";
+import ShareStatsButton from "@/components/stats/share/ShareStatsButton";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
 
 interface Player {
@@ -988,6 +989,11 @@ export default function Comparison() {
 					</div>
 				) : (
 					<div className='w-full md:max-w-4xl md:mx-auto'>
+						{secondPlayer !== selectedPlayer && (
+							<div className='mb-4 flex justify-center'>
+								<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} filters={playerFilters} testId='share-comparison-button' />
+							</div>
+						)}
 						<div className='space-y-1'>
 							{/* Radar Comparison Header and Radar Chart */}
 							<div id='comparison-radar-chart' className='mb-6'>

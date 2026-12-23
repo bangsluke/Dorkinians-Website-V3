@@ -10,6 +10,8 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
+import { ShareIcon } from "@heroicons/react/24/outline";
+import Button from "@/components/ui/Button";
 import Skeleton from "react-loading-skeleton";
 import { TOTWPitchSkeleton, TOTWPlayerDetailsSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
@@ -1339,14 +1341,16 @@ export default function TeamOfTheWeek() {
 					</div>
 
 					<div className={`flex justify-center ${showPreviousWeeksStrip ? "mb-4 lg:mb-2" : "mb-2"}`}>
-						<button
-							type='button'
+						<Button
+							variant='secondary'
+							size='sm'
 							data-testid='totw-share-button'
+							className='min-h-[44px]'
+							iconLeft={<ShareIcon className='h-5 w-5' />}
 							onClick={() => void handleShareTOTW()}
-							disabled={isSharingTOTW}
-							className='text-xs md:text-sm font-medium px-3 py-1.5 md:px-4 md:py-2 rounded-lg bg-[#E8C547] text-black hover:opacity-90 disabled:opacity-60'>
+							disabled={isSharingTOTW}>
 							{isSharingTOTW ? "Preparing..." : "Share TOTW"}
-						</button>
+						</Button>
 					</div>
 					</div>
 

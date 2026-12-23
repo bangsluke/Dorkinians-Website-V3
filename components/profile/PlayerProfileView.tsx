@@ -729,7 +729,7 @@ export default function PlayerProfileView({
 
 						{playerName ? (
 							<div className='flex justify-center'>
-								<ShareStatsButton playerName={playerName} filters={ALL_GAMES_FILTERS} />
+								<ShareStatsButton name={playerName} filters={ALL_GAMES_FILTERS} />
 								<ShareStatsDialogHost />
 							</div>
 						) : null}

@@ -1,18 +1,21 @@
 import { compareTierHighestFirst } from "@/lib/badges/evaluate";
-import type { ShareCardId } from "@/lib/share/cards";
+import { findDorkiniansRow } from "@/lib/league/dorkiniansRow";
+import type { LeagueTableEntry } from "@/lib/services/leagueTableService";
+import { cardKind, type ShareCardId, type TopStat } from "@/lib/share/cards";
 import { sortPartnershipRows } from "@/lib/stats/partnershipSort";
+import { getStatValue, normalizeTopPlayer, type TopPlayer } from "@/lib/stats/topPlayersUtils";
 
 type Raw = Record<string, unknown>;
 
 export type Tile = { label: string; value: string; note?: string };
 
 export type CardContent =
-	// `summary` replaces the line describing the filters, for a card that covers one game
-	| { kind: "tiles"; tiles: Tile[]; headline?: string; summary?: string }
+	| { kind: "tiles"; tiles: Tile[]; headline?: string; details?: string }
 	| { kind: "versus"; names: [string, string]; rows: { label: string; values: [string, string]; better: 0 | 1 | null }[] }
-	| { kind: "bars"; bars: { label: string; value: number; secondary: number }[]; legend: [string, string]; hidden: number }
+	| { kind: "bars"; bars: { label: string; value: number; secondary?: number; /** Under the label */ note?: string }[]; unit?: string; legend: [string, string]; hidden: number }
 	| { kind: "form"; average: string; matches: { rating: number; result: string; opposition: string; extra: string }[] }
-	| { kind: "list"; tiles: { label: string; value: string }[]; rows: { title: string; detail: string }[]; /** Null for a "top" list, which never says how many it leaves out */ hidden: number | null };
+	| { kind: "results"; headline: string; rows: { result: string; title: string; detail: string; score: string }[] }
+	| { kind: "list"; tiles: { label: string; value: string }[]; rows: { title: string; detail: string; sub?: string }[]; /** Null for a "top" list, which never says how many it leaves out */ hidden: number | null };
 
 const num = (value: unknown): number => {
 	const parsed = Number(value ?? 0);
@@ -52,6 +55,9 @@ export function keyPerformance(player: Raw): CardContent | null {
 	return { kind: "tiles", tiles };
 }
 
+// "2024/25" -> "24/25", so ten labels fit side by side
+const shortSeason = (season: unknown): string => String(season).replace(/^20(\d\d)[/-](?:20)?(\d\d)$/, "$1/$2");
+
 export function seasons(rows: Raw[]): CardContent | null {
 	const played = rows.filter((row) => num(row.appearances) > 0);
 	if (played.length === 0) return null;
@@ -61,8 +67,7 @@ export function seasons(rows: Raw[]): CardContent | null {
 		legend: ["Appearances", "Goals"],
 		hidden: played.length - shown.length,
 		bars: shown.map((row) => ({
-			// "2024/25" -> "24/25", so ten labels fit side by side
-			label: String(row.season).replace(/^20(\d\d)[/-](?:20)?(\d\d)$/, "$1/$2"),
+			label: shortSeason(row.season),
 			value: num(row.appearances),
 			secondary: num(row.goals) + num(row.penaltiesScored),
 		})),
@@ -189,13 +194,14 @@ const STREAKS: [string, string][] = [
 	["85+ minutes", "FullMatch"],
 ];
 
+/** A range that ends in the past has no "now" */
+const reachesToday = (filters: Filters): boolean => !filters.timeRange?.type || ["allTime", "afterDate"].includes(filters.timeRange.type);
+
 export function streaks(data: Raw, filters: Filters): CardContent | null {
-	// A range that ends in the past has no "now"
-	const reachesToday = !filters.timeRange?.type || ["allTime", "afterDate"].includes(filters.timeRange.type);
 	const tiles = STREAKS.map(([label, key]) => ({ label, best: num(data[`allTimeBest${key}Streak`]), now: num(data[`current${key}Streak`]) }))
 		.filter((streak) => streak.best > 0)
 		.slice(0, 8)
-		.map(({ label, best, now }) => ({ label, value: whole(best), ...(reachesToday && { note: `Now: ${whole(now)}` }) }));
+		.map(({ label, best, now }) => ({ label, value: whole(best), ...(reachesToday(filters) && { note: `Now: ${whole(now)}` }) }));
 	return tiles.length === 0 ? null : { kind: "tiles", tiles };
 }
 
@@ -223,28 +229,35 @@ export function teams(rows: Raw[]): CardContent | null {
 	};
 }
 
+const letter = (result: unknown): string => String(result ?? "").slice(0, 1).toUpperCase();
+
+function scoreline(goalsFor: unknown, goalsAgainst: unknown, result: unknown): string {
+	if (goalsFor == null || goalsAgainst == null) return "";
+	// A level score with a winner was settled by a shootout
+	const shootout = num(goalsFor) === num(goalsAgainst) && ["W", "L"].includes(letter(result));
+	return `${num(goalsFor)}-${num(goalsAgainst)}${shootout ? " on pens" : ""}`;
+}
+
 export function match(game: Raw | null): CardContent | null {
 	if (!game) return null;
-	const word = { W: "Won", D: "Drew", L: "Lost" }[String(game.result ?? "").slice(0, 1).toUpperCase()] ?? "Played";
-	const score = game.goalsFor == null || game.goalsAgainst == null ? "" : ` ${num(game.goalsFor)}-${num(game.goalsAgainst)}`;
-	// A level score with a winner was settled by a shootout
-	const shootout = score && num(game.goalsFor) === num(game.goalsAgainst) && (word === "Won" || word === "Lost") ? " on pens" : "";
+	const word = { W: "Won", D: "Drew", L: "Lost" }[letter(game.result)] ?? "Played";
+	const score = scoreline(game.goalsFor, game.goalsAgainst, game.result);
 	const date = new Date(String(game.date));
 	const keeper = game.position === "GK";
 	const tiles: Tile[] = [
+		{ label: "Fantasy points", value: whole(game.fantasyPoints) },
 		{ label: "Match rating", value: game.matchRating == null ? "-" : num(game.matchRating).toFixed(1) },
 		keeper ? { label: "Saves", value: whole(game.saves) } : { label: "Goals", value: whole(num(game.goals) + num(game.penaltiesScored)) },
 		{ label: "Assists", value: whole(game.assists) },
 		{ label: "Minutes", value: whole(game.minutes) },
-		{ label: "Fantasy points", value: whole(game.fantasyPoints) },
 	];
 	if (num(game.mom) > 0) tiles.push({ label: "Man of the match", value: "Yes" });
 	else if (num(game.cleanSheets) > 0) tiles.push({ label: "Clean sheet", value: "Yes" });
 	return {
 		kind: "tiles",
 		tiles,
-		headline: `${word}${score}${shootout} v ${String(game.opposition ?? "")}`,
-		summary: [
+		headline: `${word}${score && ` ${score}`} v ${String(game.opposition ?? "")}`,
+		details: [
 			Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
 			game.team,
 			game.homeOrAway,
@@ -252,6 +265,173 @@ export function match(game: Raw | null): CardContent | null {
 		]
 			.filter(Boolean)
 			.join(" · "),
+	};
+}
+
+export function teamSummary(team: Raw | null): CardContent | null {
+	if (!team || num(team.gamesPlayed) === 0) return null;
+	return {
+		kind: "tiles",
+		tiles: [
+			{ label: "Played", value: whole(team.gamesPlayed) },
+			{ label: "Won", value: whole(team.wins) },
+			{ label: "Drawn", value: whole(team.draws) },
+			{ label: "Lost", value: whole(team.losses) },
+			{ label: "Goals scored", value: whole(team.goalsScored) },
+			{ label: "Goals conceded", value: whole(team.goalsConceded) },
+			{ label: "Games won", value: `${whole(team.winPercentage)}%` },
+			{ label: "Clean sheets", value: whole(team.cleanSheets) },
+		],
+	};
+}
+
+export function clubNumbers(club: Raw | null): CardContent | null {
+	if (!club || num(club.gamesPlayed) === 0) return null;
+	return {
+		kind: "tiles",
+		tiles: [
+			{ label: "Games played", value: whole(club.gamesPlayed) },
+			{ label: "Games won", value: `${whole(club.winPercentage)}%` },
+			{ label: "Goals scored", value: whole(club.goalsScored) },
+			{ label: "Goals conceded", value: whole(club.goalsConceded) },
+			{ label: "Clean sheets", value: whole(club.cleanSheets) },
+			{ label: "Players used", value: whole(club.numberOfPlayers) },
+			{ label: "Appearances", value: whole(club.totalAppearances) },
+			{ label: "Assists", value: whole(club.totalAssists) },
+		],
+	};
+}
+
+/** Same order as the Stats page, whose route has already ranked them. */
+export function topPlayers(players: Raw[], stat: TopStat): CardContent | null {
+	const ranked = players
+		.map((player) => normalizeTopPlayer(player as Partial<TopPlayer>))
+		.filter((player) => getStatValue(player, stat) > 0)
+		.slice(0, 5);
+	if (ranked.length === 0) return null;
+	return {
+		kind: "list",
+		tiles: [],
+		rows: ranked.map((player, index) => ({
+			title: `${index + 1}. ${player.playerName}`,
+			detail: whole(getStatValue(player, stat)),
+			...(stat !== "appearances" && { sub: `in ${plural(player.appearances, "game")}` }),
+		})),
+		hidden: null,
+	};
+}
+
+const RESULT_WORDS: [string, string][] = [
+	["W", "Won"],
+	["D", "Drew"],
+	["L", "Lost"],
+];
+
+/** Results in the order given. With `team` on a row, its name leads: "1st XI v Opposition". */
+export function results(games: Raw[]): CardContent | null {
+	const played = games.filter((game) => ["W", "D", "L"].includes(letter(game.result)));
+	if (played.length === 0) return null;
+	return {
+		kind: "results",
+		headline: RESULT_WORDS.map(([key, word]) => `${word} ${played.filter((game) => letter(game.result) === key).length}`).join(" · "),
+		rows: played.map((game) => {
+			const date = new Date(String(game.date));
+			return {
+				result: letter(game.result),
+				title: `${game.team ? `${String(game.team)} v ` : ""}${String(game.opposition ?? "")}`,
+				detail: [
+					game.homeOrAway,
+					game.compType,
+					Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+				]
+					.filter(Boolean)
+					.join(" · "),
+				score: scoreline(game.goalsScored, game.goalsConceded, game.result),
+			};
+		}),
+	};
+}
+
+export function teamSeasons(rows: Raw[], secondary: "wins" | "gamesPlayed"): CardContent | null {
+	const played = rows.filter((row) => num(row.gamesPlayed) > 0);
+	if (played.length === 0) return null;
+	const shown = played.slice(-MAX_BARS);
+	return {
+		kind: "bars",
+		legend: ["Goals", secondary === "wins" ? "Wins" : "Games"],
+		hidden: played.length - shown.length,
+		bars: shown.map((row) => ({ label: shortSeason(row.season), value: num(row.goalsScored), secondary: num(row[secondary]) })),
+	};
+}
+
+export function teamStreaks(data: Raw | undefined, filters: Filters): CardContent | null {
+	const tiles = (
+		[
+			["Wins", "wins"],
+			["Unbeaten", "unbeaten"],
+			["Scoring", "goalsScored"],
+			["Clean sheets", "cleanSheets"],
+			["No cards", "noCards"],
+		] as const
+	)
+		.map(([label, key]) => ({ label, streak: (data?.[key] as Raw | undefined) ?? {} }))
+		.filter(({ streak }) => num(streak.allTimeBest) > 0)
+		.map(({ label, streak }) => ({ label, value: whole(streak.allTimeBest), ...(reachesToday(filters) && { note: `Now: ${whole(streak.current)}` }) }));
+	return tiles.length === 0 ? null : { kind: "tiles", tiles };
+}
+
+const ordinal = (position: number): string => {
+	const suffix = position % 100 >= 11 && position % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][position % 10] ?? "th");
+	return `${position}${suffix}`;
+};
+
+export function seasonFinish(finish: Raw | null): CardContent | null {
+	const table = (finish?.table as LeagueTableEntry[] | undefined) ?? [];
+	const row = findDorkiniansRow(table, String(finish?.teamKey ?? ""));
+	if (!finish || !row) return null;
+	const captains = (finish.captains as string[] | undefined) ?? [];
+	const difference = num(row.goalsFor) - num(row.goalsAgainst);
+	return {
+		kind: "tiles",
+		headline: `${ordinal(row.position)}${finish.division ? ` in ${String(finish.division)}` : ` of ${table.length}`}`,
+		details: [finish.season, `${table.length} teams`, captains.length > 0 && `${captains.length === 1 ? "Captain" : "Captains"}: ${captains.join(" & ")}`].filter(Boolean).join(" · "),
+		tiles: [
+			{ label: "Played", value: whole(row.played) },
+			{ label: "Won", value: whole(row.won) },
+			{ label: "Drawn", value: whole(row.drawn) },
+			{ label: "Lost", value: whole(row.lost) },
+			{ label: "Goals scored", value: whole(row.goalsFor) },
+			{ label: "Goals conceded", value: whole(row.goalsAgainst) },
+			{ label: "Goal difference", value: `${difference > 0 ? "+" : ""}${difference}` },
+			{ label: "Points", value: whole(row.points) },
+		],
+	};
+}
+
+export function clubTeams(rows: Raw[]): CardContent | null {
+	const played = rows.map((row) => ({ team: String(row.team), data: (row.data as Raw) ?? {} })).filter((row) => num(row.data.gamesPlayed) > 0);
+	if (played.length === 0) return null;
+	return {
+		kind: "bars",
+		legend: ["Games won", "Games played"],
+		unit: "%",
+		hidden: 0,
+		bars: played.map((row) => ({ label: row.team.replace(" XI", "s"), value: Math.round(num(row.data.winPercentage)), note: whole(row.data.gamesPlayed) })),
+	};
+}
+
+/** Same list and order as "Best win rate" on the Club Stats page. */
+export function clubPartnerships(pairs: Raw[]): CardContent | null {
+	if (pairs.length === 0) return null;
+	return {
+		kind: "list",
+		tiles: [],
+		rows: pairs.slice(0, MAX_ROWS).map((pair, index) => ({
+			title: `${index + 1}. ${String(pair.player1)} & ${String(pair.player2)}`,
+			detail: `${num(pair.winRate)}%`,
+			sub: `won in ${plural(num(pair.matches), "game")}`,
+		})),
+		hidden: null,
 	};
 }
 
@@ -267,26 +447,29 @@ type Filters = {
 
 /** One line saying which games the numbers cover, so a filtered card is never mistaken for a career total. */
 export function filterSummary(filters: Filters, card: ShareCardId): string {
-	if (card === "awards" || card === "badges") return "All time";
+	if (["awards", "badges", "team-finish"].includes(card)) return "All time";
+	if (card === "club-round-up") return "Latest results this season";
 	const list = (values: string[] | undefined, noun: string) =>
 		!values?.length ? "" : values.length <= 2 ? values.join(" & ") : `${values.length} ${noun}`;
 	const { timeRange, opposition, competition } = filters;
 	const parts: string[] = [];
-	// The season card always shows every season, like the chart on the Stats page
-	if (card === "seasons" && timeRange?.type === "season") parts.push("All seasons");
+	// The season cards always show every season, like the charts on the Stats pages
+	if (["seasons", "team-seasons", "club-seasons"].includes(card) && timeRange?.type === "season") parts.push("All seasons");
 	else if (timeRange?.type === "season" && timeRange.seasons?.length) parts.push(list(timeRange.seasons, "seasons"));
 	else if (timeRange?.type === "beforeDate") parts.push(`Before ${timeRange.beforeDate}`);
 	else if (timeRange?.type === "afterDate") parts.push(`Since ${timeRange.afterDate}`);
 	else if (timeRange?.type === "betweenDates") parts.push(`${timeRange.startDate} to ${timeRange.endDate}`);
 	else parts.push("All time");
-	// Likewise the team card always shows every team
-	parts.push(card === "teams" ? (filters.teams?.length ? "All teams" : "") : list(filters.teams, "teams"));
+	// Likewise the team by team cards always show every team, and a team's own card has its name at the top
+	if (cardKind(card) !== "team") parts.push(["teams", "club-teams"].includes(card) ? (filters.teams?.length ? "All teams" : "") : list(filters.teams, "teams"));
 	if (filters.location?.length === 1) parts.push(`${filters.location[0]} games`);
 	if (opposition?.mode !== "all" && opposition?.searchTerm) parts.push(`v ${opposition.searchTerm}`);
 	if (competition?.mode === "individual") parts.push(competition.searchTerm ?? "");
 	else if ((competition?.types?.length ?? 3) < 3) parts.push(list(competition?.types, "competition types"));
 	if ((filters.result?.length ?? 3) < 3) parts.push(list(filters.result?.map((result) => ({ Win: "Wins", Draw: "Draws", Loss: "Losses" })[result] ?? result), "results"));
-	if ((filters.position?.length ?? 4) < 4) parts.push(list(filters.position, "positions"));
+	// A team's result is the same whichever positions are chosen
+	const ignoresPosition = ["team-summary", "team-form", "team-streaks", "club-teams"].includes(card);
+	if (!ignoresPosition && (filters.position?.length ?? 4) < 4) parts.push(list(filters.position, "positions"));
 	const text = parts.filter(Boolean).join(" · ");
 	return text.length > 70 ? `${text.slice(0, 69).trimEnd()}…` : text;
 }

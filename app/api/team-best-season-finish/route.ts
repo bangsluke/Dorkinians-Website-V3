@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAvailableSeasons, getSeasonDataFromJSON, getCurrentSeasonDataFromNeo4j, normalizeSeasonFormat, type LeagueTableEntry, type TeamLeagueData } from "@/lib/services/leagueTableService";
+import { findDorkiniansRow } from "@/lib/league/dorkiniansRow";
 import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
 import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
@@ -235,9 +236,7 @@ async function findBestSeasonFinish(teamKey: string): Promise<{ season: string; 
 			}
 
 			// Find Dorkinians entry
-			const dorkiniansEntry = leagueData.table.find((entry) =>
-				entry.team.toLowerCase().includes("dorkinians")
-			);
+			const dorkiniansEntry = findDorkiniansRow(leagueData.table, teamKey);
 
 			if (dorkiniansEntry) {
 				positions.push({

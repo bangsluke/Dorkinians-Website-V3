@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { navigateToMainPage, waitForPageLoad, setupPlayerStatsPage } from "../utils/testHelpers";
+import { clickStatsSubPage, navigateToMainPage, waitForPageLoad, setupPlayerStatsPage } from "../utils/testHelpers";
 import { getPlayerProfileHref } from "../../../lib/profile/slug";
 
 // Light smoke across main shells, plus the Player Stats share cards on desktop and mobile.
@@ -27,8 +27,8 @@ test.describe("Cross-Cutting Tests", () => {
 		await page.getByTestId("share-stats-button").click();
 
 		const dialog = page.getByTestId("share-stats-dialog");
-		for (const card of ["Key performance", "Season by season", "Recent form"]) {
-			await dialog.getByRole("button", { name: card }).click();
+		for (const card of ["Season by season", "Recent form", "Key performance"]) {
+			await page.getByTestId("share-stats-card").selectOption({ label: card });
 			const preview = page.getByTestId("share-stats-preview");
 			await expect(preview).toBeVisible({ timeout: 30000 });
 			await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1080);
@@ -57,25 +57,18 @@ test.describe("Cross-Cutting Tests", () => {
 	test("9.5. every other share card draws a picture", async ({ page }) => {
 		await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
 		await page.getByTestId("share-stats-button").click();
-		const dialog = page.getByTestId("share-stats-dialog");
 		const preview = page.getByTestId("share-stats-preview");
 		await expect(preview).toBeVisible({ timeout: 30000 });
 
-		for (const card of ["Honours", "Badges", "Best partnerships", "Best streaks", "Favourite opponents", "Team by team", "Single match", "Player comparison"]) {
+		for (const card of ["Honours", "Badges", "Best partnerships", "Best streaks", "Favourite opponents", "Team by team", "Best match"]) {
 			const drawn = page.waitForResponse((response) => response.url().includes("/api/share/"), { timeout: 30000 });
-			await dialog.getByRole("button", { name: card }).click();
-			if (card === "Player comparison") {
-				await expect(dialog.getByText("Choose a player to compare with.")).toBeVisible();
-				const players = page.getByTestId("share-stats-second-player");
-				await expect(players).toBeEnabled({ timeout: 30000 });
-				await players.selectOption({ index: 1 });
-			}
+			await page.getByTestId("share-stats-card").selectOption({ label: card });
 			expect((await drawn).status(), card).toBe(200);
 			await expect(preview, card).toBeVisible();
 		}
 	});
 
-	test("9.6. an older game can be chosen for the single match card", async ({ page }) => {
+	test("9.6. any game can be chosen for the match card", async ({ page }) => {
 		const drawn = new Map<string, number>();
 		page.on("response", (response) => {
 			const fixture = new URL(response.url()).searchParams.get("fixture");
@@ -83,15 +76,60 @@ test.describe("Cross-Cutting Tests", () => {
 		});
 		await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
 		await page.getByTestId("share-stats-button").click();
-		await page.getByTestId("share-stats-dialog").getByRole("button", { name: "Single match" }).click();
+		await page.getByTestId("share-stats-card").selectOption({ label: "Best match" });
+		const season = page.getByTestId("share-stats-season");
+		await expect.poll(() => season.locator("option").count(), { timeout: 30000 }).toBeGreaterThan(1);
+		await season.selectOption({ index: 1 });
 		const game = page.getByTestId("share-stats-game");
-		await expect(game).toBeEnabled({ timeout: 30000 });
-		const latest = await game.inputValue();
-		await page.getByTestId("share-stats-season").selectOption({ index: 1 });
-		await expect.poll(() => game.inputValue(), { timeout: 30000 }).not.toBe(latest);
-		await expect.poll(() => game.inputValue()).not.toBe("");
+		await expect.poll(() => game.inputValue(), { timeout: 30000 }).not.toBe("");
 		const chosen = await game.inputValue();
 		await expect.poll(() => drawn.get(chosen), { timeout: 30000 }).toBe(200);
 		await expect(page.getByTestId("share-stats-preview")).toBeVisible({ timeout: 30000 });
 	});
+
+	test("9.7. two players' comparison can be shared from the comparison page", async ({ page }) => {
+		await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
+		await clickStatsSubPage(page, "comparison");
+		const share = page.getByTestId("share-comparison-button");
+		await expect(page.getByText("Select Second Player to begin the comparison")).toBeVisible({ timeout: 30000 });
+		await expect(share).toHaveCount(0);
+
+		await page.getByRole("button", { name: "Select Second Player" }).click();
+		await page.getByPlaceholder(/characters|filter players/).fill("Oli Goddard");
+		await page.getByRole("option", { name: /Oli Goddard/ }).click();
+		const drawn = page.waitForResponse((response) => response.url().includes("/api/share/comparison"), { timeout: 60000 });
+		await share.click({ timeout: 30000 });
+		expect(new URL((await drawn).url()).searchParams.get("with")).toBe("Oli Goddard");
+		await expect(page.getByTestId("share-stats-preview")).toBeVisible({ timeout: 30000 });
+		await expect(page.getByTestId("share-stats-card")).toHaveCount(0);
+	});
+
+	for (const [number, kind, titles] of [
+		["9.8", "team", ["Season summary", "Top 5 players", "Recent form", "Season by season", "Streaks", "Best season finish"]],
+		["9.9", "club", ["Club in numbers", "Top 5 players", "Team v team", "Top partnerships", "Season by season", "Weekend round-up"]],
+	] as const) {
+		test(`${number}. every ${kind} share card draws a picture`, async ({ page }) => {
+			test.setTimeout(180000);
+			await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
+			await clickStatsSubPage(page, `${kind}-stats`);
+			await page.getByTestId(`share-${kind}-stats-button`).click({ timeout: 45000 });
+			const preview = page.getByTestId("share-stats-preview");
+			await expect(preview).toBeVisible({ timeout: 45000 });
+			const card = page.getByTestId("share-stats-card");
+			expect((await card.locator("option").allTextContents()).map((title) => title.trim())).toEqual(titles);
+
+			for (const title of titles.slice(1)) {
+				const drawn = page.waitForResponse((response) => response.url().includes(`/api/share/${kind}-`), { timeout: 45000 });
+				await card.selectOption({ label: title });
+				expect((await drawn).status(), title).toBe(200);
+				await expect(preview, title).toBeVisible();
+			}
+
+			await card.selectOption({ label: "Top 5 players" });
+			const ranked = page.waitForResponse((response) => response.url().includes("stat=goals"), { timeout: 45000 });
+			await page.getByTestId("share-stats-ranking").selectOption({ label: "Goals" });
+			expect((await ranked).status()).toBe(200);
+			await expect(preview).toBeVisible();
+		});
+	}
 });

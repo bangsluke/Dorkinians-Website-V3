@@ -23,10 +23,55 @@ export const SHARE_CARDS = [
 	{ id: "streaks", title: "Best streaks", description: "Your longest runs" },
 	{ id: "opponents", title: "Favourite opponents", description: "Your record against the teams you've played most" },
 	{ id: "teams", title: "Team by team", description: "Appearances and goals for each XI" },
-	{ id: "match", title: "Single match", description: "Your numbers from one game" },
+	{ id: "match", title: "Best match", description: "Your top fantasy points game, or any you choose" },
+	{ id: "team-summary", title: "Season summary", description: "Results and goals for the games in your filters" },
+	{ id: "team-top-players", title: "Top 5 players", description: "The team's leaders for the stat you choose" },
+	{ id: "team-form", title: "Recent form", description: "The last 10 results with scores" },
+	{ id: "team-seasons", title: "Season by season", description: "Goals and wins each season" },
+	{ id: "team-streaks", title: "Streaks", description: "The team's current and best runs" },
+	{ id: "team-finish", title: "Best season finish", description: "The team's highest league position" },
+	{ id: "club-numbers", title: "Club in numbers", description: "Games, goals and players used across the club" },
+	{ id: "club-top-players", title: "Top 5 players", description: "The whole club's leaders for the stat you choose" },
+	{ id: "club-teams", title: "Team v team", description: "Every XI's win percentage side by side" },
+	{ id: "club-partnerships", title: "Top partnerships", description: "The pairs who win most together" },
+	{ id: "club-seasons", title: "Season by season", description: "Goals and games each season" },
+	{ id: "club-round-up", title: "Weekend round-up", description: "Every XI's latest result this season" },
 ] as const;
 
 export type ShareCardId = (typeof SHARE_CARDS)[number]["id"];
+
+/** Whose stats a card shows */
+export type ShareKind = "player" | "team" | "club";
+
+export function cardKind(card: ShareCardId): ShareKind {
+	return card.startsWith("team-") ? "team" : card.startsWith("club-") ? "club" : "player";
+}
+
+/** The dialog's list. A comparison needs two names, so it is shared from the Player Comparison page instead. */
+export function cardsFor(kind: ShareKind) {
+	return SHARE_CARDS.filter((card) => cardKind(card.id) === kind && card.id !== "comparison");
+}
+
+/** What the top 5 can be ranked by, with the names the Stats pages use. */
+export const TOP_STATS = {
+	fantasyPoints: "Fantasy points",
+	goals: "Goals",
+	assists: "Assists",
+	goalInvolvements: "Goal involvements",
+	appearances: "Appearances",
+	mom: "Man of the match",
+	cleanSheets: "Clean sheets",
+	saves: "Saves",
+	minutes: "Minutes",
+} as const;
+
+export type TopStat = keyof typeof TOP_STATS;
+
+export function isTopStat(value: string): value is TopStat {
+	return Object.keys(TOP_STATS).includes(value);
+}
+
+export const isTopPlayersCard = (card: ShareCardId): boolean => card === "team-top-players" || card === "club-top-players";
 
 export const SHARE_SIZES = {
 	portrait: { width: 1080, height: 1350, label: "Post" },
@@ -44,10 +89,15 @@ export function isShareSize(value: string): value is ShareSize {
 	return Object.keys(SHARE_SIZES).includes(value);
 }
 
-/** `with` is the second player of a comparison, `fixture` the game of a single match card. */
-export type ShareChoice = { with?: string; fixture?: string };
+/**
+ * `with` is the second player of a comparison. `fixture` picks a game for the match card, which otherwise shows the best one.
+ * `stat` ranks a top 5.
+ */
+export type ShareChoice = { with?: string; fixture?: string; stat?: TopStat };
 
-export function shareImageUrl(card: ShareCardId, size: ShareSize, playerName: string, filters: unknown, choice: ShareChoice = {}): string {
-	const params = new URLSearchParams({ player: playerName, size, filters: JSON.stringify(filters), ...choice });
+/** `name` is a player or a team, and unused for the club. */
+export function shareImageUrl(card: ShareCardId, size: ShareSize, name: string, filters: unknown, choice: ShareChoice = {}): string {
+	const kind = cardKind(card);
+	const params = new URLSearchParams({ ...(kind !== "club" && { [kind]: name }), size, filters: JSON.stringify(filters), ...choice });
 	return `/api/share/${card}?${params}`;
 }

@@ -20,6 +20,8 @@ import { TooltipSurface, TooltipArrow, ChartTooltip, FloatingTooltipTrigger, Hov
 import { useToast } from "@/lib/hooks/useToast";
 import { log } from "@/lib/utils/logger";
 import Button from "@/components/ui/Button";
+import ShareStatsButton from "@/components/stats/share/ShareStatsButton";
+import { findDorkiniansRow } from "@/lib/league/dorkiniansRow";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackStatsStatSelected, trackTeamStatsTeamSelected } from "@/lib/analytics/statsTracking";
 import { trackEvent } from "@/lib/utils/trackEvent";
@@ -2335,41 +2337,7 @@ export default function TeamStats() {
 																	</thead>
 																	<tbody>
 																		{bestSeasonFinishData.table.map((entry, index) => {
-																			// Match only the specific team being queried, not all Dorkinians teams
-																			const teamKey = bestSeasonFinishData.teamKey || selectedTeam;
-																			const teamNameLower = entry.team.toLowerCase();
-																			
-																			// Check if this is the specific Dorkinians team
-																			let isSpecificTeam = false;
-																			if (teamNameLower.includes("dorkinians")) {
-																				if (teamKey === "1s") {
-																					// 1st XI can be just "Dorkinians" or "Dorkinians 1st"
-																					isSpecificTeam = teamNameLower === "dorkinians" || 
-																						(teamNameLower.startsWith("dorkinians ") && 
-																						!teamNameLower.match(/\b(2nd|3rd|4th|5th|6th|7th|8th|ii|iii|iv|v|vi|vii|viii)\b/));
-																				} else {
-																					// Map team keys to both ordinals and Roman numerals
-																					const matchPatterns: { [key: string]: string[] } = {
-																						"2s": ["2nd", "ii"],
-																						"3s": ["3rd", "iii"],
-																						"4s": ["4th", "iv"],
-																						"5s": ["5th", "v"],
-																						"6s": ["6th", "vi"],
-																						"7s": ["7th", "vii"],
-																						"8s": ["8th", "viii"],
-																					};
-																					const patterns = matchPatterns[teamKey];
-																					if (patterns) {
-																						// Check if entry contains any of the matching patterns
-																						isSpecificTeam = patterns.some(pattern => {
-																							// Use word boundary for Roman numerals and ordinals
-																							const regex = new RegExp(`\\b${pattern}\\b`, 'i');
-																							return regex.test(teamNameLower);
-																						});
-																					}
-																				}
-																			}
-																			
+																			const isSpecificTeam = entry === findDorkiniansRow(bestSeasonFinishData.table, bestSeasonFinishData.teamKey || selectedTeam);
 																			return (
 																				<tr
 																					key={index}
@@ -2450,6 +2418,9 @@ export default function TeamStats() {
 									dataTableContent
 								)
 							)}
+							<div className='mt-4 flex justify-center pb-8 md:pb-12'>
+								<ShareStatsButton kind='team' name={selectedTeam} filters={{ ...playerFilters, teams: [] }} testId='share-team-stats-button' />
+							</div>
 						</>
 					);
 					})()}
