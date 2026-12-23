@@ -68,6 +68,11 @@ const nextConfig = {
 		agentUpgrade: "security",
 	},
 	// output: 'export', // Disabled to enable API routes
+	typescript: {
+		// Netlify installs without dev packages, so the type packages this check needs are missing there.
+		// Types are still checked by local builds and by `npm run type-check`.
+		ignoreBuildErrors: process.env.NETLIFY === "true",
+	},
 	// Read from disk by the share card route, so it must be packaged with that function
 	outputFileTracingIncludes: { "/api/share/[card]": ["./public/icons/icon-192x192.png"] },
 	images: {

@@ -39,14 +39,20 @@ async function ask(page: Page, question: string) {
 test.use({ serviceWorkers: "block" });
 
 test.describe("Reliability", () => {
-	test("11.1. signed-out visitors cannot use admin APIs or start a seed", async ({ request }) => {
+	test("11.1. signed-out visitors cannot use admin APIs or start a seed", async ({ request, baseURL }) => {
 		const calls = [
 			request.get("/api/admin/unanswered-questions"),
 			request.get("/api/admin/seeder/jobs"),
 			request.get("/api/admin/last-seed-run"),
-			request.post("/api/trigger-seed", { headers: CSRF, data: {} }),
 		];
 		for (const response of await Promise.all(calls)) expect(response.status(), response.url()).toBe(401);
+
+		// Never send this to a deployed site: if the protection were missing, it would start a real production seed.
+		// __tests__/unit/security covers the seed checks everywhere else.
+		if (["localhost", "127.0.0.1"].includes(new URL(baseURL ?? "").hostname)) {
+			const seed = await request.post("/api/trigger-seed", { headers: CSRF, data: {} });
+			expect(seed.status(), seed.url()).toBe(401);
+		}
 	});
 
 	test("11.2. chatbot api rejects empty and over-long questions", async ({ request }) => {
