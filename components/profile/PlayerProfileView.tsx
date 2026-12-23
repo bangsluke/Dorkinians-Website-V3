@@ -13,6 +13,8 @@ import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { generatePageCacheKey } from "@/lib/utils/pageCache";
 import { pickDefaultCalendarYear, wrappedFriendliesQuery } from "@/lib/wrapped/periodFilter";
+import ShareStatsButton, { ShareStatsDialogHost } from "@/components/stats/share/ShareStatsButton";
+import { ALL_GAMES_FILTERS } from "@/lib/share/cards";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { isCalendarWrappedPromoMonth, isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
 import { playerNameToWrappedSlug } from "@/lib/wrapped/slug";
@@ -724,6 +726,13 @@ export default function PlayerProfileView({
 								<HeadlineStat label='Teams played for' value={playerData?.numberTeamsPlayedFor ?? 0} />
 							</div>
 						</div>
+
+						{playerName ? (
+							<div className='flex justify-center'>
+								<ShareStatsButton playerName={playerName} filters={ALL_GAMES_FILTERS} />
+								<ShareStatsDialogHost />
+							</div>
+						) : null}
 
 						{featureFlags.achievementBadges ? (
 							<div

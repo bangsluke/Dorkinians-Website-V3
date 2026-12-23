@@ -1,4 +1,4 @@
-import type { CardContent } from "@/lib/share/cardData";
+import type { CardContent, Tile } from "@/lib/share/cardData";
 
 type Props = { playerName: string; title: string; summary: string; content: CardContent; width: number; height: number; crest: string | null };
 
@@ -7,7 +7,7 @@ const MUTED = "rgba(255,255,255,0.72)";
 const PANEL = "rgba(255,255,255,0.09)";
 const RESULT_COLOURS: Record<string, string> = { W: "#4ADE80", D: "#FACC15", L: "#F87171" };
 
-function Tiles({ tiles, columns, wide }: { tiles: { label: string; value: string }[]; columns: number; wide: boolean }) {
+function Tiles({ tiles, columns, wide }: { tiles: Tile[]; columns: number; wide: boolean }) {
 	const gap = wide ? 16 : 24;
 	const rows: (typeof tiles)[] = [];
 	for (let i = 0; i < tiles.length; i += columns) rows.push(tiles.slice(i, i + columns));
@@ -18,9 +18,10 @@ function Tiles({ tiles, columns, wide }: { tiles: { label: string; value: string
 					{row.map((tile) => (
 						<div
 							key={tile.label}
-							style={{ display: "flex", flexDirection: "column", flex: 1, alignItems: "center", justifyContent: "center", background: PANEL, borderRadius: 28, padding: 12 }}>
+							style={{ display: "flex", flexDirection: "column", flex: 1, alignItems: "center", justifyContent: "center", background: PANEL, borderRadius: 28, padding: wide ? 6 : 12 }}>
 							<div style={{ display: "flex", fontSize: wide ? 60 : 92, fontWeight: 700, color: YELLOW, lineHeight: 1.1 }}>{tile.value}</div>
 							<div style={{ display: "flex", fontSize: wide ? 28 : 34, color: "#fff", textAlign: "center" }}>{tile.label}</div>
+							{tile.note && <div style={{ display: "flex", fontSize: 28, color: MUTED }}>{tile.note}</div>}
 						</div>
 					))}
 				</div>
@@ -43,7 +44,41 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 	// Tallest bar: what is left after the header, legend, labels and footer
 	const barArea = height - (wide ? 480 : height > 1500 ? 980 : 760);
 	const area = content.kind === "form" ? height - 420 : barArea;
-	if (content.kind === "tiles") return <Tiles tiles={content.tiles} columns={wide ? 4 : 2} wide={wide} />;
+	if (content.kind === "tiles") {
+		if (!content.headline) return <Tiles tiles={content.tiles} columns={wide ? 4 : 2} wide={wide} />;
+		// Shrink a long opponent's name to keep the score on one line
+		const headlineSize = Math.min(wide ? 44 : 60, Math.floor((width - 160) / (content.headline.length * 0.56)));
+		return (
+			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 12 : 24 }}>
+				<div style={{ display: "flex", justifyContent: "center", fontSize: headlineSize, fontWeight: 700 }}>{content.headline}</div>
+				<Tiles tiles={content.tiles} columns={wide ? 3 : 2} wide={wide} />
+			</div>
+		);
+	}
+
+	if (content.kind === "versus") {
+		const column = Math.floor((width - (wide ? 96 : 112) - 48) / 3);
+		const nameSize = Math.min(wide ? 32 : 40, Math.floor(column / (Math.max(...content.names.map((name) => name.length)) * 0.58)));
+		const cell = (text: string, colour: string, size: number) => (
+			<div style={{ display: "flex", width: column, justifyContent: "center", textAlign: "center", fontSize: size, fontWeight: 700, color: colour }}>{text}</div>
+		);
+		return (
+			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 8 : 16 }}>
+				<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px" }}>
+					{cell(content.names[0], "#fff", nameSize)}
+					{cell("v", MUTED, wide ? 28 : 34)}
+					{cell(content.names[1], "#fff", nameSize)}
+				</div>
+				{(wide ? content.rows.slice(0, 5) : content.rows).map((row) => (
+					<div key={row.label} style={{ display: "flex", flexGrow: 1, maxHeight: 150, alignItems: "center", justifyContent: "space-between", background: PANEL, borderRadius: 18, padding: "0 24px" }}>
+						{cell(row.values[0], row.better === 0 ? YELLOW : "#fff", wide ? 40 : 60)}
+						<div style={{ display: "flex", width: column, justifyContent: "center", fontSize: wide ? 28 : 34 }}>{row.label}</div>
+						{cell(row.values[1], row.better === 1 ? YELLOW : "#fff", wide ? 40 : 60)}
+					</div>
+				))}
+			</div>
+		);
+	}
 
 	if (content.kind === "bars") {
 		const max = Math.max(1, ...content.bars.flatMap((bar) => [bar.value, bar.secondary]));
@@ -105,7 +140,11 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 	}
 
 	const rows = wide ? content.rows.slice(0, content.tiles.length ? 2 : 4) : content.rows;
-	const hidden = content.hidden + content.rows.length - rows.length;
+	const hidden = content.hidden === null ? 0 : content.hidden + content.rows.length - rows.length;
+	const rowHeight = wide ? 56 : height > 1500 && content.tiles.length === 0 ? 120 : 84;
+	// Satori needs a fixed width to cut a long name short, so leave what the right-hand text doesn't use
+	const rowFont = wide ? 28 : 34;
+	const detailWidth = Math.max(0, ...rows.map((row) => row.detail.length)) * rowFont * 0.5;
 	return (
 		<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 12 : 20 }}>
 			{content.tiles.length > 0 && (
@@ -114,8 +153,8 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 				</div>
 			)}
 			{rows.map((row, index) => (
-				<div key={index} style={{ display: "flex", height: wide ? 56 : 84, alignItems: "center", justifyContent: "space-between", background: PANEL, borderRadius: 18, padding: "0 28px", fontSize: wide ? 28 : 34 }}>
-					<div style={{ display: "block", width: width - 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.title}</div>
+				<div key={index} style={{ display: "flex", height: rowHeight, alignItems: "center", justifyContent: "space-between", background: PANEL, borderRadius: 18, padding: "0 28px", fontSize: rowFont }}>
+					<div style={{ display: "block", width: width - 200 - detailWidth, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.title}</div>
 					<div style={{ display: "flex", color: YELLOW }}>{row.detail}</div>
 				</div>
 			))}

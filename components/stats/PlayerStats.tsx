@@ -4635,7 +4635,6 @@ export default function PlayerStats() {
 						</HoverTooltip>
 					</div>
 					<PlayerPhoto playerName={selectedPlayer} size={120} priority />
-					<ShareStatsButton playerName={selectedPlayer} filters={playerFilters} />
 				</div>
 				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
 				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
@@ -4666,6 +4665,9 @@ export default function PlayerStats() {
 						dataTableContent
 					)
 				)}
+				<div className='mt-4 flex justify-center'>
+					<ShareStatsButton playerName={selectedPlayer} filters={playerFilters} />
+				</div>
 				
 				{/* COMMENTED OUT: Share Stats functionality - will be re-added in the future */}
 				{/* Share Button */}

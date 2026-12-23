@@ -24,7 +24,7 @@ export const RELEASED_FEATURES = {
 	wrappedLiveBanner: "3.6.1",
 	/** "Include friendlies" checkbox under the profile's Open Wrapped links. */
 	wrappedFriendliesToggle: "3.6.2",
-	/** "Share stats" button and picture cards on Player Stats (components/stats/share). */
+	/** "Share stats" button and picture cards on Player Stats, the stats menu and Profile (components/stats/share). */
 	shareStatsCard: "3.7.1",
 } as const satisfies Record<string, string>;
 

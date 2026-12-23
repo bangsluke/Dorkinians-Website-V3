@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import ShareStatsButton from "./share/ShareStatsButton";
 import { preloadStatsSubPages } from "./statsSubPages";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
 import { useState, useEffect, useMemo } from "react";
@@ -96,7 +97,7 @@ const statsNavigationItems = [
 ];
 
 export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigationMenuProps) {
-	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, cachedPlayerData } = useNavigationStore();
+	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, cachedPlayerData, selectedPlayer, playerFiltersByPage } = useNavigationStore();
 
 	const navigationPages = useMemo(() => {
 		const f = featureFlags;
@@ -466,14 +467,23 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 							</div>
 						</div>
 						
-						{/* Yellow Close Button at Bottom - Always Visible */}
-						<div className='flex-shrink-0 flex justify-center p-4 border-t border-[var(--color-border)]' style={{ backgroundColor: 'var(--color-background)' }}>
+						{/* Share and Close Buttons at Bottom - Always Visible */}
+						<div className='flex-shrink-0 flex items-center justify-center gap-3 p-4 border-t border-[var(--color-border)]' style={{ backgroundColor: 'var(--color-background)' }}>
+							{selectedPlayer && (
+								<ShareStatsButton
+									playerName={selectedPlayer}
+									filters={playerFiltersByPage["player-stats"]}
+									testId='share-stats-button-menu'
+									onOpen={onClose}
+								/>
+							)}
 							<motion.div
 								whileHover={{ scale: 1.02 }}
 								whileTap={{ scale: 0.98 }}>
 								<Button
 									variant="secondary"
 									size="sm"
+									className='min-h-[44px]'
 									onClick={onClose}>
 									Close
 								</Button>
