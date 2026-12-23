@@ -9,6 +9,7 @@ function sanitizeMailHeader(str: string): string {
 
 // Rate limiting: 2 requests per 10 seconds (using centralized Redis-based limiter)
 const dataRemovalRateLimiter = createRateLimiter({
+	name: "data-removal",
 	windowMs: 10 * 1000, // 10 seconds
 	maxRequests: 2, // 2 requests per window
 });
@@ -128,6 +129,12 @@ export async function POST(request: NextRequest) {
 		// Validate required fields
 		if (!name || !version || !timestamp) {
 			return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
+		}
+
+		// Validate types and lengths, so nobody can send huge emails through the form
+		const fields: [unknown, number][] = [[name, 100], [version, 50], [timestamp, 50]];
+		if (fields.some(([value, max]) => typeof value !== "string" || value.length > max)) {
+			return NextResponse.json({ success: false, message: "Name is too long" }, { status: 400 });
 		}
 
 		// Send email

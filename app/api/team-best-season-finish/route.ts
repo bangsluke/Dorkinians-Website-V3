@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAvailableSeasons, getSeasonDataFromJSON, getCurrentSeasonDataFromNeo4j, normalizeSeasonFormat, type LeagueTableEntry, type TeamLeagueData } from "@/lib/services/leagueTableService";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 
 const corsHeaders = {
@@ -286,7 +288,10 @@ async function findBestSeasonFinish(teamKey: string): Promise<{ season: string; 
 	}
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const { teamName, season } = body;
@@ -343,9 +348,10 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json(
 			{ 
 				error: "Failed to fetch best season finish data",
-				details: error instanceof Error ? error.message : String(error)
 			},
 			{ status: 500, headers: corsHeaders }
 		);
 	}
 }
+
+export const POST = withStatsCache("/api/team-best-season-finish", handlePost);

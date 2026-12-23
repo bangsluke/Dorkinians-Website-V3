@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { preloadStatsSubPages } from "./statsSubPages";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
 import { useState, useEffect, useMemo } from "react";
 import Button from "@/components/ui/Button";
@@ -95,7 +96,7 @@ const statsNavigationItems = [
 ];
 
 export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigationMenuProps) {
-	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, preloadStatsData, cachedPlayerData } = useNavigationStore();
+	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, cachedPlayerData } = useNavigationStore();
 
 	const navigationPages = useMemo(() => {
 		const f = featureFlags;
@@ -156,15 +157,10 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 		return initial;
 	});
 
-	// Trigger preload when menu opens
+	// Load the sub-pages' code when the menu opens; their data loads when one is chosen
 	useEffect(() => {
-		if (isOpen) {
-			// Start preloading asynchronously - don't await, let it run in background
-			preloadStatsData().catch(() => {
-				// Silently fail - preloading is best effort
-			});
-		}
-	}, [isOpen, preloadStatsData]);
+		if (isOpen) preloadStatsSubPages();
+	}, [isOpen]);
 
 	// Sync expansion state with current page when menu opens or page changes
 	useEffect(() => {

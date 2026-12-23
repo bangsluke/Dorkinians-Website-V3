@@ -1,4 +1,4 @@
-import { isFirstXiLabel, parseBadgeId } from "@/app/api/player-badges/route";
+import { isFirstXiLabel, parseBadgeId } from "@/lib/badges/badgeIds";
 
 describe("parseBadgeId", () => {
 	it("parses simple badge keys", () => {

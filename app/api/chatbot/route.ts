@@ -1,9 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { MAX_QUESTION_LENGTH } from "@/lib/config/chatbotLimits";
 import { chatbotService, QuestionContext } from "@/lib/services/chatbotService";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
 import { chatbotRateLimiter } from "@/lib/middleware/rateLimiter";
 import { sanitizeError } from "@/lib/utils/errorSanitizer";
 import { log, logError, logRequest } from "@/lib/utils/logger";
+
+const shortText = z.string().max(200);
+const questionSchema = z.object({
+	question: z
+		.string({ error: "Question is required and must be a string" })
+		.trim()
+		.min(1, "Question is required and must be a string")
+		.max(MAX_QUESTION_LENGTH, `Question too long. Maximum ${MAX_QUESTION_LENGTH} characters allowed.`),
+	userContext: z.string().max(200, "User context too long. Maximum 200 characters allowed.").optional(),
+	sessionId: shortText.optional(),
+	conversationHistory: z
+		.array(
+			z.object({
+				question: z.string().max(1000),
+				entities: z.array(shortText).max(50),
+				metrics: z.array(shortText).max(50),
+				timestamp: shortText,
+			}),
+		)
+		.max(10)
+		.optional(),
+});
 
 // CORS headers with security headers - dynamically set origin based on request
 function getCorsHeaders(requestOrigin?: string | null) {
@@ -77,33 +101,13 @@ export async function POST(request: NextRequest) {
 		}
 	}
 
-	// Input length validation constants
-	const MAX_QUESTION_LENGTH = 1000;
-	const MAX_USER_CONTEXT_LENGTH = 200;
-
 	try {
-		const body: QuestionContext = await request.json();
+		const parsed = questionSchema.safeParse(await request.json().catch(() => null));
+		if (!parsed.success) {
+			return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400, headers: getCorsHeaders(origin) });
+		}
+		const body: QuestionContext = parsed.data;
 		const { question } = body;
-
-		if (!question || typeof question !== "string") {
-			return NextResponse.json({ error: "Question is required and must be a string" }, { status: 400, headers: getCorsHeaders(origin) });
-		}
-
-		// Validate question length
-		if (question.length > MAX_QUESTION_LENGTH) {
-			return NextResponse.json(
-				{ error: `Question too long. Maximum ${MAX_QUESTION_LENGTH} characters allowed.` },
-				{ status: 400, headers: getCorsHeaders(origin) }
-			);
-		}
-
-		// Validate user context length if provided
-		if (body.userContext && typeof body.userContext === "string" && body.userContext.length > MAX_USER_CONTEXT_LENGTH) {
-			return NextResponse.json(
-				{ error: `User context too long. Maximum ${MAX_USER_CONTEXT_LENGTH} characters allowed.` },
-				{ status: 400, headers: getCorsHeaders(origin) }
-			);
-		}
 
 		// Log request (sanitized in production)
 		logRequest("Chatbot question received", {

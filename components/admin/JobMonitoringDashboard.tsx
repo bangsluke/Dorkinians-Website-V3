@@ -11,6 +11,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { killJob as killJobUtil } from '@/lib/jobUtils';
+import { adminSeederUrl } from '@/lib/admin/seederEndpoints';
+import { getCsrfHeaders } from '@/lib/middleware/csrf';
 import { useToast } from '@/lib/hooks/useToast';
 import { HoverTooltip } from '@/components/ui/Tooltip';
 
@@ -75,18 +77,10 @@ const JobMonitoringDashboard: React.FC = () => {
   // Toast notification state
   const { showToast: showGlobalToast } = useToast();
 
-  // Helper function to build API URLs with proper path handling
-  const buildApiUrl = (path: string): string => {
-    const baseUrl = process.env.NEXT_PUBLIC_HEROKU_SEEDER_URL || 'https://dorkinians-database-v3-0e9a731483c7.herokuapp.com';
-    const cleanBaseUrl = baseUrl.replace(/\/$/, ''); // Remove trailing slash
-    const cleanPath = path.startsWith('/') ? path : `/${path}`; // Ensure path starts with /
-    return `${cleanBaseUrl}${cleanPath}`;
-  };
-
   // Fetch job analyses
   const fetchJobAnalyses = async () => {
     try {
-      const response = await fetch(buildApiUrl('/api/debug/jobs'));
+      const response = await fetch(adminSeederUrl('/api/debug/jobs'));
       if (response.ok) {
         const data = await response.json();
         setAnalyses(data.analyses || []);
@@ -102,7 +96,7 @@ const JobMonitoringDashboard: React.FC = () => {
   // Fetch storage statistics
   const fetchStorageStats = async () => {
     try {
-      const response = await fetch(buildApiUrl('/api/storage/stats'));
+      const response = await fetch(adminSeederUrl('/api/storage/stats'));
       if (response.ok) {
         const data = await response.json();
         setStorageStats(data.stats);
@@ -117,7 +111,7 @@ const JobMonitoringDashboard: React.FC = () => {
   // Fetch current jobs
   const fetchCurrentJobs = async () => {
     try {
-      const response = await fetch(buildApiUrl('/jobs'));
+      const response = await fetch(adminSeederUrl('/jobs'));
       if (response.ok) {
         const data = await response.json();
         setCurrentJobs(data.jobs || []);
@@ -137,7 +131,7 @@ const JobMonitoringDashboard: React.FC = () => {
   // Fetch detailed job analysis
   const fetchJobAnalysis = async (jobId: string) => {
     try {
-      const response = await fetch(buildApiUrl(`/api/debug/jobs/${jobId}`));
+      const response = await fetch(adminSeederUrl(`/api/debug/jobs/${jobId}`));
       if (response.ok) {
         const data = await response.json();
         setSelectedJob(data.analysis);
@@ -156,7 +150,7 @@ const JobMonitoringDashboard: React.FC = () => {
     setError(null);
     if (!jobId) return;
     try {
-      const res = await fetch(buildApiUrl(`/status/${encodeURIComponent(jobId)}`));
+      const res = await fetch(adminSeederUrl(`/status/${encodeURIComponent(jobId)}`));
       if (res.ok) {
         const data = await res.json();
         setLookupResult({ jobId, ...data });
@@ -263,10 +257,11 @@ const JobMonitoringDashboard: React.FC = () => {
     setError(null);
 
     try {
-      const response = await fetch(buildApiUrl('/jobs/clear-all'), {
+      const response = await fetch(adminSeederUrl('/jobs/clear-all'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getCsrfHeaders(),
         },
       });
 

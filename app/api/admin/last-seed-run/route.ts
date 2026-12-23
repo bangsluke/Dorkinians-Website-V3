@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
-import { appConfig } from "@/config-and-release/config";
+import { requireAdminSession } from "@/lib/auth/session";
 import { neo4jService } from "@/lib/neo4j";
 import { parseFailedTestsDetailJson } from "@/lib/utils/failedTestsDetailFormat";
 import { NO_STORE } from "@/lib/utils/publicCacheHeaders";
@@ -30,22 +29,6 @@ function toPlainBoolean(value: unknown): boolean | null {
 	return null;
 }
 
-async function requireAdminSession(): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
-	const session = await getSession();
-	const email = session?.user?.email?.toLowerCase();
-	const authorized = appConfig.contact.toLowerCase();
-	if (!email || email !== authorized) {
-		return {
-			ok: false,
-			response: NextResponse.json(
-				{ error: "Unauthorized" },
-				{ status: 401, headers: { "Cache-Control": NO_STORE } },
-			),
-		};
-	}
-	return { ok: true };
-}
-
 async function loadSeedRunLogNode(): Promise<Record<string, unknown> | null> {
 	const connected = await neo4jService.connect();
 	if (!connected) {
@@ -67,10 +50,8 @@ async function loadSeedRunLogNode(): Promise<Record<string, unknown> | null> {
 
 export async function GET(request: NextRequest) {
 	try {
-		const authCheck = await requireAdminSession();
-		if (!authCheck.ok) {
-			return authCheck.response;
-		}
+		const denied = await requireAdminSession();
+		if (denied) return denied;
 
 		const download = request.nextUrl.searchParams.get("download");
 		const props = await loadSeedRunLogNode();
@@ -137,7 +118,7 @@ export async function GET(request: NextRequest) {
 	} catch (error) {
 		console.error("last-seed-run: failed", error);
 		return NextResponse.json(
-			{ error: error instanceof Error ? error.message : "Failed to load last seed run" },
+			{ error: "Failed to load last seed run" },
 			{ status: 500, headers: { "Cache-Control": NO_STORE } },
 		);
 	}

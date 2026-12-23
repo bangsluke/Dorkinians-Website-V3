@@ -8,7 +8,7 @@ interface CachedResponse<T> {
 }
 
 /** Bump when cached payload semantics change (e.g. live impact fill on player-data GET). */
-const REDIS_KEY_PREFIX = "apiCache:v2:";
+const REDIS_KEY_PREFIX = `apiCache:v2:${process.env.NODE_ENV === "production" ? "" : `${process.env.NODE_ENV}:`}`;
 
 /**
  * Upstash may return: bare payload, legacy {data,timestamp,ttl} envelope, or a JSON string.
@@ -37,6 +37,8 @@ export function normalizeRedisCacheValue<T>(remote: unknown): T | null {
 	}
 	return value as T;
 }
+
+const MAX_MEMORY_ENTRIES = 500;
 
 class APICache {
 	private cache: Map<string, CachedResponse<unknown>>;
@@ -70,6 +72,11 @@ class APICache {
 
 	// Set cache with optional custom TTL (in-process only)
 	set<T>(key: string, data: T, ttl?: number): void {
+		// Keys include request filters, so cap the map; the oldest entry goes first
+		if (!this.cache.has(key) && this.cache.size >= MAX_MEMORY_ENTRIES) {
+			const oldest = this.cache.keys().next().value;
+			if (oldest !== undefined) this.cache.delete(oldest);
+		}
 		this.cache.set(key, {
 			data,
 			timestamp: Date.now(),

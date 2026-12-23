@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
 import type { Record as Neo4jRecord } from "neo4j-driver";
-import { buildFilterConditions } from "@/app/api/player-data/route";
+import { buildFilterConditions } from "@/lib/stats/filterConditions";
 
 const corsHeaders = {
 	"Access-Control-Allow-Origin": "*",

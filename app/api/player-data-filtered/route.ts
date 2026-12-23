@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 import {
 	buildFilteredImpactWithQuery,
@@ -13,7 +14,7 @@ import {
 	type PlayerFixtureMateRow,
 	PLAYER_GRAPH_INSIGHT_PROPERTY_RETURN,
 	PLAYER_STREAK_PROPERTY_RETURN,
-} from "../player-data/route";
+} from "@/lib/stats/playerDataQueries";
 import type { PlayerData } from "@/lib/stores/navigation";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
 import { dataApiRateLimiter } from "@/lib/middleware/rateLimiter";
@@ -83,7 +84,7 @@ export async function OPTIONS() {
 	return new NextResponse(null, { status: 200, headers: corsHeaders });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest): Promise<NextResponse> {
 	// Apply rate limiting
 	const rateLimitResponse = await dataApiRateLimiter(request);
 	if (rateLimitResponse) {
@@ -506,3 +507,4 @@ ${PLAYER_STREAK_PROPERTY_RETURN}
 	}
 }
 
+export const POST = withStatsCache("/api/player-data-filtered", handlePost);

@@ -2,22 +2,13 @@
 
 import React from "react";
 import { motion, PanInfo, AnimatePresence } from "framer-motion";
+import { ShareStatsDialogHost } from "@/components/stats/share/ShareStatsButton";
 import { useEffect, useState } from "react";
-import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
-import PlayerStats from "./PlayerStats";
-import TeamStats from "./TeamStats";
-import ClubStats from "./ClubStats";
-import Comparison from "./Comparison";
+import { useNavigationStore } from "@/lib/stores/navigation";
+import { preloadStatsSubPages, statsSubPages } from "./statsSubPages";
+import { prefetchPage } from "@/lib/utils/prefetchPage";
 import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { log } from "@/lib/utils/logger";
-
-// Define page arrays outside component to avoid dependency issues
-const statsSubPages = [
-	{ id: "player-stats" as StatsSubPage, component: PlayerStats, label: "Player Stats" },
-	{ id: "team-stats" as StatsSubPage, component: TeamStats, label: "Team Stats" },
-	{ id: "club-stats" as StatsSubPage, component: ClubStats, label: "Club Stats" },
-	{ id: "comparison" as StatsSubPage, component: Comparison, label: "Player Comparison" },
-];
 
 export default function StatsContainer() {
 	const { currentStatsSubPage, setStatsSubPage, nextStatsSubPage, previousStatsSubPage, currentMainPage } = useNavigationStore();
@@ -98,6 +89,16 @@ export default function StatsContainer() {
 	// If current page is not found, default to the first page (Player Stats)
 	const validCurrentIndex = currentIndex >= 0 ? currentIndex : 0;
 	const currentPage = statsSubPages[validCurrentIndex];
+
+	// Once the page has settled, get the neighbouring sub-pages ready for a swipe
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			preloadStatsSubPages();
+			const next = statsSubPages[validCurrentIndex + 1];
+			if (next) prefetchPage(next.id);
+		}, 4000);
+		return () => clearTimeout(timer);
+	}, [validCurrentIndex]);
 
 	// Auto-switch to Player Stats if current page is not found
 	useEffect(() => {
@@ -235,6 +236,7 @@ export default function StatsContainer() {
 					{currentPage ? React.createElement(currentPage.component) : null}
 				</motion.div>
 			</AnimatePresence>
+			<ShareStatsDialogHost />
 		</div>
 	);
 }

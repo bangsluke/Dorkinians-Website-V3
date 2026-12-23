@@ -106,6 +106,9 @@ jobs:
    - name: Install dependencies
      run: npm ci
 
+   - name: Check types
+     run: npm run type-check
+
    - name: Install Playwright browsers
      run: npx playwright install --with-deps chromium
 

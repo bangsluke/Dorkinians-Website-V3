@@ -1,6 +1,6 @@
 {
 	"name": "dorkinians-website-v3",
-	"version": "3.7.0",
+	"version": "3.7.1",
 	"description": "Dorkinians FC Statistics Website",
 	"private": true,
 	"scripts": {
@@ -109,7 +109,7 @@
 		"@types/node": "^24.7.0",
 		"cross-env": "^10.0.0",
 		"eslint": "^10.14.0",
-		"eslint-config-next": "^0.2.4",
+		"eslint-config-next": "^16.5.3",
 		"jest": "^30.5.2",
 		"jest-environment-jsdom": "^30.3.0",
 		"prettier": "^3.6.2",

@@ -14,6 +14,7 @@ import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import FilterPills from "@/components/filters/FilterPills";
 import dynamic from "next/dynamic";
+import ShareStatsButton from "@/components/stats/share/ShareStatsButton";
 import LazyWhenVisible from "@/components/perf/LazyWhenVisible";
 /* COMMENTED OUT: Share Stats functionality - will be re-added in the future */
 // import ShareableStatsCard from "@/components/stats/ShareableStatsCard";
@@ -4634,6 +4635,7 @@ export default function PlayerStats() {
 						</HoverTooltip>
 					</div>
 					<PlayerPhoto playerName={selectedPlayer} size={120} priority />
+					<ShareStatsButton playerName={selectedPlayer} filters={playerFilters} />
 				</div>
 				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
 				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>

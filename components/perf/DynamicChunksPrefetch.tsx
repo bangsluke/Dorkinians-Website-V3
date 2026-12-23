@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { shouldSkipPrefetch } from "@/lib/utils/prefetchPage";
 
 /**
  * Warm common lazy chunks after first paint so navigating to stats / totw / etc.
@@ -8,6 +9,7 @@ import { useEffect } from "react";
  */
 function prefetchHeavyChunks() {
 	void import("@/components/stats/StatsContainer");
+	void import("@/components/stats/PlayerStats");
 	void import("@/components/totw/TOTWContainer");
 	void import("@/components/club-info/ClubInfoContainer");
 	void import("@/components/pages/Settings");
@@ -16,14 +18,6 @@ function prefetchHeavyChunks() {
 	void import("@/components/chatbot/ChatbotInterface");
 	void import("@/components/home/SeasonWrappedBanner");
 	void import("@/components/profile/PlayerProfileView");
-}
-
-function shouldSkipPrefetch(): boolean {
-	if (typeof navigator === "undefined") return false;
-	const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-	if (conn?.saveData) return true;
-	const effectiveType = conn?.effectiveType;
-	return effectiveType === "slow-2g" || effectiveType === "2g";
 }
 
 export default function DynamicChunksPrefetch() {

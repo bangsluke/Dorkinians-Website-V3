@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_QUESTION_LENGTH } from "@/lib/config/chatbotLimits";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
@@ -510,6 +511,7 @@ export default function ChatbotInterface() {
 							id="chatbot-input"
 							data-testid="chatbot-input"
 							type='text'
+							maxLength={MAX_QUESTION_LENGTH}
 							value={question}
 							onChange={(e) => setQuestion(e.target.value)}
 							placeholder='Ask me about player, club or team stats...'

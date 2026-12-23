@@ -1,15 +1,8 @@
-import { buildFilterConditions, partitionFilterConditions } from "@/app/api/player-data/route";
+import { buildFilterConditions, partitionFilterConditions } from "@/lib/stats/filterConditions";
 import type { PartnershipSortMode } from "@/lib/stats/partnershipSort";
 
 export const CLUB_PARTNERSHIP_MIN_MATCHES = 5;
 export const CLUB_PARTNERSHIP_TOP_LIMIT = 10;
-
-export type ClubPartnershipPair = {
-	player1: string;
-	player2: string;
-	matches: number;
-	winRate: number;
-};
 
 /**
  * Club-wide co-appearance pairs (same fixture), respecting Club Stats filters.
@@ -71,29 +64,4 @@ export function buildClubTopPartnershipsQuery(
 	`;
 
 	return { query, params };
-}
-
-export function sortClubPartnershipPairs(
-	list: ClubPartnershipPair[],
-	mode: PartnershipSortMode,
-): ClubPartnershipPair[] {
-	const copy = [...list];
-	if (mode === "mostGames") {
-		copy.sort(
-			(a, b) =>
-				b.matches - a.matches ||
-				b.winRate - a.winRate ||
-				a.player1.localeCompare(b.player1) ||
-				a.player2.localeCompare(b.player2),
-		);
-		return copy;
-	}
-	copy.sort(
-		(a, b) =>
-			b.winRate - a.winRate ||
-			b.matches - a.matches ||
-			a.player1.localeCompare(b.player1) ||
-			a.player2.localeCompare(b.player2),
-	);
-	return copy;
 }

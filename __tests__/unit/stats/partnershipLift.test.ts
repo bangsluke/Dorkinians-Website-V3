@@ -1,4 +1,6 @@
-import { enrichFilteredPartnershipsWithLift } from "@/app/api/player-data/route";
+import {
+	enrichFilteredPartnershipsWithLift,
+} from "@/lib/stats/playerDataQueries";
 
 describe("enrichFilteredPartnershipsWithLift", () => {
 	it("computes lift as with-mate winRate minus without-mate winRate", () => {

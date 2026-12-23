@@ -31,8 +31,7 @@ import {
 	type TopPlayer,
 	type TopPlayersStatType,
 } from "@/lib/stats/topPlayersUtils";
-import type { PartnershipSortMode } from "@/lib/stats/partnershipSort";
-import { sortClubPartnershipPairs, type ClubPartnershipPair } from "@/lib/stats/clubTopPartnerships";
+import { sortClubPartnershipPairs, type ClubPartnershipPair, type PartnershipSortMode } from "@/lib/stats/partnershipSort";
 import type { RecordingFixture } from "@/lib/utils/recordingsDisplay";
 
 // Dynamically import ResponsiveSankey to reduce initial bundle size (151 KB -> only loads when needed)
@@ -432,7 +431,7 @@ export default function ClubStats() {
 	// Team comparison state
 	const [teamComparisonData, setTeamComparisonData] = useState<any[]>([]);
 	const [isLoadingTeamComparison, setIsLoadingTeamComparison] = useState(false);
-	/** Defer 8× team-data-filtered until idle so key club stats win the network. */
+	/** Defer the team comparison until idle so key club stats win the network. */
 	const [teamComparisonFetchEnabled, setTeamComparisonFetchEnabled] = useState(false);
 	const [visibleTeams, setVisibleTeams] = useState<Set<string>>(new Set());
 	const [clickedCategory, setClickedCategory] = useState<string | null>(null);
@@ -588,7 +587,7 @@ export default function ClubStats() {
 		};
 	}, [filtersKey, playerFilters, hasUnsavedFilters, isFilterSidebarOpen]);
 
-	// Priority 1 (deferred): Team Comparison — 8 parallel team-data-filtered calls
+	// Priority 1 (deferred): Team Comparison, one request for all teams
 	useEffect(() => {
 		if (!playerFilters || !teamComparisonFetchEnabled) return;
 		if (hasUnsavedFilters || isFilterSidebarOpen) return;
@@ -600,38 +599,17 @@ export default function ClubStats() {
 				const csrfHeaders = getCsrfHeaders();
 				
 				const teams = ["1st XI", "2nd XI", "3rd XI", "4th XI", "5th XI", "6th XI", "7th XI", "8th XI"];
-				const promises = teams.map(async (teamName) => {
-					try {
-						// Exclude teams filter to ensure teamName parameter is used for filtering
-						const { teams, ...filtersWithoutTeams } = playerFilters;
-						const requestBody = {
-							teamName: teamName,
-							filters: {
-								...filtersWithoutTeams,
-								teams: [], // Explicitly set empty teams array
-							},
-						};
-						const cacheKey = generatePageCacheKey("stats", "club-stats", "team-comparison", {
-							...requestBody,
-							team: teamName,
-						});
-						const data = await cachedFetch("/api/team-data-filtered", {
-							method: "POST",
-							body: requestBody,
-							headers: csrfHeaders,
-							cacheKey,
-							getCachedPageData,
-							setCachedPageData,
-						});
-						return { team: teamName, data: data.teamData };
-					} catch (error) {
-						log("error", `Error fetching data for ${teamName}:`, error);
-						return null;
-					}
+				// The team filter is cleared so that each team is compared on the other filters alone
+				const requestBody = { teamNames: teams, filters: { ...playerFilters, teams: [] } };
+				const data = await cachedFetch("/api/team-data-filtered", {
+					method: "POST",
+					body: requestBody,
+					headers: csrfHeaders,
+					cacheKey: generatePageCacheKey("stats", "club-stats", "team-comparison", requestBody),
+					getCachedPageData,
+					setCachedPageData,
 				});
-
-				const results = await Promise.all(promises);
-				const validResults = results.filter((r) => r !== null);
+				const validResults: any[] = data.teams ?? [];
 				setTeamComparisonData(validResults);
 				// Initialize visible teams with all teams
 				setVisibleTeams(new Set(validResults.map((r: any) => r.team)));

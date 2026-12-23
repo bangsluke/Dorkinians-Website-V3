@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
-import { buildFilterConditions } from "../player-data/route";
+import { buildFilterConditions } from "@/lib/stats/filterConditions";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
 import { dataApiRateLimiter } from "@/lib/middleware/rateLimiter";
 import { sanitizeError } from "@/lib/utils/errorSanitizer";
@@ -478,7 +479,7 @@ function validateFilters(filters: any): string | null {
 	return null;
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
 	// Apply rate limiting
 	const rateLimitResponse = await dataApiRateLimiter(request);
 	if (rateLimitResponse) {
@@ -491,13 +492,42 @@ export async function POST(request: NextRequest) {
 		return csrfResponse;
 	}
 
+	let body: Record<string, any>;
+	try {
+		body = await request.json();
+	} catch {
+		return NextResponse.json({ error: "Invalid request body" }, { status: 400, headers: corsHeaders });
+	}
+	return Array.isArray(body?.teamNames) ? respondForTeams(body.teamNames, body.filters) : respondForTeam(body ?? {});
+}
+
+const MAX_TEAMS_PER_REQUEST = 10;
+
+/** The Club Stats team comparison: one request instead of one per team. A team that fails is left out. */
+async function respondForTeams(teamNames: unknown[], filters: any): Promise<NextResponse> {
+	if (teamNames.length === 0 || teamNames.length > MAX_TEAMS_PER_REQUEST) {
+		return NextResponse.json({ error: `Between 1 and ${MAX_TEAMS_PER_REQUEST} teams are allowed` }, { status: 400, headers: corsHeaders });
+	}
+	const responses = await Promise.all(teamNames.map((teamName) => respondForTeam({ teamName, filters })));
+	const succeeded = responses.filter((response) => response.ok);
+	if (succeeded.length === 0) return responses[0];
+
+	const teams = await Promise.all(
+		responses.map(async (response, index) => (response.ok ? { team: teamNames[index], data: (await response.json()).teamData } : null)),
+	);
+	// 207 keeps a partial answer out of the server cache, which only stores 200s
+	return NextResponse.json(
+		{ teams: teams.filter((team) => team !== null) },
+		{ status: succeeded.length === responses.length ? 200 : 207, headers: corsHeaders },
+	);
+}
+
+async function respondForTeam({ teamName, filters }: Record<string, any>): Promise<NextResponse> {
 	// Input length validation constants
 	const MAX_TEAM_NAME_LENGTH = 200;
 	const MAX_FILTER_ARRAY_LENGTH = 100;
 
 	try {
-		const body = await request.json();
-		const { teamName, filters } = body;
 
 		// Enhanced validation
 		if (!teamName || typeof teamName !== "string" || teamName.trim() === "") {
@@ -719,3 +749,4 @@ export async function POST(request: NextRequest) {
 	}
 }
 
+export const POST = withStatsCache("/api/team-data-filtered", handlePost);

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 import {
 	buildClubTopPartnershipsQuery,
 	CLUB_PARTNERSHIP_TOP_LIMIT,
-	type ClubPartnershipPair,
 } from "@/lib/stats/clubTopPartnerships";
-import type { PartnershipSortMode } from "@/lib/stats/partnershipSort";
+import type { ClubPartnershipPair, PartnershipSortMode } from "@/lib/stats/partnershipSort";
 
 const corsHeaders = {
 	"Access-Control-Allow-Origin": "*",
@@ -37,7 +38,10 @@ export async function OPTIONS() {
 	return NextResponse.json({}, { headers: corsHeaders });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const filters = body?.filters ?? null;
@@ -78,3 +82,5 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ error: "Failed to fetch club top partnerships" }, { status: 500, headers: corsHeaders });
 	}
 }
+
+export const POST = withStatsCache("/api/club-top-partnerships", handlePost);

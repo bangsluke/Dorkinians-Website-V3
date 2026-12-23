@@ -1,4 +1,6 @@
 // Enhanced trigger-seed function with comprehensive monitoring
+const crypto = require("crypto");
+
 class SimpleEmailService {
 	constructor() {
 		this.config = null;
@@ -590,6 +592,22 @@ const monitorHerokuJob = async (jobId, herokuUrl, maxWaitTime = 35 * 60 * 1000) 
 	};
 };
 
+/**
+ * Only cron-job.org may call this function, with SEED_CRON_SECRET in the x-cron-secret header.
+ * Fails closed when the secret is unset or too short. The admin panel uses /api/trigger-seed instead.
+ */
+function isAuthorizedCronCall(event) {
+	const expected = process.env.SEED_CRON_SECRET || "";
+	const provided = String(event.headers?.["x-cron-secret"] || "");
+	if (expected.length < 32) {
+		console.error("❌ SECURITY: SEED_CRON_SECRET is not set (needs at least 32 characters) - refusing to seed");
+		return false;
+	}
+	// Hash both sides so timingSafeEqual always compares equal lengths
+	const digest = (value) => crypto.createHash("sha256").update(value, "utf8").digest();
+	return crypto.timingSafeEqual(digest(expected), digest(provided));
+}
+
 exports.handler = async (event, context) => {
 	const headers = {
 		"Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "https://dorkinians-website-v3.netlify.app",
@@ -615,6 +633,14 @@ exports.handler = async (event, context) => {
 		};
 	}
 
+	if (!isAuthorizedCronCall(event)) {
+		return {
+			statusCode: 401,
+			headers: { ...headers, "Content-Type": "application/json" },
+			body: JSON.stringify({ success: false, error: "Unauthorized" }),
+		};
+	}
+
 	try {
 		// Force production environment for security
 		const environment = "production";
@@ -628,7 +654,8 @@ exports.handler = async (event, context) => {
 			console.warn("⚠️ TRIGGER: Failed to parse request body:", error.message);
 		}
 
-		const emailConfig = requestBody.emailConfig || {};
+		// Never take the recipient or email flags from the request: this endpoint only serves cron
+		const emailConfig = {};
 		const seasonConfig = {
 			currentSeason: null,
 			useSeasonOverride: false,
@@ -649,8 +676,7 @@ exports.handler = async (event, context) => {
 		console.log(`🔧 TRIGGER: Debug configuration received: ${debug ? "ENABLED ✅" : "DISABLED ❌"}`);
 		console.log(`🔁 TRIGGER: Post-run recycle received: ${postRunRecycle ? "ENABLED ✅" : "DISABLED ❌"}`);
 
-		// Detect if this is a cron job call (no email config) and set defaults
-		const isCronJob = !requestBody.emailConfig || Object.keys(requestBody.emailConfig).length === 0;
+		const isCronJob = true;
 		if (isCronJob) {
 			console.log("🕐 TRIGGER: Detected cron job call - setting default email configuration");
 			emailConfig.emailAddress = "bangsluke@gmail.com";
@@ -927,7 +953,6 @@ exports.handler = async (event, context) => {
 				timestamp: new Date().toISOString(),
 				status: "started",
 				note: "Seeding is running on Heroku. The database service will send a completion email when finished, according to its configuration.",
-				herokuUrl: cleanHerokuUrl,
 				monitoring: {
 					enabled: false
 				}

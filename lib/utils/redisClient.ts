@@ -11,6 +11,12 @@ export function getRedisClient(): Redis | null {
 		return redis;
 	}
 
+	// Second guard behind jest.setup.js: tests share .env with production
+	if (process.env.NODE_ENV === "test") {
+		redis = null;
+		return redis;
+	}
+
 	const url = process.env.UPSTASH_REDIS_REST_URL;
 	const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 	if (!url || !token) {

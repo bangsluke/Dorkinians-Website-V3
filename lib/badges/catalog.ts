@@ -926,6 +926,47 @@ export const BADGE_DEFINITIONS: Record<string, BadgeDefinition> = {
 		},
 		evaluate: (player) => Number(player.weekdayGames ?? 0) || 0,
 	},
+	bench_utility: {
+		name: "Bench Utility",
+		category: "appearances",
+		description: "Come off the bench for the team.",
+		tiers: {
+			bronze: { threshold: 10, description: "Make 10 substitute appearances" },
+			silver: { threshold: 20, description: "Make 20 substitute appearances" },
+			gold: { threshold: 30, description: "Make 30 substitute appearances" },
+			diamond: { threshold: 40, description: "Make 40 substitute appearances" },
+		},
+		evaluate: (player) => Number(player.subAppearances ?? 0) || 0,
+	},
+	points_engine: {
+		name: "Points Engine",
+		category: "performance",
+		description: "Average a high fantasy score per game (min 10 games).",
+		tiers: {
+			bronze: { threshold: 3, description: "Average 3+ fantasy points per game (min 10 games)" },
+			silver: { threshold: 4, description: "Average 4+ fantasy points per game (min 10 games)" },
+			gold: { threshold: 5, description: "Average 5+ fantasy points per game (min 10 games)" },
+			diamond: { threshold: 6, description: "Average 6+ fantasy points per game (min 10 games)" },
+		},
+		evaluate: (player) => {
+			// Match totals, because the imported player total is blank for some players
+			const games = Number(player.matchCount ?? 0) || 0;
+			// A few good games should not outrank a full career
+			return games >= 10 ? Math.round(((Number(player.matchFantasyPoints ?? 0) || 0) / games) * 100) / 100 : 0;
+		},
+	},
+	team_loyalist: {
+		name: "Team Loyalist",
+		category: "special",
+		description: "Keep playing for the same team.",
+		tiers: {
+			bronze: { threshold: 25, description: "Make 25 appearances for one team" },
+			silver: { threshold: 50, description: "Make 50 appearances for one team" },
+			gold: { threshold: 100, description: "Make 100 appearances for one team" },
+			diamond: { threshold: 150, description: "Make 150 appearances for one team" },
+		},
+		evaluate: (player) => Number(player.maxGamesForOneTeam ?? 0) || 0,
+	},
 };
 
 export const BADGE_CATEGORY_ORDER = ["appearances", "performance", "goals", "assists", "defence", "keeping", "special"] as const;
