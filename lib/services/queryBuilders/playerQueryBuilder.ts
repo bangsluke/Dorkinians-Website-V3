@@ -550,7 +550,7 @@ export class PlayerQueryBuilder {
 		// Note: OppositionDetails node is matched in buildPlayerQuery, so we only need to link Fixture to it
 		const hasCompetitionFilter = analysis.competitions && analysis.competitions.length > 0;
 		if (oppositionEntities.length > 0 && !isTeamSpecificMetric && !hasCompetitionFilter) {
-			const oppositionName = oppositionEntities[0];
+			const oppositionName = oppositionEntities[0].replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 			whereConditions.push(`toLower(od.opposition) CONTAINS toLower('${oppositionName}') AND toLower(f.opposition) CONTAINS toLower('${oppositionName}')`);
 		}
 
@@ -1804,7 +1804,7 @@ export class PlayerQueryBuilder {
 				// CRITICAL: Don't add OppositionDetails MATCH if there's a competition filter - competition filters use f.competition, not od.opposition
 				const hasCompetitionFilter = analysis.competitions && analysis.competitions.length > 0;
 				if (oppositionEntities.length > 0 && !isTeamSpecificMetric && !hasCompetitionFilter) {
-					const oppositionName = oppositionEntities[0];
+					const oppositionName = oppositionEntities[0].replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 					query = `
 						MATCH (p:Player {graphLabel: $graphLabel, playerName: $playerName})-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 						MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)

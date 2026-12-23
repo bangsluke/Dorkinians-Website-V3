@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 interface RateLimitConfig {
+	/** Separates this limiter's counts from the others. Without it, stats calls used up the chatbot allowance. */
+	name?: string;
 	windowMs: number;
 	maxRequests: number;
 }
@@ -49,17 +51,27 @@ if (typeof (cleanupInterval as any).unref === "function") {
 	(cleanupInterval as any).unref();
 }
 
+/** Netlify sets x-nf-client-connection-ip itself; a caller can put anything in x-forwarded-for. */
+function getClientIp(request: NextRequest): string {
+	return (
+		request.headers.get("x-nf-client-connection-ip") ||
+		request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+		request.headers.get("x-real-ip") ||
+		"unknown"
+	);
+}
+
 // In-memory rate limiter (fallback)
 function createInMemoryRateLimiter(config: RateLimitConfig) {
 	return async (request: NextRequest): Promise<NextResponse | null> => {
-		const forwarded = request.headers.get("x-forwarded-for");
-		const ip = forwarded ? forwarded.split(",")[0].trim() : request.headers.get("x-real-ip") || "unknown";
+		const ip = getClientIp(request);
 		const now = Date.now();
 
-		const userLimit = rateLimitStore.get(ip);
+		const key = `${config.name ?? "shared"}:${ip}`;
+		const userLimit = rateLimitStore.get(key);
 
 		if (!userLimit || now > userLimit.resetTime) {
-			rateLimitStore.set(ip, {
+			rateLimitStore.set(key, {
 				count: 1,
 				resetTime: now + config.windowMs,
 			});
@@ -99,6 +111,7 @@ function createRedisRateLimiter(config: RateLimitConfig) {
 
 	const ratelimit = new Ratelimit({
 		redis,
+		prefix: `ratelimit:${config.name ?? "shared"}`,
 		limiter: Ratelimit.slidingWindow(config.maxRequests, `${config.windowMs}ms`),
 		analytics: true,
 	});
@@ -114,8 +127,7 @@ function createRedisRateLimiter(config: RateLimitConfig) {
 	let usingFallback = false;
 
 	return async (request: NextRequest): Promise<NextResponse | null> => {
-		const forwarded = request.headers.get("x-forwarded-for");
-		const ip = forwarded ? forwarded.split(",")[0].trim() : request.headers.get("x-real-ip") || "unknown";
+		const ip = getClientIp(request);
 
 		// Circuit breaker: if Redis has failed recently, use fallback immediately
 		const now = Date.now();
@@ -185,16 +197,29 @@ export function createRateLimiter(config: RateLimitConfig) {
 
 // Pre-configured limiters for different endpoint types
 export const chatbotRateLimiter = createRateLimiter({
+	name: "chatbot",
 	windowMs: 60 * 1000, // 1 minute
 	maxRequests: 20, // 20 requests per minute
 });
 
 export const dataApiRateLimiter = createRateLimiter({
+	name: "data",
 	windowMs: 60 * 1000, // 1 minute
 	maxRequests: 60, // 60 requests per minute
 });
 
 export const seedApiRateLimiter = createRateLimiter({
+	name: "seed",
 	windowMs: 60 * 1000, // 1 minute
 	maxRequests: 5, // 5 requests per minute (strict)
+});
+
+/**
+ * Burst guard for the public read-only stats routes. In memory only: a page fires several of these at once, so
+ * a Redis round trip on each would slow every page for a limit that only needs to stop runaway scripts.
+ */
+export const statsReadRateLimiter = createInMemoryRateLimiter({
+	name: "stats-read",
+	windowMs: 60 * 1000,
+	maxRequests: 240,
 });

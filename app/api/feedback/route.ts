@@ -4,6 +4,7 @@ import { createRateLimiter } from "@/lib/middleware/rateLimiter";
 
 // Rate limiting: 2 requests per 10 seconds (using centralized Redis-based limiter)
 const feedbackRateLimiter = createRateLimiter({
+	name: "feedback",
 	windowMs: 10 * 1000, // 10 seconds
 	maxRequests: 2, // 2 requests per window
 });
@@ -130,6 +131,12 @@ export async function POST(request: NextRequest) {
 		// Validate type
 		if (type !== "bug" && type !== "feature") {
 			return NextResponse.json({ success: false, message: "Invalid feedback type" }, { status: 400 });
+		}
+
+		// Validate types and lengths, so nobody can send huge emails through the form
+		const fields: [unknown, number][] = [[name, 100], [message, 5000], [version, 50], [timestamp, 50]];
+		if (fields.some(([value, max]) => typeof value !== "string" || value.length > max)) {
+			return NextResponse.json({ success: false, message: "Name or message is too long" }, { status: 400 });
 		}
 
 		// Send email

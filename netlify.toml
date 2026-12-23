@@ -79,19 +79,11 @@
   status = 200
 
 # Handle API routes - let them pass through to functions (except chatbot which is handled by Next.js)
-[[redirects]]
-  from = "/api/chatbot-test"
-  to = "/.netlify/functions/chatbot-test"
-  status = 200
-
+# /api/trigger-seed is the session-protected Next.js route used by the admin panel. Do not redirect it to the
+# trigger-seed function, which is for cron-job.org only and needs the x-cron-secret header.
 
 # /api/players is handled by Next.js App Router (app/api/players) with Cache-Control + apiCache.
 # Do not redirect to netlify/functions/players — that bypasses Redis/HTTP cache (always ~2s Neo4j).
-
-[[redirects]]
-  from = "/api/trigger-seed"
-  to = "/.netlify/functions/trigger-seed"
-  status = 200
 
 # Debug endpoints - only available in development
 # In production, these should be removed or secured with authentication

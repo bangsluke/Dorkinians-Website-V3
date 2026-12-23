@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 
 const corsHeaders = {
@@ -33,7 +35,10 @@ function normalizeSeason(season: string): string {
 	return season.replace("/", "-");
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const { playerName } = body;
@@ -130,3 +135,4 @@ export async function POST(request: NextRequest) {
 	}
 }
 
+export const POST = withStatsCache("/api/player-seasons-teams", handlePost);

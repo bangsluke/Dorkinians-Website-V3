@@ -84,6 +84,9 @@ export function getRetryAfterMs(response: Pick<Response, "headers">): number {
 	return Math.min(seconds * 1000 + 250, RATE_LIMIT_MAX_WAIT_MS);
 }
 
+/** Requests in progress by cache key, so callers waiting at the same time share one. */
+const inFlight = new Map<string, Promise<unknown>>();
+
 // Cached fetch helper function (stale-while-revalidate when entry exists but TTL expired)
 export async function cachedFetch<T = any>(
 	endpoint: string,
@@ -101,7 +104,7 @@ export async function cachedFetch<T = any>(
 	const cached = getCachedPageData(cacheKey);
 	const cacheFresh = isCacheValid(cached);
 
-	const fetchFresh = async (): Promise<T> => {
+	const requestFresh = async (): Promise<T> => {
 		const fetchOptions: RequestInit = {
 			method,
 			headers: {
@@ -129,6 +132,14 @@ export async function cachedFetch<T = any>(
 		const data = await response.json();
 		setCachedPageData(cacheKey, data);
 		return data as T;
+	};
+
+	const fetchFresh = (): Promise<T> => {
+		const existing = inFlight.get(cacheKey) as Promise<T> | undefined;
+		if (existing) return existing;
+		const request = requestFresh().finally(() => inFlight.delete(cacheKey));
+		inFlight.set(cacheKey, request);
+		return request;
 	};
 
 	if (cached && cacheFresh) {

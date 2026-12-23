@@ -3,7 +3,7 @@ import { neo4jService } from "@/lib/neo4j";
 import {
 	buildStreakAppearanceSlotsCollectQuery,
 	buildStreakMatchesCollectQuery,
-} from "../player-data/route";
+} from "@/lib/stats/playerDataQueries";
 import { computeLiveStreakPayload, type LiveStreakPayload } from "@/lib/stats/playerStreaksComputation";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
 import { dataApiRateLimiter } from "@/lib/middleware/rateLimiter";

@@ -2,6 +2,9 @@
  * Shared utility functions for job management
  */
 
+import { adminSeederUrl } from "@/lib/admin/seederEndpoints";
+import { getCsrfHeaders } from "@/lib/middleware/csrf";
+
 export interface KillJobOptions {
   onSuccess?: (jobId: string, result: any) => void;
   onError?: (jobId: string, error: string) => void;
@@ -21,9 +24,7 @@ export const killJob = async (
   let timeoutId: NodeJS.Timeout | null = null;
 
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_HEROKU_SEEDER_URL || "https://dorkinians-database-v3-0e9a731483c7.herokuapp.com";
-    const cleanBaseUrl = baseUrl.replace(/\/$/, ''); // Remove trailing slash
-    const apiUrl = `${cleanBaseUrl}/jobs/${jobIdToKill}/kill`;
+    const apiUrl = adminSeederUrl(`/jobs/${jobIdToKill}/kill`);
     
     controller = new AbortController();
     timeoutId = setTimeout(() => {
@@ -36,8 +37,8 @@ export const killJob = async (
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...getCsrfHeaders(),
       },
-      mode: "cors",
       signal: controller.signal,
     });
 

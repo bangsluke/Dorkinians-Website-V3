@@ -366,48 +366,48 @@ Open [ARCHITECTURAL_REVIEW_ACTION_PLAN.md](docs/to-do-docs/ARCHITECTURAL_REVIEW_
 
 ### Priority 1 residual — CORS in production
 
-- [ ] In **Netlify** site env, set `ALLOWED_ORIGIN` to your real site origin(s) as the code expects.  
+- [x] In **Netlify** site env, set `ALLOWED_ORIGIN` to your real site origin(s) as the code expects. _(23 Dec 2026: production preflight returns `https://dorkiniansfcstats.co.uk`, which is not the code default)_
 - [ ] Deploy; from a browser on the production site, exercise the chatbot POST and confirm no CORS failures in DevTools → Network.  
 - [ ] Do not commit secrets.
 
 ### Priority 2 — TypeScript
 
-- [ ] Run the project type-check (`npm run type-check` if defined; otherwise `tsc --noEmit`).  
-- [ ] Fix implicit `any` in `lib/services/chatbotService.ts` (methods listed in the action plan).  
-- [ ] Fix query handlers under `lib/services/queryHandlers/`.  
-- [ ] Only then tighten `tsconfig` (`strict`, `noImplicitAny`, `strictNullChecks`) and add type-check to CI.  
+- [x] Run the project type-check (`npm run type-check` if defined; otherwise `tsc --noEmit`). _(23 Dec 2026: `tsc --noEmit` exits 0, no errors)_
+- [x] Fix implicit `any` in `lib/services/chatbotService.ts` (methods listed in the action plan). _(23 Dec 2026: clean under `strict: true`; about 34 lines with explicit `any` remain)_
+- [x] Fix query handlers under `lib/services/queryHandlers/`. _(23 Dec 2026: clean under `strict: true`)_
+- [ ] Only then tighten `tsconfig` (`strict`, `noImplicitAny`, `strictNullChecks`) and add type-check to CI. _(`strict` is already on; still open: type-check in CI, and `ignoreBuildErrors: true` in `next.config.mjs`)_
 
 Work in small PRs; chatbot files are huge.
 
 ### Priority 3 — Security residuals
 
-- [ ] In `app/api/chatbot/route.ts`, validate body with **Zod**: `question` required string, **max 500** chars; return 400 on failure.  
+- [ ] In `app/api/chatbot/route.ts`, validate body with **Zod**: `question` required string, **max 500** chars; return 400 on failure. _(partly done: type and length are checked, but the limit is 1000 and there is no Zod schema)_
 - [ ] Write a short user-facing note (README or Settings/docs) explaining chatbot **rate limits**.  
-- [ ] Audit required env vars documentation; confirm `.env` is gitignored; never commit credentials.  
+- [ ] Audit required env vars documentation; confirm `.env` is gitignored; never commit credentials. _(partly done: `.env` is gitignored and untracked; `ALLOWED_ORIGIN` is missing from `.env.example`)_
 
 ### Priority 4 — Architecture splits
 
 Do these when chatbot behaviour is stable (ideally after Wave 3):
 
 - [ ] Split `chatbotService.ts` into smaller services (entity / query / response / orchestrator), each under ~500 lines.  
-- [ ] Decide one API style (prefer Next.js `app/api` vs leftover Netlify functions) and unify error JSON shape.  
+- [ ] Decide one API style (prefer Next.js `app/api` vs leftover Netlify functions) and unify error JSON shape. _(partly done: `players` has moved to `app/api`; `trigger-seed` still exists in both places)_
 - [ ] Split `lib/stores/navigation.ts` into focused Zustand stores (navigation, filters, cache, player) + selectors; update components gradually.  
-- [ ] Add Neo4j health check / retry / pool metrics / recovery docs (pooling already exists in `lib/neo4j.ts`).  
+- [ ] Add Neo4j health check / retry / pool metrics / recovery docs (pooling already exists in `lib/neo4j.ts`). _(partly done: `/api/health`, retry with backoff and a 25s query timeout exist; pool metrics and recovery docs do not)_
 
 ### Priority 5 — Performance
 
 - [ ] Verify images/Lighthouse after any `unoptimized` image config changes.  
-- [ ] Add request deduplication for identical in-flight API calls; use it from chatbot where duplicate asks happen.  
-- [ ] Improve caching story (document TTL; consider Redis/KV if in-memory is insufficient).  
-- [ ] Extend service worker to cache safe API GETs; test offline/stats behaviour.  
-- [ ] Analyze bundle; remove unused deps; code-split heavy charts; aim for a sensible JS budget.  
+- [ ] Add request deduplication for identical in-flight API calls; use it from chatbot where duplicate asks happen. _(partly done: players list and player bootstrap only; `cachedFetch` has none)_
+- [x] Improve caching story (document TTL; consider Redis/KV if in-memory is insufficient). _(done: Upstash-backed `apiCache`, TTLs in `CACHE_TTLS`; stats POST routes are still uncached, see the improvement plan)_
+- [ ] Extend service worker to cache safe API GETs; test offline/stats behaviour. _(partly done: Serwist `defaultCache` covers `/api` GETs, NetworkFirst, 16 entries; offline untested)_
+- [ ] Analyze bundle; remove unused deps; code-split heavy charts; aim for a sensible JS budget. _(partly done: analyzer and code splitting exist; the Stats chunk still includes `neo4j-driver`)_
 - [ ] Prefetch / optimistic UI where Stats navigation is slow.  
-- [ ] Enable response compression if not already (`compress` in Next config where applicable).  
+- [x] Enable response compression if not already (`compress` in Next config where applicable). _(23 Dec 2026: production serves gzip/br)_
 
 ### Priority 6 — Developer experience
 
 - [ ] One logging helper used consistently.  
-- [ ] Error tracking (e.g. Sentry) on production.  
+- [ ] **Later consideration:** error tracking (e.g. Sentry) on production. Decided on 23 December 2026 to leave it out for now. Without it, errors in visitors’ browsers go unseen unless someone reports them.  
 - [ ] Web Vitals + timing logs for chatbot/DB/API; alerts if you have monitoring.  
 - [ ] Light architecture / API notes for future you.  
 
@@ -455,7 +455,7 @@ Those 17 (now on in the preset):
 `playerStatsKeyPerformance`, `playerStatsForm`, `playerStatsStreaks`, `playerStatsStartingImpact`, `playerStatsPartnerships`, `playerStatsImpact`, `playerStatsPlayerRecordings`, `playerStatsDataTablePer90`, `teamStatsFormationsUsed`, `teamStatsTeamRecordings`, `teamStatsStreakAndForm`, `teamStatsXiStreakCards`, `clubStatsLongestActiveStreaks`, `clubStatsClubRecordings`, `clubInfoRecords`, `leagueInfoLatestResult`, `statsTopPlayersShowAll`.
 
 - [x] Production preset is all-`true` (user features; umami still false).  
-- [ ] Deploy **main**.  
+- [x] Deploy **main**. _(23 Dec 2026: production reports 3.7.0, same as `origin/main`, which has the all-on preset)_
 - [ ] Smoke the 5A list on the **production** URL (not develop).  
 - [ ] Chatbot Partnerships/Impact (Wave 3) still matches Player Stats if you shipped 3A.  
 - [x] Update FEATURES-MASTER-STATUS §3 Feature flags row: production no longer hides Stats/Club/League extras.

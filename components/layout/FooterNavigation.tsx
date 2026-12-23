@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { HomeIcon, ChartBarIcon, TrophyIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
+import { prefetchPage } from "@/lib/utils/prefetchPage";
 import { useNavigationStore, type MainPage } from "@/lib/stores/navigation";
 import { log } from "@/lib/utils/logger";
 import { usePathname } from "next/navigation";
@@ -44,6 +45,7 @@ export default function FooterNavigation() {
 							className="flex-1 flex items-center justify-center">
 							<button
 								data-testid={`nav-footer-${item.id}`}
+								onPointerDown={() => prefetchPage(item.id)}
 								onClick={() => {
 									log("info", "🔘 [FooterNavigation] Button clicked:", item.id);
 									setMainPage(item.id);

@@ -25,7 +25,12 @@ jest.mock("../../lib/middleware/csrf", () => ({
 	getCsrfHeaders: jest.fn(() => ({})),
 }));
 
-jest.mock("../../app/api/player-data/route", () => ({
+jest.mock("../../lib/auth/auth", () => {
+	const { appConfig } = jest.requireActual("../../config-and-release/config");
+	return { auth: async () => ({ user: { email: appConfig.contact } }) };
+});
+
+jest.mock("../../lib/stats/filterConditions", () => ({
 	buildPlayerStatsQuery: jest.fn(() => ({ query: "MATCH (n) RETURN n", params: { graphLabel: "test-graph", playerName: "Luke" } })),
 	buildFilterConditions: jest.fn(() => []),
 }));

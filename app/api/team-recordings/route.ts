@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 import { Record } from "neo4j-driver";
-import { buildFilterConditions } from "../player-data/route";
+import { buildFilterConditions } from "@/lib/stats/filterConditions";
 import { CYPHER_FIXTURE_VEOLINK_COALESCE } from "@/lib/utils/neo4jVeoLink";
 
 const corsHeaders = {
@@ -15,7 +17,10 @@ export async function OPTIONS() {
 }
 
 /** Fixtures for the team + filters that have at least one Veo/video URL (full library, no row limit). */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const { teamName, filters } = body;
@@ -108,3 +113,5 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ error: "Failed to fetch team recordings" }, { status: 500, headers: corsHeaders });
 	}
 }
+
+export const POST = withStatsCache("/api/team-recordings", handlePost);

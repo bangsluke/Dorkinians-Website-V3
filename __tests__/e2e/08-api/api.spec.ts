@@ -7,7 +7,8 @@ test.describe("API Endpoint Tests", () => {
 		const response = await request.post("/api/chatbot", {
 			data: { question: TEST_QUERIES.simple, userContext: TEST_PLAYERS.primary },
 		});
-		expect(response.status()).toBeLessThan(600);
+		expect(response.status()).toBe(200);
+		expect((await response.json()).answer).toBeTruthy();
 	});
 
 	test("8.2. player-data api responds for known player", async ({ request }) => {

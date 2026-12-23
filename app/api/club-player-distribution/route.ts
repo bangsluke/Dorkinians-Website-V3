@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
-import { buildFilterConditions } from "../player-data/route";
+import { buildFilterConditions } from "@/lib/stats/filterConditions";
 import type { Record } from "neo4j-driver";
 import { logError } from "@/lib/utils/logger";
 
@@ -14,7 +16,10 @@ export async function OPTIONS() {
 	return new NextResponse(null, { status: 200, headers: corsHeaders });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const { filters } = body;
@@ -122,7 +127,4 @@ export async function POST(request: NextRequest) {
 	}
 }
 
-
-
-
-
+export const POST = withStatsCache("/api/club-player-distribution", handlePost);

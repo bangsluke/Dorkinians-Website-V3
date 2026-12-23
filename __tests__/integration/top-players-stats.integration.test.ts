@@ -8,7 +8,7 @@ jest.mock("../../lib/neo4j", () => ({
 	},
 }));
 
-jest.mock("../../app/api/player-data/route", () => ({
+jest.mock("../../lib/stats/filterConditions", () => ({
 	buildFilterConditions: jest.fn().mockReturnValue([]),
 }));
 
@@ -25,7 +25,7 @@ function fakeRecord(row: Record<string, unknown>): Neo4jRecord {
 describe("top-players-stats API (POST)", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		const playerDataRoute = jest.requireMock("../../app/api/player-data/route") as {
+		const playerDataRoute = jest.requireMock("../../lib/stats/filterConditions") as {
 			buildFilterConditions: jest.Mock;
 		};
 		playerDataRoute.buildFilterConditions.mockReturnValue([]);

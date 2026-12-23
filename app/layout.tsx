@@ -8,7 +8,6 @@ import { headers } from "next/headers";
 import "./globals.css";
 import PWAUpdateNotification from "@/components/admin/PWAUpdateNotification";
 import UmamiAnalytics from "../components/admin/UmamiAnalytics";
-import WebVitals from "../components/admin/WebVitals";
 import ErrorBoundaryWrapper from "@/components/ErrorBoundaryWrapper";
 import DynamicChunksPrefetch from "@/components/perf/DynamicChunksPrefetch";
 import TopLoadingBar from "@/components/ui/TopLoadingBar";
@@ -284,7 +283,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 					<NavigationProgressListener />
 					<DynamicChunksPrefetch />
 					<PWAUpdateNotification />
-					<WebVitals />
 					{showUmami && umamiScriptUrl && umamiWebsiteId && (
 						<Script async defer data-website-id={umamiWebsiteId} src={umamiScriptUrl} strategy='lazyOnload' nonce={nonce} />
 					)}

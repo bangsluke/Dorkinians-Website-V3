@@ -8,6 +8,7 @@ import { summarizeSeedingTriggerError } from "@/lib/utils/summarizeSeedingTrigge
 import JobMonitoringDashboard from "./JobMonitoringDashboard";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { killJob as killJobUtil } from "../../lib/jobUtils";
+import { adminSeederUrl } from "@/lib/admin/seederEndpoints";
 import { useToast } from "@/lib/hooks/useToast";
 import { featureFlags } from "@/config-and-release/config";
 import {
@@ -384,8 +385,8 @@ export default function AdminPanel() {
 				},
 			});
 
-			// Try different paths for the Netlify function
-			const functionPaths = ["/.netlify/functions/trigger-seed", "/api/trigger-seed", "/trigger-seed"];
+			// Scheduled runs use the Netlify function; the admin panel uses the session-protected route
+			const functionPaths = ["/api/trigger-seed"];
 			addDebugLog(`Trying ${functionPaths.length} function paths: ${functionPaths.join(", ")}`);
 
 			let response = null;
@@ -598,7 +599,7 @@ export default function AdminPanel() {
 				}
 			}, 10000); // 10 second timeout
 
-			const response = await fetch(buildHerokuUrl(`/status/${jobIdToCheck}`), {
+			const response = await fetch(adminSeederUrl(`/status/${jobIdToCheck}`), {
 				method: "GET",
 				headers: {
 					"Content-Type": "application/json",
@@ -707,7 +708,7 @@ export default function AdminPanel() {
 
 					// Try to get more information about what jobs exist
 					try {
-						const jobsResponse = await fetch(buildHerokuUrl("/jobs"), {
+						const jobsResponse = await fetch(adminSeederUrl("/jobs"), {
 							method: "GET",
 							headers: { "Content-Type": "application/json" },
 							mode: "cors",
@@ -811,7 +812,7 @@ export default function AdminPanel() {
 				}
 			}, 10000); // 10 second timeout
 
-			const response = await fetch(buildHerokuUrl(`/status/${specificJobId}`), {
+			const response = await fetch(adminSeederUrl(`/status/${specificJobId}`), {
 				method: "GET",
 				headers: {
 					"Content-Type": "application/json",
@@ -1729,7 +1730,7 @@ export default function AdminPanel() {
 
 						// Fetch warnings log and display in modal
 						try {
-							const response = await fetch(buildHerokuUrl(`/logs/${jobId}/warnings`));
+							const response = await fetch(adminSeederUrl(`/logs/${jobId}/warnings`));
 							const data = await response.json();
 							
 							if (data.success && data.warningsLogs) {
@@ -1810,7 +1811,7 @@ export default function AdminPanel() {
 								}
 							}, 10000); // 10 second timeout
 
-							const response = await fetch(buildHerokuUrl("/jobs"), {
+							const response = await fetch(adminSeederUrl("/jobs"), {
 								method: "GET",
 								headers: {
 									"Content-Type": "application/json",

@@ -4,6 +4,26 @@
 > **Goal**: Transform V3-Dorkinians-Website into a lightning-fast PWA  
 > **Status**: In Progress
 
+## Status check: 23 December 2026
+
+Checked against the code. Where this section and older text below disagree, this section is right.
+
+| Area | Older text says | Now |
+| --- | --- | --- |
+| Framework / PWA | Next 14, next-pwa, `next.config.js`, `public/manifest.json` | Next 16.5, Serwist, `next.config.mjs`, `app/manifest.ts` |
+| TypeScript | 325+ errors | 0 errors with `strict` on. Builds still set `ignoreBuildErrors: true` and CI has no type-check step |
+| File sizes (lines) | chatbotService 5,324 / 8,755; navigation 2,038; enhancedQuestionAnalysis 2,990 | 9,954; 2,541; 3,755 |
+| Chatbot rate limit | 30/min | 20/min (data API 60/min) |
+| Image optimisation | Complete | Off on Netlify (`images.unoptimized`) |
+| Distributed cache | Not started | Done through Upstash for 16 routes; stats POST routes uncached |
+| Neo4j resilience | Not started | Retry, 25s timeout and `/api/health` exist; no pool metrics |
+| E2E tests | Not installed | Playwright, in CI |
+| Bundle | Complete | `neo4j-driver` is in the Stats client chunk through `lib/stats/clubTopPartnerships.ts` |
+
+Still open: splitting chatbotService and the navigation store, general request deduplication, data prefetching, error tracking, one logging helper, coverage, performance budgets and load tests. The approach for each is in [IMPROVEMENT_PLAN_2026-12.md](IMPROVEMENT_PLAN_2026-12.md).
+
+The "Overall Progress" totals further down predate this check.
+
 ## Original Request
 
 > **User Prompt**: "Acting as an experienced systems architect, review the full code base of @V3-Dorkinians-Website/ and its set up and structure. Provide a detailed report highlighting its strengths and weaknesses and providing recommendations for improvement. The app aims to be a lightning fast PWA for users to check on their football stats."
@@ -229,7 +249,7 @@ V3-Dorkinians-Website/
 - [x] **File**: `app/api/chatbot/route.ts`
 - [x] Replace wildcard CORS with environment-based origin
 - [x] Add `ALLOWED_ORIGIN` environment variable
-- [ ] Update Netlify environment variables
+- [x] Update Netlify environment variables _(verified by production preflight, 23 Dec 2026)_
 - [ ] Test CORS in production
 
 **Code Change:**
@@ -319,7 +339,7 @@ this.logToBoth(`message ${var}`, null, "log");
 - [ ] Fix line 1167: Add types to `buildContextualResponse(playerName, metric, value, analysis)`
 - [ ] Fix line 1230: Add types to `generateResponse(question, data, analysis)`
 - [ ] Fix line 1432: Add type to `data.data.map((p) => ...)`
-- [ ] Run `npm run type-check` to verify all errors resolved
+- [x] Run `npm run type-check` to verify all errors resolved _(0 errors, 23 Dec 2026)_
 
 **Context:**
 - All errors are in `chatbotService.ts` - the main orchestrator service
@@ -385,10 +405,10 @@ export type QueryAnalysis = EnhancedQuestionAnalysis;
 ### 2.3 Enable Strict TypeScript Mode
 
 - [ ] **File**: `tsconfig.json`
-- [ ] Set `"strict": true` (if not already)
-- [ ] Set `"noImplicitAny": true`
-- [ ] Set `"strictNullChecks": true`
-- [ ] Run `npm run type-check` and fix all resulting errors
+- [x] Set `"strict": true` (if not already) _(already on)_
+- [x] Set `"noImplicitAny": true` _(implied by `strict`)_
+- [x] Set `"strictNullChecks": true` _(implied by `strict`)_
+- [x] Run `npm run type-check` and fix all resulting errors _(0 errors, 23 Dec 2026)_
 - [ ] Add type checking to CI/CD pipeline
 
 > [Back to Table of Contents](#table-of-contents)
@@ -426,7 +446,7 @@ export type QueryAnalysis = EnhancedQuestionAnalysis;
 - [x] **File**: `app/api/chatbot/route.ts` ✅ **PARTIALLY IMPLEMENTED**
 - [x] Add request body validation ✅ **IMPLEMENTED** (origin/referer validation)
 - [ ] Add request body validation (Zod schema) - **TODO**: Add Zod validation for question field
-- [ ] Validate question length (max 500 characters) - **TODO**: Add length validation
+- [x] Validate question length (max 500 characters) - **TODO**: Add length validation _(done at 1000, not 500)_
 - [x] Sanitize user input ✅ **IMPLEMENTED** (error sanitization in place)
 - [x] Add request size limits ✅ **IMPLEMENTED** (on filtered routes: MAX_PLAYER_NAME_LENGTH, MAX_FILTER_ARRAY_LENGTH)
 - [x] Return appropriate error messages ✅ **IMPLEMENTED**
@@ -443,7 +463,7 @@ export type QueryAnalysis = EnhancedQuestionAnalysis;
 
 - [ ] Audit all environment variables
 - [ ] Ensure no secrets in code
-- [ ] Verify `.env` files in `.gitignore`
+- [x] Verify `.env` files in `.gitignore` _(done; only `.env.example` is tracked)_
 - [ ] Document required environment variables
 - [ ] Set up environment variable rotation process
 
@@ -523,7 +543,7 @@ export type QueryAnalysis = EnhancedQuestionAnalysis;
 - [ ] **If Option A:**
   - [ ] Audit all Netlify Functions
   - [ ] Migrate `netlify/functions/trigger-seed.js` to `app/api/trigger-seed/route.ts`
-  - [ ] Migrate `netlify/functions/players.js` to `app/api/players/route.ts`
+  - [x] Migrate `netlify/functions/players.js` to `app/api/players/route.ts` _(done; the function is gone)_
   - [ ] Update `netlify.toml` redirects
   - [ ] Remove unused Netlify Functions
 - [ ] **If Option B:**
@@ -640,9 +660,9 @@ export type QueryAnalysis = EnhancedQuestionAnalysis;
   - [ ] Ping database periodically
   - [ ] Reconnect if connection lost
 - [ ] **Add Connection Retry Logic**
-  - [ ] Implement exponential backoff for retries
-  - [ ] Add max retry attempts
-  - [ ] Log retry attempts
+  - [x] Implement exponential backoff for retries _(in `executeQuery` and `runQuery`)_
+  - [x] Add max retry attempts _(2)_
+  - [x] Log retry attempts _(done)_
 - [ ] **Add Connection Pool Metrics**
   - [ ] Track active connections
   - [ ] Track connection pool size
@@ -769,7 +789,7 @@ images: {
 ### 5.3 Add Distributed Caching
 
 - [ ] **Decision**: Choose caching solution
-  - [ ] Option A: Upstash Redis (serverless-friendly)
+  - [x] Option A: Upstash Redis (serverless-friendly) _(chosen; `lib/utils/apiCache.ts`)_
   - [ ] Option B: Vercel KV (if migrating to Vercel)
   - [ ] Option C: In-memory with TTL (fallback)
 - [ ] **Implementation**
@@ -777,7 +797,7 @@ images: {
   - [ ] Implement cache interface
   - [ ] Add cache to chatbot queries
   - [ ] Add cache to API responses
-  - [ ] Configure cache TTLs by data type
+  - [x] Configure cache TTLs by data type _(`CACHE_TTLS`)_
 - [ ] **Cache Strategy**
   - [ ] Static data: 24 hours
   - [ ] Player stats: 5 minutes
@@ -792,7 +812,7 @@ images: {
 ### 5.4 Implement Service Worker Caching
 
 - [x] **File**: Configured in `next.config.js` ✅ **IMPLEMENTED**
-- [ ] Cache API responses for offline support - **TODO**: Add API caching to runtimeCaching
+- [x] Cache API responses for offline support - **TODO**: Add API caching to runtimeCaching _(Serwist `defaultCache`, NetworkFirst, GET only; offline untested)_
 - [ ] Implement stale-while-revalidate for stats data - **TODO**: Add API route patterns
 - [x] Cache static assets aggressively ✅ **IMPLEMENTED**
   - ✅ Fonts: CacheFirst (1 year TTL)
@@ -863,8 +883,8 @@ images: {
 ### 5.7 Add Response Compression
 
 - [ ] **File**: `next.config.js`
-- [ ] Enable gzip compression
-- [ ] Test compression in production
+- [x] Enable gzip compression _(on by default; gzip/br seen in production)_
+- [x] Test compression in production _(23 Dec 2026)_
 - [ ] Verify response sizes reduced
 
 **Code Change:**
@@ -974,17 +994,17 @@ compress: true, // Enable gzip compression
 ### 7.2 Add E2E Testing
 
 - [ ] **Setup**
-  - [ ] Install Playwright or Cypress
-  - [ ] Configure E2E test environment
+  - [x] Install Playwright or Cypress _(Playwright)_
+  - [x] Configure E2E test environment _(`playwright.config.ts`)_
   - [ ] Set up test data
 - [ ] **Critical Flows**
-  - [ ] Test chatbot query flow
+  - [x] Test chatbot query flow _(home 2.4)_
   - [ ] Test player selection
   - [ ] Test filter application
   - [ ] Test navigation
 - [ ] **CI/CD Integration**
-  - [ ] Add E2E tests to CI pipeline
-  - [ ] Run tests on PRs
+  - [x] Add E2E tests to CI pipeline _(full-test-suite workflow)_
+  - [x] Run tests on PRs _(PRs to `main`, 90% pass gate)_
 
 > [Back to Table of Contents](#table-of-contents)
 

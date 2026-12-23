@@ -1,8 +1,5 @@
-import {
-	buildClubTopPartnershipsQuery,
-	sortClubPartnershipPairs,
-	type ClubPartnershipPair,
-} from "@/lib/stats/clubTopPartnerships";
+import { buildClubTopPartnershipsQuery } from "@/lib/stats/clubTopPartnerships";
+import { sortClubPartnershipPairs, type ClubPartnershipPair } from "@/lib/stats/partnershipSort";
 
 describe("clubTopPartnerships", () => {
 	describe("buildClubTopPartnershipsQuery", () => {

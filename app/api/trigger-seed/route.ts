@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { seedApiRateLimiter } from "@/lib/middleware/rateLimiter";
+import { appConfig } from "@/config-and-release/config";
 import { sanitizeError } from "@/lib/utils/errorSanitizer";
 import { log, logError, logRequest } from "@/lib/utils/logger";
 import { csrfProtection } from "@/lib/middleware/csrf";
+import { requireAdminSession } from "@/lib/auth/session";
+import { fetchSeeder } from "@/lib/admin/seederClient";
 
 export async function POST(request: NextRequest) {
 	// Apply rate limiting
@@ -10,6 +13,10 @@ export async function POST(request: NextRequest) {
 	if (rateLimitResponse) {
 		return rateLimitResponse;
 	}
+
+	// Admin only: scheduled runs use the Netlify function and its own secret instead
+	const denied = await requireAdminSession();
+	if (denied) return denied;
 
 	// CSRF protection for state-changing endpoint
 	const csrfResponse = csrfProtection(request);
@@ -29,7 +36,7 @@ export async function POST(request: NextRequest) {
 		// Parse request body to get email and season configuration
 		const requestBody = await request.json();
 		const emailConfig = requestBody.emailConfig || {
-			emailAddress: process.env.SMTP_TO_EMAIL || "bangsluke@gmail.com",
+			emailAddress: process.env.SMTP_TO_EMAIL || appConfig.contact,
 			sendEmailAtStart: true,
 			sendEmailAtCompletion: true,
 		};
@@ -58,47 +65,16 @@ export async function POST(request: NextRequest) {
 
 		// Trigger Heroku seeding service (fire-and-forget)
 		log("info", "Starting Heroku seeding service");
-		const herokuUrl = process.env.HEROKU_SEEDER_URL;
-		if (!herokuUrl) {
-			logError("HEROKU_SEEDER_URL not configured", new Error("Missing Heroku URL"));
-			return NextResponse.json(
-				{ error: "Server configuration error", message: "Heroku URL not configured" },
-				{ status: 500 }
-			);
+		if (!process.env.SEED_API_KEY) {
+			logError("SEED_API_KEY not configured", new Error("Missing API key"));
+			return NextResponse.json({ error: "Server configuration error", message: "API key not configured" }, { status: 500 });
 		}
-		
-		// Clean URL to remove trailing slash to prevent double slashes
-		const cleanHerokuUrl = herokuUrl.replace(/\/+$/, '');
 
 		// Wait for Heroku response to capture SMTP errors (with timeout)
 		let smtpError = null;
 		try {
-			const controller = new AbortController();
-			const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-			
-			// Security: Include API key for authentication
-			const seedApiKey = process.env.SEED_API_KEY;
-			if (!seedApiKey) {
-				logError("SEED_API_KEY not configured", new Error("Missing API key"));
-				return NextResponse.json(
-					{
-						error: "Server configuration error",
-						message: "API key not configured",
-					},
-					{ status: 500 }
-				);
-			}
-
-			// Get origin for CORS validation
-			const origin = process.env.ALLOWED_ORIGIN || "https://dorkinians-website-v3.netlify.app";
-
-			const herokuResponse = await fetch(`${cleanHerokuUrl}/seed`, {
+			const herokuResponse = await fetchSeeder("seed", {
 				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-API-Key": seedApiKey,
-					"Origin": origin,
-				},
 				body: JSON.stringify({
 					environment,
 					jobId,
@@ -106,11 +82,9 @@ export async function POST(request: NextRequest) {
 					seasonConfig: { ...seasonConfig, debug },
 					debug,
 					postRunRecycle,
+					triggerSource: "admin",
 				}),
-				signal: controller.signal,
 			});
-			
-			clearTimeout(timeoutId);
 
 			if (herokuResponse.ok) {
 				const herokuData = await herokuResponse.json();
@@ -154,10 +128,21 @@ export async function POST(request: NextRequest) {
 			}
 		} catch (herokuError: any) {
 			// If timeout or network error, continue anyway (seeding may still start)
-			if (herokuError.name === 'AbortError') {
+			if (herokuError.name === 'AbortError' || herokuError.name === 'TimeoutError') {
 				log("warn", "Request timeout - seeding may still have started");
 			} else {
 				logError("Failed to start Heroku seeding service", herokuError);
+				return NextResponse.json(
+					{
+						success: false,
+						error: "Heroku seeding request failed",
+						message: "The seeding service could not be reached, so no run was started.",
+						jobId,
+						timestamp: new Date().toISOString(),
+						status: "failed",
+					},
+					{ status: 502 },
+				);
 			}
 		}
 
@@ -171,7 +156,6 @@ export async function POST(request: NextRequest) {
 			timestamp: new Date().toISOString(),
 			status: "started",
 			note: "Seeding is running on Heroku. Check email for completion notification.",
-			herokuUrl: process.env.HEROKU_SEEDER_URL || "[configured]",
 			smtpError: smtpError || null, // Include SMTP error if any
 		});
 	} catch (error) {

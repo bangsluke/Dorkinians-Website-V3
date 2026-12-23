@@ -23,3 +23,35 @@ export function sortPartnershipRows(list: PartnershipRow[], mode: PartnershipSor
 	copy.sort((a, b) => b.winRate - a.winRate || b.matches - a.matches || a.name.localeCompare(b.name));
 	return copy;
 }
+
+export type ClubPartnershipPair = {
+	player1: string;
+	player2: string;
+	matches: number;
+	winRate: number;
+};
+
+export function sortClubPartnershipPairs(
+	list: ClubPartnershipPair[],
+	mode: PartnershipSortMode,
+): ClubPartnershipPair[] {
+	const copy = [...list];
+	if (mode === "mostGames") {
+		copy.sort(
+			(a, b) =>
+				b.matches - a.matches ||
+				b.winRate - a.winRate ||
+				a.player1.localeCompare(b.player1) ||
+				a.player2.localeCompare(b.player2),
+		);
+		return copy;
+	}
+	copy.sort(
+		(a, b) =>
+			b.winRate - a.winRate ||
+			b.matches - a.matches ||
+			a.player1.localeCompare(b.player1) ||
+			a.player2.localeCompare(b.player2),
+	);
+	return copy;
+}

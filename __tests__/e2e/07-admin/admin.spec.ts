@@ -4,8 +4,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Admin Page Tests", () => {
 	test("7.1. admin route redirects or prompts sign-in when unauthenticated", async ({ page }) => {
 		await page.goto("/admin", { waitUntil: "domcontentloaded" });
-		await page.waitForTimeout(500);
-		await expect(page).toHaveURL(/admin|signin|auth/i);
+		await expect(page).toHaveURL(/\/api\/auth\/signin/i);
 	});
 
 	test("7.2. admin secondary panel shell renders or gates safely", async ({ page }) => {

@@ -68,10 +68,8 @@ const nextConfig = {
 		agentUpgrade: "security",
 	},
 	// output: 'export', // Disabled to enable API routes
-	typescript: {
-		// Skip type checking during build (types are checked in CI/local dev)
-		ignoreBuildErrors: true,
-	},
+	// Read from disk by the share card route, so it must be packaged with that function
+	outputFileTracingIncludes: { "/api/share/[card]": ["./public/icons/icon-192x192.png"] },
 	images: {
 		remotePatterns: [
 			{

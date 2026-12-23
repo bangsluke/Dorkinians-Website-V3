@@ -22,6 +22,10 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
 	{
+		version: "3.7.1",
+		notes: "Share your stats as a picture from the Player Stats page, faster stats pages, and security improvements",
+	},
+	{
 		version: "3.7.0",
 		notes: "Player photos now come from the stats sheet, the layout is tidier on laptops and large screens, pop-up hints and menus stay on screen, and a security update to the site framework",
 	},

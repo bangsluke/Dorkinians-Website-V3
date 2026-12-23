@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Record as NeoRecord, Node as Neo4jNode } from "neo4j-driver";
 import { neo4jService } from "@/lib/neo4j";
 import { getCorsHeadersWithSecurity } from "@/lib/utils/securityHeaders";
+import { isFirstXiLabel, isVetXiLabel, parseBadgeId } from "@/lib/badges/badgeIds";
 import { dataApiRateLimiter } from "@/lib/middleware/rateLimiter";
 import { logError } from "@/lib/utils/logger";
 import { BADGE_DEFINITIONS } from "@/lib/badges/catalog";
@@ -14,7 +15,6 @@ const corsHeaders = getCorsHeadersWithSecurity();
 /** Allow longer Neo4j work on Netlify/serverless for club-wide badge aggregates on cache miss. */
 export const maxDuration = 60;
 
-const VALID_TIERS = new Set(["bronze", "silver", "gold", "diamond"]);
 
 type ClubBadgeAggregates = {
 	achieverCountsByBadgeKey: Record<string, number>;
@@ -40,14 +40,6 @@ const WEEKDAY_GAMES_CYPHER = `
 		ELSE 0
 	END) AS weekdayGames
 `;
-
-export function parseBadgeId(badgeId: string): { badgeKey: string; tier: string } | null {
-	const parts = String(badgeId).split("_");
-	const tier = parts[parts.length - 1] ?? "";
-	if (!VALID_TIERS.has(tier)) return null;
-	const badgeKey = parts.slice(0, -1).join("_");
-	return badgeKey ? { badgeKey, tier } : null;
-}
 
 export async function OPTIONS() {
 	return new NextResponse(null, { status: 200, headers: corsHeaders });
@@ -82,15 +74,6 @@ function parseFixtureDate(value: string): Date | null {
 		}
 	}
 	return null;
-}
-
-export function isFirstXiLabel(value: string): boolean {
-	const normalized = value.trim().toLowerCase();
-	return normalized === "1s" || normalized === "1st xi" || normalized === "1st";
-}
-
-export function isVetXiLabel(value: string): boolean {
-	return value.trim().toLowerCase() === "vet xi";
 }
 
 function normalizeNameForCompare(value: string): string {

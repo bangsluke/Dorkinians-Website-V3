@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/auth/session";
 import { unansweredQuestionLogger } from "../../../../lib/services/unansweredQuestionLogger";
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
+	const denied = await requireAdminSession();
+	if (denied) return denied;
+
 	try {
 		const questions = await unansweredQuestionLogger.getUnansweredQuestions();
 
@@ -15,7 +19,7 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error instanceof Error ? error.message : "Unknown error",
+				error: "Unanswered questions request failed",
 			},
 			{ status: 500 },
 		);
@@ -23,6 +27,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+	const denied = await requireAdminSession();
+	if (denied) return denied;
+
 	try {
 		const { searchParams } = new URL(request.url);
 		const timestamp = searchParams.get("timestamp");
@@ -49,7 +56,7 @@ export async function DELETE(request: NextRequest) {
 		return NextResponse.json(
 			{
 				success: false,
-				error: error instanceof Error ? error.message : "Unknown error",
+				error: "Unanswered questions request failed",
 			},
 			{ status: 500 },
 		);

@@ -30,6 +30,14 @@ Staleness is evaluated after each cron seeding attempt in the seeding service em
 - If the value is missing, unparseable, or older than **40 hours**, it includes `LIVE DATA STALE` in the completion/failure notification.
 - Trigger-side preflight now logs potential staleness for observability but does not send stale alerts before the run.
 
+### Cron secret
+
+`/.netlify/functions/trigger-seed` refuses any call without the right `x-cron-secret` header.
+
+1. In Netlify, set `SEED_CRON_SECRET` to a random value of at least 32 characters.
+2. In cron-job.org, add a request header `x-cron-secret` with the same value.
+3. Deploy. If the secret is missing, or the two differ, scheduled seeding stops.
+
 ### Cron HTTP success ≠ live refresh
 
 Cron-job.org calling `/.netlify/functions/trigger-seed` returns HTTP **200** as soon as Heroku accepts `POST /seed` with `status: "started"`. That does **not** mean live data was updated.

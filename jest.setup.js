@@ -1,6 +1,11 @@
 // Jest setup file
 require("@testing-library/jest-dom");
 
+// Never let tests reach the shared Upstash Redis: mock data written there is served by the live site.
+// dotenv keeps values that are already set, so these must be blanked before it loads.
+process.env.UPSTASH_REDIS_REST_URL = "";
+process.env.UPSTASH_REDIS_REST_TOKEN = "";
+
 // Load environment variables from .env file
 require("dotenv").config({ path: ".env" });
 // Feature flags: `config-and-release/config.ts` enables all flags when NODE_ENV === "test" (set below).

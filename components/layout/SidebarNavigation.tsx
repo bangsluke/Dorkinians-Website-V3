@@ -12,6 +12,7 @@ import {
 	InformationCircleIcon,
 	UserCircleIcon,
 } from "@heroicons/react/24/outline";
+import { prefetchPage } from "@/lib/utils/prefetchPage";
 import { useNavigationStore, type MainPage, type StatsSubPage, type TOTWSubPage, type ClubInfoSubPage } from "@/lib/stores/navigation";
 import Image from "next/image";
 import { log } from "@/lib/utils/logger";
@@ -651,6 +652,7 @@ export default function SidebarNavigation({
 								<motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
 									<button
 										data-testid={`nav-sidebar-${item.id}`}
+										onPointerEnter={() => prefetchPage(item.id)}
 										onClick={() => {
 											log("info", "?? [SidebarNavigation] Button clicked:", item.id);
 											setMainPage(item.id);
@@ -689,6 +691,7 @@ export default function SidebarNavigation({
 												<motion.div key={subPage.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
 													<button
 														data-testid={`nav-sidebar-${subPage.id}`}
+														onPointerEnter={() => subPage.id === "club-stats" && prefetchPage("club-stats")}
 														onClick={() => handleSubPageClick(item.id, subPage.id)}
 														className={`group w-full flex items-center px-3 py-1.5 text-left justify-start rounded-2xl border-none outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-dorkinians-yellow focus-visible:ring-offset-1 focus-visible:ring-offset-transparent ${
 															isSubActive

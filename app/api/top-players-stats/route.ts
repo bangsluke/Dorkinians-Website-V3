@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
+import { withStatsCache } from "@/lib/utils/statsRouteCache";
 import { neo4jService } from "@/lib/neo4j";
 import { Record as Neo4jRecord } from "neo4j-driver";
-import { buildFilterConditions } from "../player-data/route";
+import { buildFilterConditions } from "@/lib/stats/filterConditions";
 
 const corsHeaders = {
 	"Access-Control-Allow-Origin": "*",
@@ -336,7 +338,10 @@ export async function OPTIONS() {
 	return new NextResponse(null, { status: 200, headers: corsHeaders });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+	const rateLimitResponse = await statsReadRateLimiter(request);
+	if (rateLimitResponse) return rateLimitResponse;
+
 	try {
 		const body = await request.json();
 		const { filters, statType, limit: rawLimit, highlightPlayerName } = body;
@@ -457,3 +462,5 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ error: "Failed to fetch top players stats" }, { status: 500, headers: corsHeaders });
 	}
 }
+
+export const POST = withStatsCache("/api/top-players-stats", handlePost);

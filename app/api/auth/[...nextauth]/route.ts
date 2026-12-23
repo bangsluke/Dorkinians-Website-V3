@@ -1,8 +1,5 @@
-import NextAuth from "next-auth";
-import { authOptions } from "@/lib/auth/config";
+import { handlers } from "@/lib/auth/auth";
 import type { NextRequest } from "next/server";
-
-const { handlers, auth } = NextAuth(authOptions);
 
 // Wrap handlers with error logging to capture 500 errors
 const GET = async (req: NextRequest) => {
@@ -25,4 +22,4 @@ const POST = async (req: NextRequest) => {
 	}
 };
 
-export { GET, POST, auth };
+export { GET, POST };
