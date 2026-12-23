@@ -66,6 +66,9 @@ export async function POST(request: NextRequest) {
 		.split(",")
 		.map((s) => s.trim())
 		.filter(Boolean);
+	// The site's own address is always allowed, so branch deploys work. A browser never lets a page change Host.
+	const host = request.headers.get("host");
+	if (host) allowedOrigins.push(`https://${host}`);
 	const isOriginAllowed = (o: string | null) => o != null && allowedOrigins.includes(o);
 	const isRefererAllowed = (r: string | null) =>
 		r != null && allowedOrigins.some((a) => r === a || r.startsWith(a + "/"));

@@ -11,7 +11,7 @@ export async function GET() {
 	const version = process.env.NEXT_PUBLIC_APP_VERSION ?? null;
 	const releaseNotes = getBundledReleaseNote(version)?.notes ?? null;
 	return NextResponse.json(
-		{ version, releaseNotes },
+		{ version, releaseNotes, commit: process.env.APP_COMMIT || null },
 		{ headers: { "Cache-Control": "no-cache, no-store, must-revalidate" } },
 	);
 }

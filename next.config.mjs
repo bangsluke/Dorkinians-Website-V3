@@ -89,6 +89,8 @@ const nextConfig = {
 	},
 	env: {
 		NEXT_PUBLIC_APP_VERSION: appVersion,
+		// Netlify sets COMMIT_REF; CI uses it to wait until the commit under test is deployed
+		APP_COMMIT: process.env.COMMIT_REF ?? "",
 		NEXT_PUBLIC_CONSOLE_LOG_LEVEL:
 			process.env.CONSOLE_LOG_LEVEL || (process.env.NODE_ENV === "production" ? "error" : "info"),
 	},

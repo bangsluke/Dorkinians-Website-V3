@@ -32,11 +32,16 @@ jobs:
   # Playwright 1.57 has no Chromium build for Ubuntu 26.04 (current ubuntu-latest).
   # 1.61+ supports it; until then keep this job on 24.04.
   runs-on: ubuntu-24.04
-  timeout-minutes: 60
+  timeout-minutes: 75
+  env:
+   # The develop deployment, not the live site, so tests run against the code that was pushed
+   WEBSITE_URL: https://develop--dorkinians-website-v3.netlify.app
 
   steps:
    - name: Checkout code
      uses: actions/checkout@v7
+     with:
+      fetch-depth: 0
 
    - name: Setup Node.js
      uses: actions/setup-node@v7
@@ -50,10 +55,25 @@ jobs:
    - name: Install Playwright browsers
      run: npx playwright install --with-deps chromium
 
+   # Netlify skips commits that only change the paths excluded below (see "ignore" in netlify.toml)
+   - name: Wait for Netlify to deploy this commit
+     timeout-minutes: 12
+     run: |
+      for i in $(seq 60); do
+       live=$(curl -s --max-time 10 "$WEBSITE_URL/api/app-version" | jq -r '.commit // empty' 2>/dev/null || true)
+       # Same code, or a newer push that already includes this commit
+       if [ -n "$live" ] && { git diff --quiet "$live" "$GITHUB_SHA" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)CLAUDE.md' ':(exclude)AGENTS.md' || git merge-base --is-ancestor "$GITHUB_SHA" "$live"; } 2>/dev/null; then
+        echo "Deployed: $live"
+        exit 0
+       fi
+       sleep 10
+      done
+      echo "::error::The develop site is not running this commit (it has '${live:-unknown}'). Check the Netlify deploy log."
+      exit 1
+
    - name: Run E2E suite on develop push
      timeout-minutes: 60
      env:
-      WEBSITE_URL: ${{ secrets.WEBSITE_URL != '' && secrets.WEBSITE_URL || 'https://dorkinians-website-v3.netlify.app' }}
       HEADLESS: "true"
       CI: "true"
      run: npx playwright test
