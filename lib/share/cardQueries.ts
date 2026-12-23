@@ -49,19 +49,17 @@ export async function loadMatch(playerName: string, filters: Raw, fixtureId?: st
 	return rows[0] ?? null;
 }
 
-/** Each XI's latest result this season, so a team that no longer plays isn't shown with a years-old game. */
-export function loadLatestResults(): Promise<Raw[]> {
+/** Every result of the current season, in team order. */
+export function loadSeasonResults(): Promise<Raw[]> {
 	return run(
 		`MATCH (played:Fixture {graphLabel: $graphLabel})
 		WHERE played.result IN ['W', 'D', 'L']
 		WITH max(played.season) AS season
 		MATCH (f:Fixture {graphLabel: $graphLabel, season: season})
-		WHERE f.result IN ['W', 'D', 'L'] AND f.team ENDS WITH ' XI'
-		WITH f ORDER BY f.date DESC
-		WITH f.team AS team, collect(f)[0] AS f
-		RETURN team, toString(f.date) AS date, f.opposition AS opposition, f.homeOrAway AS homeOrAway, f.result AS result, f.compType AS compType,
+		WHERE f.result IN ['W', 'D', 'L']
+		RETURN f.team AS team, toString(f.date) AS date, f.opposition AS opposition, f.homeOrAway AS homeOrAway, f.result AS result, f.compType AS compType,
 			f.dorkiniansGoals AS goalsScored, f.conceded AS goalsConceded
-		ORDER BY team`,
+		ORDER BY team, date`,
 		{ graphLabel: neo4jService.getGraphLabel() },
 	);
 }

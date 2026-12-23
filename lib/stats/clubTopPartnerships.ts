@@ -52,7 +52,8 @@ export function buildClubTopPartnershipsQuery(
 		      <-[:PLAYED_IN]-(p2:Player {graphLabel: $graphLabel})
 		WHERE ${whereParts.join("\n		  AND ")}
 		WITH p1, p2,
-		     count(DISTINCT f) AS matchesTogether,
+		     // A player has one MatchDetail per game, so no DISTINCT: it keeps a set for every pair and trebles the memory
+		     count(f) AS matchesTogether,
 		     sum(CASE WHEN f.result = 'W' THEN 1 ELSE 0 END) AS winsTogether
 		WHERE matchesTogether >= $minPartnershipMatches
 		RETURN p1.playerName AS player1,

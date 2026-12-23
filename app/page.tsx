@@ -3,6 +3,7 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigationStore } from "@/lib/stores/navigation";
+import { useShareDialog } from "@/lib/share/shareDialogStore";
 import Header from "@/components/layout/Header";
 import FooterNavigation from "@/components/layout/FooterNavigation";
 import SidebarNavigation from "@/components/layout/SidebarNavigation";
@@ -268,6 +269,8 @@ export default function HomePage() {
 		router.push("/settings");
 	};
 
+	const isShareDialogOpen = useShareDialog((state) => state.subject !== null);
+
 	const handleFilterClick = () => {
 		openFilterSidebar();
 	};
@@ -496,7 +499,7 @@ export default function HomePage() {
 				<FooterNavigation />
 
 				{/* Filter Sidebar */}
-				<FilterSidebar isOpen={isFilterSidebarOpen} onClose={closeFilterSidebar} renderAboveAllGamesModal={isAllGamesModalOpen} />
+				<FilterSidebar isOpen={isFilterSidebarOpen} onClose={closeFilterSidebar} renderAboveAllGamesModal={isAllGamesModalOpen || isShareDialogOpen} />
 				
 				{/* Stats Navigation Menu */}
 				<StatsNavigationMenu isOpen={showStatsMenu} onClose={() => setShowStatsMenu(false)} />

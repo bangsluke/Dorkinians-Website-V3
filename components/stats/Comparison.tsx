@@ -991,7 +991,7 @@ export default function Comparison() {
 					<div className='w-full md:max-w-4xl md:mx-auto'>
 						{secondPlayer !== selectedPlayer && (
 							<div className='mb-4 flex justify-center'>
-								<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} filters={playerFilters} testId='share-comparison-button' />
+								<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} testId='share-comparison-button' />
 							</div>
 						)}
 						<div className='space-y-1'>

@@ -14,7 +14,7 @@ export type CardContent =
 	| { kind: "versus"; names: [string, string]; rows: { label: string; values: [string, string]; better: 0 | 1 | null }[] }
 	| { kind: "bars"; bars: { label: string; value: number; secondary?: number; /** Under the label */ note?: string }[]; unit?: string; legend: [string, string]; hidden: number }
 	| { kind: "form"; average: string; matches: { rating: number; result: string; opposition: string; extra: string }[] }
-	| { kind: "results"; headline: string; rows: { result: string; title: string; detail: string; score: string }[] }
+	| { kind: "results"; headline: string; /** Replaces the line about filters */ summary?: string; rows: { result: string; title: string; detail: string; score: string }[] }
 	| { kind: "list"; tiles: { label: string; value: string }[]; rows: { title: string; detail: string; sub?: string }[]; /** Null for a "top" list, which never says how many it leaves out */ hidden: number | null };
 
 const num = (value: unknown): number => {
@@ -352,6 +352,21 @@ export function results(games: Raw[]): CardContent | null {
 	};
 }
 
+/** Every result from the most recent Saturday and Sunday with a game. Midweek games are left out. */
+export function weekendRoundUp(games: Raw[]): CardContent | null {
+	const saturdayOf = (game: Raw): string => {
+		const date = new Date(`${String(game.date).slice(0, 10)}T00:00:00Z`);
+		if (Number.isNaN(date.getTime()) || ![0, 6].includes(date.getUTCDay())) return "";
+		if (date.getUTCDay() === 0) date.setUTCDate(date.getUTCDate() - 1);
+		return date.toISOString().slice(0, 10);
+	};
+	const latest = games.map(saturdayOf).sort().pop();
+	const content = latest ? results(games.filter((game) => saturdayOf(game) === latest)) : null;
+	if (content?.kind !== "results") return null;
+	const weekend = new Date(`${latest}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+	return { ...content, summary: `Weekend of ${weekend}` };
+}
+
 export function teamSeasons(rows: Raw[], secondary: "wins" | "gamesPlayed"): CardContent | null {
 	const played = rows.filter((row) => num(row.gamesPlayed) > 0);
 	if (played.length === 0) return null;
@@ -448,7 +463,6 @@ type Filters = {
 /** One line saying which games the numbers cover, so a filtered card is never mistaken for a career total. */
 export function filterSummary(filters: Filters, card: ShareCardId): string {
 	if (["awards", "badges", "team-finish"].includes(card)) return "All time";
-	if (card === "club-round-up") return "Latest results this season";
 	const list = (values: string[] | undefined, noun: string) =>
 		!values?.length ? "" : values.length <= 2 ? values.join(" & ") : `${values.length} ${noun}`;
 	const { timeRange, opposition, competition } = filters;
@@ -470,6 +484,7 @@ export function filterSummary(filters: Filters, card: ShareCardId): string {
 	// A team's result is the same whichever positions are chosen
 	const ignoresPosition = ["team-summary", "team-form", "team-streaks", "club-teams"].includes(card);
 	if (!ignoresPosition && (filters.position?.length ?? 4) < 4) parts.push(list(filters.position, "positions"));
+	if (card === "match") parts.unshift("Most fantasy points");
 	const text = parts.filter(Boolean).join(" · ");
 	return text.length > 70 ? `${text.slice(0, 69).trimEnd()}…` : text;
 }

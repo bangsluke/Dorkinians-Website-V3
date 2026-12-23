@@ -1093,7 +1093,7 @@ export default function TeamStats() {
 				</div>
 				{/* Team Selection Dropdown */}
 				<div className='mb-2 md:mb-4 flex justify-center'>
-					<div className='w-full max-w-xs'>
+					<div className='w-36'>
 						<Listbox value={selectedTeam} onChange={handleTeamSelect}>
 							<div className='relative'>
 								<Listbox.Button
@@ -2419,7 +2419,7 @@ export default function TeamStats() {
 								)
 							)}
 							<div className='mt-4 flex justify-center pb-8 md:pb-12'>
-								<ShareStatsButton kind='team' name={selectedTeam} filters={{ ...playerFilters, teams: [] }} testId='share-team-stats-button' />
+								<ShareStatsButton kind='team' name={selectedTeam} testId='share-team-stats-button' />
 							</div>
 						</>
 					);

@@ -931,16 +931,17 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		}, 3000);
 		
 		try {
-			await applyPlayerFilters();
+			const applied = applyPlayerFilters();
 			// Reset snapshot and cleared flags after applying filters
 			setInitialFilterSnapshot(null);
 			snapshotCapturedRef.current = false;
 			userClearedRef.current = {};
 			setClearedState({});
 			
-			// Show success toast and close sidebar
-			showSuccess("Filters applied successfully");
+			// Close before the data arrives: closing afterwards would shut a pane reopened in the meantime
 			onClose();
+			await applied;
+			showSuccess("Filters applied successfully");
 		} finally {
 			clearTimeout(progressCheck);
 			setShowProgressIndicator(false);
@@ -1006,6 +1007,8 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 
 	const handleUnsavedChangesConfirm = () => {
 		setShowUnsavedChangesConfirm(false);
+		// Edits are stored as they are made, so put back the filters the pane opened with
+		if (initialFilterSnapshot) updatePlayerFilters(initialFilterSnapshot);
 		onClose();
 	};
 
@@ -1034,11 +1037,13 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 	// Compare current filters with initial snapshot to detect changes
 	const hasFilterChanges = (): boolean => {
 		if (!playerFilters || !initialFilterSnapshot) return false;
+		// Copy first: sorting in place would reorder the stored filters
+		const sorted = (values: readonly string[] | undefined) => [...(values ?? [])].sort();
 
 		// Compare timeRange
 		if (
 			playerFilters.timeRange.type !== initialFilterSnapshot.timeRange.type ||
-			JSON.stringify(playerFilters.timeRange.seasons?.sort()) !== JSON.stringify(initialFilterSnapshot.timeRange.seasons?.sort()) ||
+			JSON.stringify(sorted(playerFilters.timeRange.seasons)) !== JSON.stringify(sorted(initialFilterSnapshot.timeRange.seasons)) ||
 			(playerFilters.timeRange.beforeDate || "") !== (initialFilterSnapshot.timeRange.beforeDate || "") ||
 			(playerFilters.timeRange.afterDate || "") !== (initialFilterSnapshot.timeRange.afterDate || "") ||
 			(playerFilters.timeRange.startDate || "") !== (initialFilterSnapshot.timeRange.startDate || "") ||
@@ -1048,12 +1053,12 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		}
 
 		// Compare teams
-		if (JSON.stringify((playerFilters.teams || []).sort()) !== JSON.stringify((initialFilterSnapshot.teams || []).sort())) {
+		if (JSON.stringify(sorted(playerFilters.teams)) !== JSON.stringify(sorted(initialFilterSnapshot.teams))) {
 			return true;
 		}
 
 		// Compare location
-		if (JSON.stringify((playerFilters.location || []).sort()) !== JSON.stringify((initialFilterSnapshot.location || []).sort())) {
+		if (JSON.stringify(sorted(playerFilters.location)) !== JSON.stringify(sorted(initialFilterSnapshot.location))) {
 			return true;
 		}
 
@@ -1068,19 +1073,19 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		// Compare competition
 		if (
 			(playerFilters.competition?.mode ?? "types") !== (initialFilterSnapshot.competition?.mode ?? "types") ||
-			JSON.stringify((playerFilters.competition?.types || []).sort()) !== JSON.stringify((initialFilterSnapshot.competition?.types || []).sort()) ||
+			JSON.stringify(sorted(playerFilters.competition?.types)) !== JSON.stringify(sorted(initialFilterSnapshot.competition?.types)) ||
 			(playerFilters.competition?.searchTerm || "") !== (initialFilterSnapshot.competition?.searchTerm || "")
 		) {
 			return true;
 		}
 
 		// Compare result
-		if (JSON.stringify((playerFilters.result || []).sort()) !== JSON.stringify((initialFilterSnapshot.result || []).sort())) {
+		if (JSON.stringify(sorted(playerFilters.result)) !== JSON.stringify(sorted(initialFilterSnapshot.result))) {
 			return true;
 		}
 
 		// Compare position
-		if (JSON.stringify((playerFilters.position || []).sort()) !== JSON.stringify((initialFilterSnapshot.position || []).sort())) {
+		if (JSON.stringify(sorted(playerFilters.position)) !== JSON.stringify(sorted(initialFilterSnapshot.position))) {
 			return true;
 		}
 

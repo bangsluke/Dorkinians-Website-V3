@@ -97,7 +97,7 @@ const statsNavigationItems = [
 ];
 
 export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigationMenuProps) {
-	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, cachedPlayerData, selectedPlayer, playerFiltersByPage } = useNavigationStore();
+	const { setStatsSubPage, currentStatsSubPage, setDataTableMode, cachedPlayerData, selectedPlayer } = useNavigationStore();
 
 	const navigationPages = useMemo(() => {
 		const f = featureFlags;
@@ -472,7 +472,6 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 							{selectedPlayer && (
 								<ShareStatsButton
 									name={selectedPlayer}
-									filters={playerFiltersByPage["player-stats"]}
 									testId='share-stats-button-menu'
 									onOpen={onClose}
 								/>

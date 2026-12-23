@@ -2963,7 +2963,7 @@ export default function ClubStats() {
 									)
 								)}
 								<div className='mt-4 flex justify-center pb-8 md:pb-12'>
-									<ShareStatsButton kind='club' name='Dorkinians FC' filters={playerFilters} testId='share-club-stats-button' />
+									<ShareStatsButton kind='club' name='Dorkinians FC' testId='share-club-stats-button' />
 								</div>
 							</>
 						);

@@ -4666,7 +4666,7 @@ export default function PlayerStats() {
 					)
 				)}
 				<div className='mt-4 flex justify-center pb-8 md:pb-12'>
-					<ShareStatsButton name={selectedPlayer} filters={playerFilters} />
+					<ShareStatsButton name={selectedPlayer} />
 				</div>
 				
 				{/* COMMENTED OUT: Share Stats functionality - will be re-added in the future */}

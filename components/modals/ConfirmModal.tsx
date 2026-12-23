@@ -30,8 +30,8 @@ export default function ConfirmModal({
 		<ModalWrapper
 			isOpen={isOpen}
 			onClose={onClose}
-			backdropClassName="fixed inset-0 bg-black z-[80]"
-			modalClassName="fixed inset-0 z-[90] flex items-center justify-center p-4"
+			backdropClassName="fixed inset-0 bg-black z-[10003]"
+			modalClassName="fixed inset-0 z-[10004] flex items-center justify-center p-4"
 			ariaLabel={title}
 			initialFocusRef={confirmButtonRef}>
 			<div className="bg-[var(--color-surface)] rounded-lg shadow-xl max-w-md w-full p-6 border border-[var(--color-border)]">

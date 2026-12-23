@@ -23,7 +23,7 @@ export const SHARE_CARDS = [
 	{ id: "streaks", title: "Best streaks", description: "Your longest runs" },
 	{ id: "opponents", title: "Favourite opponents", description: "Your record against the teams you've played most" },
 	{ id: "teams", title: "Team by team", description: "Appearances and goals for each XI" },
-	{ id: "match", title: "Best match", description: "Your top fantasy points game, or any you choose" },
+	{ id: "match", title: "Match stats", description: "Your top fantasy points game, or any you choose" },
 	{ id: "team-summary", title: "Season summary", description: "Results and goals for the games in your filters" },
 	{ id: "team-top-players", title: "Top 5 players", description: "The team's leaders for the stat you choose" },
 	{ id: "team-form", title: "Recent form", description: "The last 10 results with scores" },
@@ -35,7 +35,7 @@ export const SHARE_CARDS = [
 	{ id: "club-teams", title: "Team v team", description: "Every XI's win percentage side by side" },
 	{ id: "club-partnerships", title: "Top partnerships", description: "The pairs who win most together" },
 	{ id: "club-seasons", title: "Season by season", description: "Goals and games each season" },
-	{ id: "club-round-up", title: "Weekend round-up", description: "Every XI's latest result this season" },
+	{ id: "club-round-up", title: "Weekend round-up", description: "Every result from the latest weekend" },
 ] as const;
 
 export type ShareCardId = (typeof SHARE_CARDS)[number]["id"];
@@ -70,6 +70,9 @@ export type TopStat = keyof typeof TOP_STATS;
 export function isTopStat(value: string): value is TopStat {
 	return Object.keys(TOP_STATS).includes(value);
 }
+
+/** Cards that show the same numbers whatever the filters. */
+export const ignoresFilters = (card: ShareCardId): boolean => ["awards", "badges", "team-finish", "club-round-up"].includes(card);
 
 export const isTopPlayersCard = (card: ShareCardId): boolean => card === "team-top-players" || card === "club-top-players";
 

@@ -146,11 +146,13 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 	}
 
 	if (content.kind === "results") {
-		// Two columns when wide, as there isn't the height for ten rows
-		const columns = wide ? [content.rows.slice(0, Math.ceil(content.rows.length / 2)), content.rows.slice(Math.ceil(content.rows.length / 2))] : [content.rows];
-		const scoreWidth = (score: string) => (score.length > 6 ? 210 : 90);
+		// Two columns when wide with many rows, as there isn't the height for ten
+		const split = wide && content.rows.length > 4;
+		const large = !wide && content.rows.length <= 5;
+		const columns = split ? [content.rows.slice(0, Math.ceil(content.rows.length / 2)), content.rows.slice(Math.ceil(content.rows.length / 2))] : [content.rows];
+		const scoreWidth = (score: string) => (score.length > 6 ? 240 : 90);
 		const line = (score: string) =>
-			({ display: "block", width: (wide ? 544 : width - 112) - 48 - 48 - scoreWidth(score), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
+			({ display: "block", width: (split ? 544 : width - 112) - 48 - 56 - scoreWidth(score), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.15 }) as const;
 		return (
 			<div style={{ display: "flex", flexDirection: "column", flexGrow: 1, gap: wide ? 8 : 12 }}>
 				<div style={{ display: "flex", justifyContent: "center", fontSize: wide ? 30 : 44, fontWeight: 700 }}>{content.headline}</div>
@@ -158,10 +160,10 @@ function Content({ content, width, height }: { content: CardContent; width: numb
 					{columns.map((rows, column) => (
 						<div key={column} style={{ display: "flex", flexDirection: "column", flex: 1, gap: wide ? 8 : 10 }}>
 							{rows.map((row, index) => (
-								<div key={index} style={{ display: "flex", flexGrow: 1, maxHeight: wide ? 64 : 140, alignItems: "center", background: PANEL, borderRadius: 18, padding: "0 24px", fontSize: wide ? 28 : 34 }}>
-									<div style={{ display: "flex", width: 48, fontWeight: 700, color: RESULT_COLOURS[row.result] }}>{row.result}</div>
+								<div key={index} style={{ display: "flex", flexGrow: 1, maxHeight: wide ? 64 : large ? 240 : 140, alignItems: "center", background: PANEL, borderRadius: 18, padding: "0 24px", fontSize: wide ? 28 : large ? 40 : 34 }}>
+									<div style={{ display: "flex", width: 56, flexShrink: 0, fontWeight: 700, color: RESULT_COLOURS[row.result] }}>{row.result}</div>
 									<div style={{ display: "flex", flexDirection: "column" }}>
-										<div style={line(row.score)}>{wide ? row.title.replace(" XI v ", "s v ") : row.title}</div>
+										<div style={line(row.score)}>{split ? row.title.replace(" XI v ", "s v ") : row.title}</div>
 										{!wide && <div style={{ ...line(row.score), fontSize: 28, color: MUTED }}>{row.detail}</div>}
 									</div>
 									<div style={{ display: "flex", width: scoreWidth(row.score), flexShrink: 0, whiteSpace: "nowrap", justifyContent: "flex-end", fontWeight: 700, color: YELLOW }}>{row.score}</div>

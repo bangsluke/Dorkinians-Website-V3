@@ -1,5 +1,5 @@
 import { findDorkiniansRow } from "@/lib/league/dorkiniansRow";
-import { awards, badges, clubPartnerships, clubTeams, comparison, filterSummary, form, keyPerformance, match, MAX_ROWS, opponents, partnerships, results, seasonFinish, seasons, streaks, teams, teamSeasons, teamStreaks, teamSummary, topPlayers } from "@/lib/share/cardData";
+import { awards, badges, clubPartnerships, clubTeams, comparison, filterSummary, form, keyPerformance, match, MAX_ROWS, opponents, partnerships, results, seasonFinish, seasons, streaks, teams, teamSeasons, teamStreaks, teamSummary, topPlayers, weekendRoundUp } from "@/lib/share/cardData";
 import { cardKind, cardsFor, SHARE_CARDS, shareImageUrl } from "@/lib/share/cards";
 
 const everything = { timeRange: { type: "allTime" }, location: ["Home", "Away"], opposition: { mode: "all" }, competition: { mode: "types", types: ["League", "Cup", "Friendly"] }, result: ["Win", "Draw", "Loss"], position: ["GK", "DEF", "MID", "FWD"] };
@@ -170,6 +170,16 @@ describe("team and club share cards", () => {
 		expect(card.rows[1]).toMatchObject({ title: "Rovers", score: "0-1" });
 	});
 
+	it("rounds up only the latest weekend, Saturday and Sunday together", () => {
+		const game = (date: string, team: string) => ({ date, team, opposition: "Rovers", result: "W", goalsScored: 1, goalsConceded: 0 });
+		const card = weekendRoundUp([game("2026-12-12", "1st XI"), game("2026-12-05", "2nd XI"), game("2026-12-13", "3rd XI"), game("2026-12-16", "4th XI")]);
+		if (card?.kind !== "results") throw new Error("expected results");
+		expect(card.rows.map((row) => row.title)).toEqual(["1st XI v Rovers", "3rd XI v Rovers"]);
+		expect(card.summary).toBe("Weekend of 12 December 2026");
+		expect(card.headline).toBe("Won 2 · Drew 0 · Lost 0");
+		expect(weekendRoundUp([game("2026-12-16", "4th XI")])).toBeNull();
+	});
+
 	it("shows wins for a team and games for the club", () => {
 		const rows = [{ season: "2025/26", gamesPlayed: 20, wins: 12, goalsScored: 50 }];
 		expect(teamSeasons(rows, "wins")).toMatchObject({ legend: ["Goals", "Wins"], bars: [{ label: "25/26", value: 50, secondary: 12 }] });
@@ -209,6 +219,7 @@ describe("team and club share cards", () => {
 		expect(filterSummary(filters, "team-top-players")).toBe("2025/26 · GK");
 		expect(filterSummary(filters, "team-seasons")).toBe("All seasons · GK");
 		expect(filterSummary(filters, "team-finish")).toBe("All time");
+		expect(filterSummary({}, "match")).toBe("Most fantasy points · All time");
 		expect(filterSummary(filters, "club-teams")).toBe("2025/26 · All teams");
 		expect(filterSummary(filters, "club-numbers")).toBe("2025/26 · 1st XI · GK");
 	});

@@ -1,18 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownTrayIcon, ShareIcon } from "@heroicons/react/24/outline";
-import { create } from "zustand";
+import { ArrowDownTrayIcon, FunnelIcon, ShareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/Button";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
-import type { PlayerFilters } from "@/lib/stores/navigation";
-import { cardsFor, isTopPlayersCard, SHARE_SIZES, shareImageUrl, TOP_STATS, type ShareCardId, type ShareChoice, type ShareKind, type ShareSize, type TopStat } from "@/lib/share/cards";
+import { closeShareDialog, useShareDialog, type ShareSubject } from "@/lib/share/shareDialogStore";
+import { useNavigationStore, type PlayerFilters, type StatsSubPage } from "@/lib/stores/navigation";
+import { getActiveFilterCount } from "@/lib/utils/filterUtils";
+import {
+	cardsFor,
+	ignoresFilters,
+	isTopPlayersCard,
+	SHARE_SIZES,
+	shareImageUrl,
+	TOP_STATS,
+	type ShareCardId,
+	type ShareChoice,
+	type ShareKind,
+	type ShareSize,
+	type TopStat,
+} from "@/lib/share/cards";
 
-/** `name` is the player, team or club. With a second player the dialog shares their comparison and offers no other stats. */
-type Subject = { kind?: ShareKind; name: string; secondPlayer?: string; filters: PlayerFilters };
-
-const heading = ({ kind = "player", secondPlayer }: Pick<Subject, "kind" | "secondPlayer">): string =>
+const heading = ({ kind = "player", secondPlayer }: Pick<ShareSubject, "kind" | "secondPlayer">): string =>
 	secondPlayer ? "Share comparison" : kind === "player" ? "Share stats" : `Share ${kind} stats`;
 type Image = { url: string; file: File };
 type Result = { status: "ready"; image: Image } | { status: "error"; message: string };
@@ -40,7 +50,17 @@ const SELECT_CLASS = "min-h-[44px] w-full min-w-0 rounded-lg border border-white
 type Game = { fixtureId: string; date: string; opposition: string; result: string; dorkiniansGoals: number; conceded: number };
 
 /** Starts on the player's best game; choosing a season lists its games, latest first. */
-function GamePicker({ playerName, filters, value, onChange }: { playerName: string; filters: PlayerFilters; value: string; onChange: (fixtureId: string) => void }) {
+function GamePicker({
+	playerName,
+	filters,
+	value,
+	onChange,
+}: {
+	playerName: string;
+	filters: PlayerFilters;
+	value: string;
+	onChange: (fixtureId: string) => void;
+}) {
 	const [season, setSeason] = useState("");
 	// Both routes decode `filters` a second time
 	const query = `playerName=${encodeURIComponent(playerName)}&filters=${encodeURIComponent(encodeURIComponent(JSON.stringify(filters)))}`;
@@ -75,7 +95,12 @@ function GamePicker({ playerName, filters, value, onChange }: { playerName: stri
 			{season && (
 				<label className='block text-xs text-white/70'>
 					<span className='mb-1.5 block'>Game</span>
-					<select data-testid='share-stats-game' className={SELECT_CLASS} value={known ? value : ""} disabled={!games?.length} onChange={(event) => onChange(event.target.value)}>
+					<select
+						data-testid='share-stats-game'
+						className={SELECT_CLASS}
+						value={known ? value : ""}
+						disabled={!games?.length}
+						onChange={(event) => onChange(event.target.value)}>
 						{!known && <option value=''>{games ? "No games" : list.failed ? "Unavailable" : "Loading…"}</option>}
 						{[...(games ?? [])].reverse().map((game) => (
 							<option key={game.fixtureId} value={game.fixtureId}>
@@ -94,7 +119,29 @@ function GamePicker({ playerName, filters, value, onChange }: { playerName: stri
 	);
 }
 
-function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: Subject & { onClose: () => void }) {
+/** The page's filters, held still while the filter pane is open: it changes them on every tap, before they are applied. */
+function usePageFilters(page: StatsSubPage) {
+	const live = useNavigationStore((state) => (state.currentStatsSubPage === page ? state.playerFilters : state.playerFiltersByPage[page]));
+	const editing = useNavigationStore((state) => state.isFilterSidebarOpen);
+	const filterData = useNavigationStore((state) => state.filterData);
+	const [settled, setSettled] = useState(live);
+	if (!editing && settled !== live) setSettled(live);
+
+	const filters = useMemo<PlayerFilters>(() => {
+		// The pane ticks every team when it opens, which is the same as not filtering by team
+		const allTeams = filterData.teams.length > 0 && filterData.teams.every((team) => settled.teams?.includes(team.name));
+		return allTeams ? { ...settled, teams: [] } : settled;
+	}, [settled, filterData]);
+	return { filters, activeCount: getActiveFilterCount(settled, filterData), editing };
+}
+
+const ICON_BUTTON =
+	"relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-2 transition-colors hover:bg-white/20";
+
+function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilters, onClose }: ShareSubject & { onClose: () => void }) {
+	const page: StatsSubPage = secondPlayer ? "comparison" : `${kind}-stats`;
+	const { filters: pageFilters, activeCount, editing } = usePageFilters(page);
+	const filters = fixedFilters ?? pageFilters;
 	const [card, setCard] = useState<ShareCardId>(secondPlayer ? "comparison" : cardsFor(kind)[0].id);
 	const [size, setSize] = useState<ShareSize>("portrait");
 	const [fixture, setFixture] = useState("");
@@ -102,7 +149,13 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: 
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const choice: ShareChoice = secondPlayer ? { with: secondPlayer } : card === "match" && fixture ? { fixture } : isTopPlayersCard(card) ? { stat } : {};
+	const choice: ShareChoice = secondPlayer
+		? { with: secondPlayer }
+		: card === "match" && fixture
+			? { fixture }
+			: isTopPlayersCard(card)
+				? { stat }
+				: {};
 	const source = shareImageUrl(card, size, name, filters, choice);
 	const key = `${attempt}:${source}`;
 	// A result for an earlier choice counts as still loading
@@ -117,7 +170,8 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: 
 			try {
 				const response = await fetch(source, { signal: controller.signal });
 				if (!response.ok) {
-					const message = response.status === 422 ? "There isn't enough data for this graphic with your current filters." : "The graphic couldn't be built.";
+					const message =
+						response.status === 422 ? "There isn't enough data for this graphic with your current filters." : "The graphic couldn't be built.";
 					setState({ status: "error", message });
 					return;
 				}
@@ -139,7 +193,8 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: 
 	useEffect(() => {
 		const opener = document.activeElement as HTMLElement | null;
 		closeRef.current?.focus();
-		const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+		// The filter pane sits on top of the dialog, so Escape isn't meant for the dialog then
+		const onKey = (event: KeyboardEvent) => event.key === "Escape" && !useNavigationStore.getState().isFilterSidebarOpen && onClose();
 		document.addEventListener("keydown", onKey);
 		return () => {
 			document.removeEventListener("keydown", onKey);
@@ -168,96 +223,154 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: 
 
 	const ready = state.status === "ready" ? state.image : null;
 
+	const openFilters = () => {
+		const { currentStatsSubPage, setStatsSubPage, openFilterSidebar } = useNavigationStore.getState();
+		// Opened from the menu on another page: the pane edits the filters of the page behind it
+		if (currentStatsSubPage !== page) setStatsSubPage(page);
+		openFilterSidebar();
+	};
+
+	const filterHint = fixedFilters
+		? "This graphic covers all games. Share from the Stats page to filter it."
+		: ignoresFilters(card) || (card === "match" && fixture)
+			? "Filters don't change this graphic."
+			: "Use the filter button at the top to choose which games this graphic covers.";
+
 	return createPortal(
-		<div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3' onClick={onClose}>
+		<div className='fixed inset-0 z-[100] flex items-center justify-center bg-black/70 md:p-3' onClick={onClose}>
 			<div
 				role='dialog'
-				aria-modal='true'
+				aria-modal={!editing}
 				aria-labelledby='share-stats-title'
 				data-testid='share-stats-dialog'
-				className='flex max-h-full w-full max-w-3xl flex-col gap-3 overflow-y-auto rounded-xl bg-[#0f0f0f] p-4 text-white md:flex-row md:gap-6'
+				className='flex h-[100dvh] w-full flex-col bg-[#0f0f0f] pt-[env(safe-area-inset-top)] text-white md:h-full md:max-h-[1000px] md:max-w-6xl md:rounded-xl md:pt-0'
 				onClick={(event) => event.stopPropagation()}>
-				<div className='flex h-[33dvh] shrink-0 items-center justify-center md:h-[70dvh] md:w-1/2'>
-					{state.status === "loading" && <p role='status'>Building your graphic…</p>}
-					{state.status === "error" && (
-						<div role='alert' className='text-center'>
-							<p className='mb-3'>{state.message}</p>
-							<Button variant='tertiary' className='min-h-[44px]' onClick={() => setAttempt((value) => value + 1)}>
-								Try again
-							</Button>
-						</div>
-					)}
-					{state.status === "ready" && (
-						// eslint-disable-next-line @next/next/no-img-element -- blob URL
-						<img src={state.image.url} alt={`${name} share card preview`} data-testid='share-stats-preview' className='max-h-full max-w-full rounded-lg object-contain' />
-					)}
-				</div>
-				<div className='flex flex-1 flex-col gap-4'>
-					<div className='flex items-center justify-between'>
-						<h2 id='share-stats-title' className='text-lg font-bold text-dorkinians-yellow'>
-							{heading({ kind, secondPlayer })}
-						</h2>
-						<button ref={closeRef} type='button' aria-label='Close' className='min-h-[44px] min-w-[44px] text-2xl' onClick={onClose}>
-							×
+				<div className='flex shrink-0 items-center justify-between border-b border-white/20 px-4 py-2'>
+					<h2 id='share-stats-title' className='text-lg font-bold text-dorkinians-yellow'>
+						{heading({ kind, secondPlayer })}
+					</h2>
+					<div className='flex items-center gap-1'>
+						{!fixedFilters && (
+							<button
+								type='button'
+								aria-label='Open filters'
+								title='Open filters'
+								data-testid='share-stats-filters'
+								className={ICON_BUTTON}
+								onClick={openFilters}>
+								<FunnelIcon className='h-6 w-6' />
+								{activeCount > 0 && (
+									<span className='absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-dorkinians-yellow px-1 text-xs font-bold text-black'>
+										{activeCount}
+									</span>
+								)}
+							</button>
+						)}
+						<button ref={closeRef} type='button' aria-label='Close' className={ICON_BUTTON} onClick={onClose}>
+							<XMarkIcon className='h-6 w-6' />
 						</button>
 					</div>
-					{!secondPlayer && (
-						<label className='block text-xs text-white/70'>
-							<span className='mb-1.5 block'>Stats to show</span>
-							<select data-testid='share-stats-card' className={SELECT_CLASS} value={card} onChange={(event) => setCard(event.target.value as ShareCardId)}>
-								{cardsFor(kind).map((entry) => (
-									<option key={entry.id} value={entry.id}>
-										{entry.title}
-									</option>
-								))}
-							</select>
-							<span className='mt-1.5 block'>{cardsFor(kind).find((entry) => entry.id === card)?.description}</span>
-						</label>
-					)}
-					{card === "match" && <GamePicker playerName={name} filters={filters} value={fixture} onChange={setFixture} />}
-					{isTopPlayersCard(card) && (
-						<label className='block text-xs text-white/70'>
-							<span className='mb-1.5 block'>Ranked by</span>
-							<select data-testid='share-stats-ranking' className={SELECT_CLASS} value={stat} onChange={(event) => setStat(event.target.value as TopStat)}>
-								{Object.entries(TOP_STATS).map(([id, label]) => (
-									<option key={id} value={id}>
-										{label}
-									</option>
-								))}
-							</select>
-						</label>
-					)}
-					<div role='group' aria-labelledby='share-stats-shape-label'>
-						<p id='share-stats-shape-label' className='mb-1.5 text-xs text-white/70'>
-							Shape
-						</p>
-						{/* Joined up like the site's other toggles, so it doesn't read as another row of action buttons */}
-						<div className='flex overflow-hidden rounded-md border border-white/20'>
-							{(Object.keys(SHARE_SIZES) as ShareSize[]).map((key) => (
-								<button
-									key={key}
-									type='button'
-									aria-pressed={size === key}
-									className={`min-h-[44px] flex-1 border-r border-white/20 text-sm last:border-r-0 ${size === key ? "bg-dorkinians-yellow font-semibold text-black" : "text-white hover:bg-white/10"}`}
-									onClick={() => setSize(key)}>
-									{SHARE_SIZES[key].label}
-								</button>
-							))}
+				</div>
+				<div className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 md:flex-row md:gap-6 md:overflow-hidden md:p-4'>
+					<div className='flex flex-1 flex-col gap-2 md:min-w-0'>
+						<div className='relative min-h-[33dvh] flex-1'>
+							<div className='absolute inset-0 flex items-center justify-center'>
+								{state.status === "loading" && <p role='status'>Building your graphic…</p>}
+								{state.status === "error" && (
+									<div role='alert' className='text-center'>
+										<p className='mb-3'>{state.message}</p>
+										<Button variant='tertiary' className='min-h-[44px]' onClick={() => setAttempt((value) => value + 1)}>
+											Try again
+										</Button>
+									</div>
+								)}
+								{state.status === "ready" && (
+									// eslint-disable-next-line @next/next/no-img-element -- blob URL
+									<img
+										src={state.image.url}
+										alt={`${name} share card preview`}
+										data-testid='share-stats-preview'
+										className='max-h-full max-w-full rounded-lg object-contain'
+									/>
+								)}
+							</div>
 						</div>
+						<p data-testid='share-stats-filter-hint' className='text-center text-xs text-white/70'>
+							{filterHint}
+						</p>
 					</div>
-					<div className='sticky -bottom-4 -mb-4 mt-auto flex gap-3 border-t border-white/20 bg-[#0f0f0f] py-4'>
-						<Button variant='tertiary' disabled={!ready} className='min-h-[48px] flex-1' iconLeft={<ArrowDownTrayIcon className='h-5 w-5' />} onClick={() => ready && download(ready)}>
-							Download
-						</Button>
-						<Button
-							variant='secondary'
-							data-testid='share-stats-share'
-							disabled={!ready}
-							className='min-h-[48px] flex-1'
-							iconLeft={<ShareIcon className='h-5 w-5' />}
-							onClick={() => ready && share(ready)}>
-							Share
-						</Button>
+					<div className='flex shrink-0 flex-col gap-4 md:w-80 md:overflow-y-auto'>
+						{!secondPlayer && (
+							<label className='block text-xs text-white/70'>
+								<span className='mb-1.5 block'>Stats to show</span>
+								<select
+									data-testid='share-stats-card'
+									className={SELECT_CLASS}
+									value={card}
+									onChange={(event) => setCard(event.target.value as ShareCardId)}>
+									{cardsFor(kind).map((entry) => (
+										<option key={entry.id} value={entry.id}>
+											{entry.title}
+										</option>
+									))}
+								</select>
+								<span className='mt-1.5 block'>{cardsFor(kind).find((entry) => entry.id === card)?.description}</span>
+							</label>
+						)}
+						{card === "match" && <GamePicker playerName={name} filters={filters} value={fixture} onChange={setFixture} />}
+						{isTopPlayersCard(card) && (
+							<label className='block text-xs text-white/70'>
+								<span className='mb-1.5 block'>Ranked by</span>
+								<select
+									data-testid='share-stats-ranking'
+									className={SELECT_CLASS}
+									value={stat}
+									onChange={(event) => setStat(event.target.value as TopStat)}>
+									{Object.entries(TOP_STATS).map(([id, label]) => (
+										<option key={id} value={id}>
+											{label}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+						<div role='group' aria-labelledby='share-stats-shape-label'>
+							<p id='share-stats-shape-label' className='mb-1.5 text-xs text-white/70'>
+								Shape
+							</p>
+							{/* Joined up like the site's other toggles, so it doesn't read as another row of action buttons */}
+							<div className='flex overflow-hidden rounded-md border border-white/20'>
+								{(Object.keys(SHARE_SIZES) as ShareSize[]).map((key) => (
+									<button
+										key={key}
+										type='button'
+										aria-pressed={size === key}
+										className={`min-h-[44px] flex-1 border-r border-white/20 text-sm last:border-r-0 ${size === key ? "bg-dorkinians-yellow font-semibold text-black" : "text-white hover:bg-white/10"}`}
+										onClick={() => setSize(key)}>
+										{SHARE_SIZES[key].label}
+									</button>
+								))}
+							</div>
+						</div>
+						<div className='sticky bottom-0 mt-auto flex gap-3 border-t border-white/20 bg-[#0f0f0f] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-0'>
+							<Button
+								variant='tertiary'
+								disabled={!ready}
+								className='min-h-[48px] flex-1'
+								iconLeft={<ArrowDownTrayIcon className='h-5 w-5' />}
+								onClick={() => ready && download(ready)}>
+								Download
+							</Button>
+							<Button
+								variant='secondary'
+								data-testid='share-stats-share'
+								disabled={!ready}
+								className='min-h-[48px] flex-1'
+								iconLeft={<ShareIcon className='h-5 w-5' />}
+								onClick={() => ready && share(ready)}>
+								Share
+							</Button>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -265,9 +378,6 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters, onClose }: 
 		document.body,
 	);
 }
-
-const useShareDialog = create<{ subject: Subject | null }>(() => ({ subject: null }));
-const closeShareDialog = () => useShareDialog.setState({ subject: null });
 
 /**
  * Render once on each page with a share button. On the Stats page it sits outside the sub-pages: Player Stats swaps
@@ -279,7 +389,14 @@ export function ShareStatsDialogHost() {
 	return subject && <ShareDialog {...subject} onClose={closeShareDialog} />;
 }
 
-export default function ShareStatsButton({ kind, name, secondPlayer, filters, testId = "share-stats-button", onOpen }: Subject & { testId?: string; onOpen?: () => void }) {
+export default function ShareStatsButton({
+	kind,
+	name,
+	secondPlayer,
+	filters,
+	testId = "share-stats-button",
+	onOpen,
+}: ShareSubject & { testId?: string; onOpen?: () => void }) {
 	const released = useFeatureRelease("shareStatsCard");
 	if (!released) return null;
 	return (

@@ -40,9 +40,10 @@ import {
 	teamStreaks,
 	teamSummary,
 	topPlayers,
+	weekendRoundUp,
 	type CardContent,
 } from "@/lib/share/cardData";
-import { loadLatestResults, loadMatch, loadOpponentRecords } from "@/lib/share/cardQueries";
+import { loadMatch, loadOpponentRecords, loadSeasonResults } from "@/lib/share/cardQueries";
 import { cardKind, isShareCardId, isShareSize, isTopPlayersCard, isTopStat, SHARE_CARDS, SHARE_SIZES, TOP_STATS, type ShareCardId, type ShareChoice } from "@/lib/share/cards";
 import { ShareCardImage } from "@/lib/share/ShareCardImage";
 import { logError } from "@/lib/utils/logger";
@@ -171,7 +172,7 @@ async function loadTeamContent(card: ShareCardId, request: NextRequest, team: st
 			case "club-partnerships":
 				return clubPartnerships(((await post(postClubPartnerships, "/api/club-top-partnerships", { filters, sortMode: "bestWinRate" })).partnerships as Raw[]) ?? []);
 			case "club-round-up":
-				return results(await loadLatestResults());
+				return weekendRoundUp(await loadSeasonResults());
 			default:
 				return null;
 		}
@@ -184,8 +185,6 @@ async function loadTeamContent(card: ShareCardId, request: NextRequest, team: st
 
 function cardTitle(card: ShareCardId, filters: Raw, choice: ShareChoice): string {
 	const timeRange = filters.timeRange as { type?: string; seasons?: string[] } | undefined;
-	// A game someone picked isn't necessarily their best
-	if (card === "match" && choice.fixture) return "Match stats";
 	if (isTopPlayersCard(card)) return `Top 5: ${TOP_STATS[choice.stat ?? "fantasyPoints"]}`;
 	if (card === "team-summary" && !(timeRange?.type === "season" && timeRange.seasons?.length === 1)) return "Team summary";
 	return SHARE_CARDS.find((entry) => entry.id === card)!.title;
@@ -223,7 +222,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ car
 		if (!content) return fail(422, "Not enough games for this card");
 		const { width, height } = SHARE_SIZES[size];
 		// No filters apply to a game someone picked
-		const summary = card === "match" && choice.fixture ? "" : filterSummary(filters, card);
+		const summary = card === "match" && choice.fixture ? "" : content.kind === "results" && content.summary ? content.summary : filterSummary(filters, card);
 		return new ImageResponse(
 			<ShareCardImage name={kind === "team" ? `Dorkinians ${name}` : name} title={cardTitle(card, filters, choice)} summary={summary} content={content} width={width} height={height} crest={await loadCrest()} />,
 			{ width, height, headers: { "Cache-Control": "public, max-age=300" } },
