@@ -1,0 +1,11 @@
+node_modules/
+pub
+bg.png
+bgd.png
+out/
+stills/
+gallery/v/
+gallery/f/
+gallery/index.html
+gallery/posters.js
+package-lock.json
