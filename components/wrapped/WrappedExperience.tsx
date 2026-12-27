@@ -6,10 +6,11 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	type CSSProperties,
 	type LegacyRef,
 	type ReactNode,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -26,6 +27,9 @@ import {
 	WRAPPED_FRIENDLIES_PARAM,
 	wrappedFriendliesQuery,
 } from "@/lib/wrapped/periodFilter";
+import { CalendarFlip, Crowd, Digits, FinaleCard, FinaleTakeover, MatchCount, MatchScreen, Partners, PointsTally, RatingDial, RoadTrip, SplitPush, StreakFire, TypeReel, type FinaleStat } from "@/components/wrapped/moments";
+import FitHeight from "@/components/motion/FitHeight";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedLeagueTableRow } from "@/lib/wrapped/types";
 import {
 	remainingAfterElapsed,
@@ -140,6 +144,15 @@ function WrappedLeagueSnapshotTable({ row }: { row: WrappedLeagueTableRow }) {
 const CARD =
 	"rounded-2xl border border-[#E8C547]/20 bg-[rgba(17,25,14,0.88)] backdrop-blur-md p-4 md:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.45)] max-w-lg w-full mx-auto ring-1 ring-inset ring-white/[0.06] min-h-[45vh] md:min-h-[280px] flex flex-col overflow-hidden";
 
+/** Cards are thrown in and swept away in the direction you are going. */
+const THROW: Variants = {
+	in: (dir: number) => ({ x: `${dir * 105}%`, rotate: dir * 9, opacity: 0.4 }),
+	rest: { x: 0, rotate: 0, opacity: 1, transition: { type: "spring", stiffness: 230, damping: 23 } },
+	out: (dir: number) => ({ x: `${dir * -110}%`, rotate: dir * -9, opacity: 0.4, transition: { duration: 0.2, ease: "easeIn" } }),
+};
+
+const wmDelay = (ms: number): CSSProperties => ({ "--d": `${ms}ms` }) as CSSProperties;
+
 const ACCENT = "text-[#E8C547]";
 const MINT = "text-[#5DCAA5]";
 
@@ -171,6 +184,7 @@ function SlideFrame({
 	showTimer: boolean;
 	footerControls: ReactNode;
 }) {
+	const matchday = useMatchday();
 	return (
 		<div ref={slideRef} className={`${CARD} relative flex-1`} data-testid='wrapped-slide-card'>
 			<div className='pointer-events-none absolute -bottom-16 -right-14 z-0 opacity-[0.18] select-none' aria-hidden='true'>
@@ -210,9 +224,11 @@ function SlideFrame({
 			{topRight ? (
 				<div className='pointer-events-none absolute top-4 right-4 z-10 md:top-6 md:right-6'>{topRight}</div>
 			) : null}
-			<div className='relative z-10 flex-1 flex flex-col justify-center min-h-0 overflow-y-hidden [&_p]:text-base [&_li]:text-base'>
-				{children}
-			</div>
+			{matchday ? (
+				<FitHeight className='relative z-10 flex-1 min-h-0 overflow-y-hidden [&_p]:text-base [&_li]:text-base'>{children}</FitHeight>
+			) : (
+				<div className='relative z-10 flex-1 flex flex-col justify-center min-h-0 overflow-y-hidden [&_p]:text-base [&_li]:text-base'>{children}</div>
+			)}
 			<div className='relative z-10 mt-2 pt-2 border-t border-white/10 shrink-0' data-wrapped-no-swipe data-wrapped-no-share='true'>
 				{showTimer ? (
 					<div className='flex justify-center mb-2' data-testid='wrapped-slide-timer'>
@@ -268,6 +284,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	const [isPaused, setIsPaused] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
 	const [isCapturingShare, setIsCapturingShare] = useState(false);
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	/** Which way the cards are travelling, and whether this slide has been told to jump to its finished state. */
+	const [travel, setTravel] = useState<{ index: number; dir: 1 | -1; finished: boolean }>({ index: 0, dir: 1, finished: false });
+	if (travel.index !== index) setTravel({ index, dir: index > travel.index ? 1 : -1, finished: false });
+	const finishSlide = useCallback(() => setTravel((t) => (t.finished ? t : { ...t, finished: true })), []);
 	const slideRef = useRef<HTMLDivElement | null>(null);
 	const remainingMsRef = useRef(WRAPPED_AUTOPLAY_MS);
 	const lastIndexRef = useRef(0);
@@ -521,6 +543,8 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		} catch {
 			/* ignore */
 		}
+		// A tap on the card finishes whatever is still moving.
+		if (Math.abs(e.clientX - s.x) < 8 && Math.abs(e.clientY - s.y) < 8) finishSlide();
 		applySwipe(e.clientX - s.x, e.clientY - s.y);
 	};
 
@@ -544,6 +568,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		const el = slideRef.current;
 		if (!el || !data) return;
 		try {
+			finishSlide();
 			setIsCapturingShare(true);
 			await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 			const blob = await toBlob(el, {
@@ -580,7 +605,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		} finally {
 			setIsCapturingShare(false);
 		}
-	}, [data, currentSlideId, shareSlideText]);
+	}, [data, currentSlideId, shareSlideText, finishSlide]);
 
 	const shareSeasonWrapped = useCallback(async () => {
 		if (!data) return;
@@ -632,6 +657,15 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 		const periodTotalLabel = isCalendar ? "Year total" : "Season total";
 		const wrappedTitle = isCalendar ? `Dorkinians Calendar Wrapped ${data.season}` : `Dorkinians Wrapped ${data.season}`;
 
+	const finaleStats: FinaleStat[] = [
+		{ label: "Matches", value: data.totalMatches },
+		{ label: "Goals", value: data.totalGoals + data.totalPenaltiesScored },
+		{ label: "Assists", value: data.totalAssists },
+		{ label: "MoM", value: data.totalMom },
+		{ label: "Starts", value: data.totalStarts },
+		{ label: "Minutes", value: data.totalMinutes },
+	];
+
 	const renderSlide = () => {
 		switch (currentSlideId) {
 			case 1:
@@ -640,6 +674,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Overview</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-1 leading-tight'>{isCalendar ? `Your ${data.season}` : `Your ${data.season} season`}</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? (
+							<>
+								<p className='text-white/70 text-base'>This {periodNoun} you played</p>
+								<MatchCount matches={data.totalMatches} />
+							</>
+						) : (
 						<p className='text-white/55 text-base mb-2'>
 							This {periodNoun} you played{"  "}
 							<span className={`text-2xl sm:text-3xl font-extrabold ${ACCENT} tabular-nums leading-none`}>
@@ -647,6 +687,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							</span>{" "}
 							<span className={`font-semibold ${ACCENT}`}>matches</span>
 						</p>
+						)}
 						<p className='text-white/75 text-base leading-snug mb-2'>
 							<span className='text-white/55'>{data.totalMinutes.toLocaleString()} minutes</span>
 							{" · "}
@@ -659,7 +700,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							Most played for team: <span className='text-white font-medium'>{data.wrappedDominantTeam || "-"}</span>
 						</p>
 						<div className='grid grid-cols-3 gap-1.5 text-center border-y border-white/10 py-2.5'>
-							<div>
+							<div className='wm-stat' style={wmDelay(1500)}>
 								<p className={`text-2xl font-bold ${ACCENT}`}>{data.totalGoals + data.totalPenaltiesScored}</p>
 								<p className='text-white/45 text-[10px] sm:text-xs mt-0.5'>
 									Goals
@@ -668,11 +709,11 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 									) : null}
 								</p>
 							</div>
-							<div className='border-l border-r border-white/10'>
+							<div className='wm-stat border-l border-r border-white/10' style={wmDelay(1680)}>
 								<p className={`text-2xl font-bold ${ACCENT}`}>{data.totalAssists}</p>
 								<p className='text-white/45 text-[10px] sm:text-xs mt-0.5'>Assists</p>
 							</div>
-							<div>
+							<div className='wm-stat' style={wmDelay(1860)}>
 								<p className={`text-2xl font-bold ${ACCENT}`}>{data.totalMom}</p>
 								<p className='text-white/45 text-[10px] sm:text-xs mt-0.5'>MoM</p>
 							</div>
@@ -686,9 +727,10 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Versus the squad</h2>
 						<div className='border-t border-white/10 my-2' />
 						<p className='text-white/85 text-base sm:text-lg leading-snug'>
-							You played more matches than <span className={`${MINT} font-semibold`}>{data.matchesPercentile}%</span> of
+							You played more matches than <span className={`${MINT} font-semibold`}>{matchday ? <Digits value={`${safeNumber(data.matchesPercentile)}%`} delay={400} /> : `${data.matchesPercentile}%`}</span> of
 							the club this {periodNoun}
 						</p>
+						{matchday ? <Crowd percentile={data.matchesPercentile} /> : null}
 					</>
 				);
 			case 3:
@@ -708,6 +750,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Best month</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>{data.bestMonth}</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? <CalendarFlip month={data.bestMonth} /> : null}
 						<p className='text-white/75 text-xs sm:text-sm mb-2'>
 							<span className={MINT}>{bestMonthMatches}</span> games · {" "}
 							<span className={MINT}>{bestMonthFantasyPoints}</span> {" "} Fantasy Points
@@ -734,10 +777,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							</p>
 						) : (
 							<div className='flex flex-col items-center text-center gap-2'>
+								{matchday ? <Partners me={data.playerName} partner={data.topPartnerName} winRate={data.topPartnerWinRate} /> : (
 								<div
 									className={`flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border-2 border-[#5DCAA5]/50 bg-[rgba(30,45,30,0.6)] text-2xl sm:text-3xl font-bold ${MINT}`}>
 									{partnerInitials(data.topPartnerName)}
 								</div>
+								)}
 								<h2 className='text-lg md:text-2xl font-bold text-white leading-tight'>{data.topPartnerName}</h2>
 								<p className='text-white/80 text-sm sm:text-base leading-snug'>
 									You played <span className={MINT}>{data.topPartnerMatches} matches</span> together
@@ -754,7 +799,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Player type</p>
 						<p className='text-white/50 text-base mb-2'>Your player type this {periodNoun}</p>
 						<div className='border-t border-white/10 my-2' />
-						<h2 className={`text-xl md:text-3xl font-bold ${MINT} mb-2 leading-tight`}>{data.playerType}</h2>
+						{matchday ? <TypeReel type={data.playerType ?? "-"} /> : <h2 className={`text-xl md:text-3xl font-bold ${MINT} mb-2 leading-tight`}>{data.playerType}</h2>}
 						<p className='text-white/70 text-sm sm:text-base leading-snug'>{data.playerTypeReason}</p>
 					</>
 				);
@@ -763,10 +808,11 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 					<>
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Peak match</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-1 leading-tight'>
-							Match rating <span className={ACCENT}>{data.peakMatchRating}</span>
+							Match rating {matchday ? null : <span className={ACCENT}>{data.peakMatchRating}</span>}
 						</h2>
 						<div className='border-t border-white/10 my-2' />
-						<p className='text-white/75 text-sm sm:text-base mb-1'>
+						{matchday ? <RatingDial rating={data.peakMatchRating} /> : null}
+						<p className='wm-score text-white/75 text-sm sm:text-base mb-1'>
 							Result: <span className={`font-semibold ${MINT}`}>{data.peakMatchResultLabel}</span>
 							{" · "}
 							<span className='text-white font-medium'>{data.peakMatchScoreline}</span>
@@ -802,6 +848,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>{isCalendar ? "Team year" : "Team season"}</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>League Points and Cups</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? <PointsTally wins={data.wrappedLeagueWinsFromPlayedGames} draws={data.wrappedLeagueDrawsFromPlayedGames} points={data.wrappedLeaguePointsContributed} /> : null}
 						<ul className='text-white/85 text-xs sm:text-sm md:text-base space-y-2 text-left' data-testid='wrapped-team-season-slide'>
 							{data.wrappedLeaguePointsContributed > 0 ? (
 								<li>
@@ -823,7 +870,8 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						{trophies.length > 0 ? (
 							<div className='mt-3 text-left text-white/85 text-xs sm:text-sm md:text-base space-y-1.5'>
 								{trophies.map((trophy) => (
-									<p key={trophy}>
+									<p key={trophy} className='wm-cup'>
+										{matchday ? <img src='/stat-icons/trophies/Trophy1.svg' alt='' width={34} height={34} className='mr-2 inline-block h-9 w-9 align-middle' /> : null}
 										Won the <span className={MINT}>{trophy}</span>
 									</p>
 								))}
@@ -854,10 +902,17 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Streak</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2 leading-tight'>{data.longestStreakType}</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? (
+							<>
+								<StreakFire value={data.longestStreakValue ?? 0} />
+								<p className={`text-center ${MINT}`}>{isDisciplineNoCardsStreak ? "games without a card" : "in a row"}</p>
+							</>
+						) : (
 						<p className={`text-white/85 text-3xl sm:text-4xl ${MINT}`}>
 							{data.longestStreakValue}
 							{isDisciplineNoCardsStreak ? " games without a card" : ""}
 						</p>
+						)}
 						{streakContextLine ? <p className='text-white/70 text-xs sm:text-sm mt-2'>{streakContextLine}</p> : null}
 					</>
 				);
@@ -871,6 +926,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Home vs Away</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Split story</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? <SplitPush home={data.wrappedHomeWinRate} away={data.wrappedAwayWinRate} /> : null}
 						<div className='grid grid-cols-2 gap-2 text-sm'>
 							<div className='rounded-lg border border-white/10 bg-black/15 p-2.5'>
 								<p className='text-white/55 text-xs uppercase tracking-wide'>Home</p>
@@ -901,6 +957,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Distance</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>On the road</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? <RoadTrip miles={data.totalDistance} /> : null}
 						<p className='text-white/85 text-sm sm:text-base leading-snug'>{data.distanceEquivalent}</p>
 					</>
 				);
@@ -917,6 +974,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						<p className={`${ACCENT} text-xs sm:text-sm font-semibold uppercase tracking-wide mb-1`}>Veo</p>
 						<h2 className='text-xl md:text-3xl font-bold text-white mb-2'>Match videos</h2>
 						<div className='border-t border-white/10 my-2' />
+						{matchday ? <MatchScreen /> : null}
 						<p className='text-white/70 text-base mb-2'>
 							Fixtures you played with a Veo recording this {periodNoun}.
 							{veoTotal > VEO_WRAP_PREVIEW_COUNT ? (
@@ -975,7 +1033,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				);
 			}
 			default:
-				return <FinalSlideFullSiteLink periodNoun={periodNoun} />;
+				return (
+					<>
+						{matchday ? <FinaleCard playerName={data.playerName} period={isCalendar ? data.season : `${data.season} season`} stats={finaleStats} /> : null}
+						<FinalSlideFullSiteLink periodNoun={periodNoun} />
+					</>
+				);
 		}
 	};
 
@@ -1078,15 +1141,14 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				))}
 			</div>
 
-			<div className='flex-1 flex flex-col min-h-0 max-w-2xl mx-auto w-full min-w-0 relative overflow-x-hidden overflow-y-hidden'>
-				<div className='relative w-full min-h-0 flex-1 flex flex-col overflow-hidden'>
-					<AnimatePresence mode='wait'>
+			<div className={`flex-1 flex flex-col min-h-0 max-w-2xl mx-auto w-full min-w-0 relative ${motionOn ? "" : "overflow-x-hidden overflow-y-hidden"}`}>
+				<div className={`relative w-full min-h-0 flex-1 flex flex-col ${motionOn ? "" : "overflow-hidden"}`}>
+					<AnimatePresence mode='wait' custom={travel.dir}>
 						<motion.div
 							key={currentSlideId}
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							exit={{ opacity: 0 }}
-							transition={{ duration: 0.2 }}
+							{...(motionOn
+								? { variants: THROW, custom: travel.dir, initial: "in", animate: "rest", exit: "out" }
+								: { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } })}
 							className='w-full min-h-0 flex-1 flex flex-col overflow-hidden'
 							onPointerDown={onPointerDownSwipe}
 							onPointerUp={onPointerUpSwipe}
@@ -1111,12 +1173,20 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 										/>
 									) : undefined
 								}>
-								{renderSlide()}
+								{matchday ? (
+									<div key={deferredData || !loadingDeferred ? "all" : "first"} className='wm' data-wm={!motionOn || travel.finished ? "still" : isPaused ? "paused" : "play"}>
+										{renderSlide()}
+									</div>
+								) : (
+									renderSlide()
+								)}
 							</SlideFrame>
 						</motion.div>
 					</AnimatePresence>
 				</div>
 			</div>
+
+			{motionOn && currentSlideId === 9 && data.wrappedUrl && !loadingDeferred ? <FinaleTakeover key={travel.index} stats={finaleStats} title={isCalendar ? `Your ${data.season}` : `Your ${data.season} season`} /> : null}
 
 			{shareOpen ? (
 				<div

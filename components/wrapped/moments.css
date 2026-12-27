@@ -1,0 +1,125 @@
+/* Wrapped slides. data-wm="play" moves, "paused" freezes mid-move, "still" shows the finished slide. */
+.wm { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+.wm-art { display: block; width: 100%; max-height: min(176px, 23dvh); margin: 0.25rem auto 0.5rem; overflow: visible; }
+.wm-hero { display: flex; align-items: baseline; justify-content: center; gap: 0.6rem; margin: 0.25rem 0 0.75rem; }
+.wm-hero-number { font-size: clamp(4.5rem, 15dvh, 8rem); font-weight: 800; line-height: 1; }
+.wm-digits { font-variant-numeric: tabular-nums; display: inline-block; white-space: nowrap; }
+.wm-digit { display: inline-block; position: relative; height: 1em; width: 0.62em; overflow: hidden; line-height: 1; vertical-align: -0.12em; }
+.wm-digit .wm-reel { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; }
+.wm-reel > span { display: block; height: 1em; }
+.wm-initials { font-size: 26px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+
+.wm-calendar { position: relative; width: 122px; height: min(122px, 17dvh); margin: 0.25rem auto 0.75rem; }
+.wm-page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: #f4f1e4; color: #14210f; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); overflow: hidden; }
+.wm-page-off { visibility: hidden; }
+.wm-page-top { position: absolute; inset: 0 0 auto; height: 22px; background: #1c8841; border-bottom: 3px solid #e8c547; }
+.wm-page-name { margin-top: 18px; font-size: 40px; font-weight: 800; line-height: 1; }
+.wm-page-year { font-size: 14px; font-weight: 600; min-height: 18px; }
+
+.wm-bar { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.wm-bar > span { display: block; height: 100%; border-radius: 5px; background: #5dcaa5; transform-origin: 0 50%; }
+
+.wm-split { position: relative; height: clamp(84px, 16dvh, 118px); margin: 0.25rem 0 0.75rem; border-radius: 12px; overflow: hidden; }
+.wm-split > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; font-weight: 800; }
+.wm-split span { font-size: 14px; }
+.wm-split b { font-size: 38px; line-height: 1; }
+.wm-split-home { background: #1c8841; color: #fff; padding-left: 16px; align-items: flex-start; clip-path: polygon(0 0, calc(var(--share) + 5%) 0, calc(var(--share) - 5%) 100%, 0 100%); }
+.wm-split-away { background: #f0dd45; color: #14210f; padding-right: 16px; align-items: flex-end; clip-path: polygon(calc(var(--share) + 6.5%) 0, 100% 0, 100% 100%, calc(var(--share) - 3.5%) 100%); }
+
+.wm-reel-box { position: relative; display: grid; place-items: center; height: min(112px, 16dvh); margin-bottom: 0.5rem; }
+.wm-reel-window { position: relative; width: 100%; height: 1.5em; overflow: hidden; text-align: center; font-size: clamp(1.5rem, 7vw, 2.4rem); font-weight: 800; line-height: 1.5; }
+.wm-types { position: absolute; inset: auto 0 0; }
+.wm-types > span { display: block; height: 1.5em; white-space: nowrap; }
+.wm-gear, .wm-fire path { transform-box: fill-box; transform-origin: 50% 50%; }
+.wm-fire path { transform-origin: 50% 100%; }
+.wm-point { display: grid; place-items: center; width: 27px; height: 24px; border-radius: 5px; color: #fff; font-size: 12px; font-weight: 800; }
+.wm-sign { transform-box: fill-box; transform-origin: 50% 100%; }
+.wm-fan-me { transform-box: fill-box; transform-origin: 50% 100%; scale: 1.5; }
+.wm-screen-on { transform-box: fill-box; transform-origin: 50% 50%; }
+
+.wm-card { width: min(270px, 100%); margin: 0 auto 0.9rem; padding: 14px; border-radius: 16px; border: 2px solid #e8c547; background: linear-gradient(150deg, #1c8841, #0e3d1f 60%, #0b2613); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }
+.wm-card-name { margin-top: 4px; text-align: center; font-size: 1.35rem; font-weight: 800; line-height: 1.2; color: #fff; }
+
+/* ----- Movement ----- */
+.wm:not([data-wm="still"]) > * { animation: mo-rise 0.5s var(--mo-out) backwards; }
+.wm:not([data-wm="still"]) > *:nth-child(2) { animation: wm-head 0.5s var(--mo-out) 0.06s backwards; }
+.wm:not([data-wm="still"]) > *:nth-child(4) { animation-delay: 0.18s; }
+.wm:not([data-wm="still"]) > *:nth-child(5) { animation-delay: 0.5s; }
+.wm:not([data-wm="still"]) > *:nth-child(6) { animation-delay: 0.7s; }
+.wm:not([data-wm="still"]) > *:nth-child(7) { animation-delay: 0.9s; }
+.wm:not([data-wm="still"]) > *:nth-child(n + 8) { animation-delay: 1.1s; }
+@keyframes wm-head { 0% { opacity: 0; scale: 1.35; } 60% { opacity: 1; scale: 0.98; } 100% { scale: 1; } }
+
+.wm:not([data-wm="still"]) .wm-reel { animation: wm-digit 1.15s cubic-bezier(0.15, 0.8, 0.25, 1) var(--d) backwards; }
+@keyframes wm-digit { from { transform: translateY(calc(var(--n) * 1em)); } }
+.wm:not([data-wm="still"]) .wm-slam { display: inline-block; animation: wm-slam 0.55s cubic-bezier(0.3, 0, 0.4, 1) 1s; }
+@keyframes wm-slam { 0% { scale: 1; } 45% { scale: 1.5; } 78% { scale: 0.92; } 100% { scale: 1; } }
+.wm:not([data-wm="still"]) .wm-stat { animation: mo-slam 0.42s var(--mo-out) backwards; animation-delay: var(--d); }
+.wm:not([data-wm="still"]) .wm-fan { animation: wm-fan 0.42s var(--mo-out) var(--d) backwards; }
+@keyframes wm-fan { from { fill: rgba(255, 255, 255, 0.2); translate: 0 0; } 45% { translate: 0 -5px; } to { translate: 0 0; } }
+.wm:not([data-wm="still"]) .wm-fan-me { animation: wm-fan-me 0.7s var(--mo-out) var(--d) backwards; }
+@keyframes wm-fan-me { 0% { scale: 1; fill: rgba(255, 255, 255, 0.2); translate: 0 0; } 40% { scale: 2.4; translate: 0 -10px; } 100% { scale: 1.5; translate: 0 0; } }
+.wm:not([data-wm="still"]) .wm-page-off { animation: wm-page-off 0.42s cubic-bezier(0.5, 0, 0.8, 0.6) var(--d) both; transform-origin: 0 0; }
+@keyframes wm-page-off { 0% { visibility: visible; transform: none; opacity: 1; } 35% { transform: rotate(7deg); } 99% { visibility: visible; opacity: 0; transform: translate(70px, 130px) rotate(42deg); } 100% { visibility: hidden; opacity: 0; } }
+.wm:not([data-wm="still"]) .wm-crash-left { animation: wm-crash-left 0.7s cubic-bezier(0.5, 0, 0.6, 1) 1.35s backwards; }
+.wm:not([data-wm="still"]) .wm-crash-right { animation: wm-crash-right 0.7s cubic-bezier(0.5, 0, 0.6, 1) 1.35s backwards; }
+@keyframes wm-crash-left { 0% { translate: -62px 0; } 55% { translate: 12px 0; } 80% { translate: -4px 0; } 100% { translate: 0 0; } }
+@keyframes wm-crash-right { 0% { translate: 62px 0; } 55% { translate: -12px 0; } 80% { translate: 4px 0; } 100% { translate: 0 0; } }
+.wm-pass { visibility: hidden; }
+.wm:not([data-wm="still"]) .wm-pass { animation: wm-pass 1.2s ease-in-out 0.25s both; }
+@keyframes wm-pass { 0% { visibility: visible; translate: -42px 0; } 25% { translate: 42px -12px; } 50% { translate: -42px 0; } 75% { translate: 42px -12px; } 99% { visibility: visible; translate: 0 0; } 100% { visibility: hidden; } }
+.wm:not([data-wm="still"]) .wm-bar > span { animation: mo-grow 0.9s var(--mo-out) 1.9s backwards; }
+.wm:not([data-wm="still"]) .wm-split { animation: wm-shake 0.4s linear 0.62s; }
+.wm:not([data-wm="still"]) .wm-split-home { animation: wm-split-home 1.7s var(--mo-out) 0.2s backwards; }
+.wm:not([data-wm="still"]) .wm-split-away { animation: wm-split-away 1.7s var(--mo-out) 0.2s backwards; }
+@keyframes wm-split-home { 0% { translate: -100% 0; } 26% { translate: 0 0; } 26%, 45% { clip-path: polygon(0 0, 55% 0, 45% 100%, 0 100%); } }
+@keyframes wm-split-away { 0% { translate: 100% 0; } 26% { translate: 0 0; } 26%, 45% { clip-path: polygon(56.5% 0, 100% 0, 100% 100%, 46.5% 100%); } }
+@keyframes wm-shake { 0%, 100% { translate: 0 0; } 20% { translate: -7px 2px; } 45% { translate: 6px -2px; } 70% { translate: -3px 0; } }
+.wm:not([data-wm="still"]) .wm-types { animation: wm-types 2.1s cubic-bezier(0.12, 0.72, 0.16, 1.03) 0.2s backwards; }
+@keyframes wm-types { from { transform: translateY(calc(var(--n) * 1.5em)); } }
+.wm:not([data-wm="still"]) .wm-gear { animation: wm-gear 2.4s cubic-bezier(0.2, 0.6, 0.2, 1) backwards; }
+.wm:not([data-wm="still"]) .wm-gear-back { animation-direction: normal; animation-name: wm-gear-back; }
+@keyframes wm-gear { from { rotate: -540deg; } }
+@keyframes wm-gear-back { from { rotate: 540deg; } }
+.wm:not([data-wm="still"]) .wm-dial { animation: wm-dial 1.5s cubic-bezier(0.3, 0.9, 0.35, 1.02) 0.2s backwards; }
+@keyframes wm-dial { from { stroke-dasharray: 0 2; } }
+.wm:not([data-wm="still"]) .wm-score { animation: mo-flip 0.5s var(--mo-spring) 1.3s backwards; }
+.wm:not([data-wm="still"]) .wm-point { animation: mo-drop 0.45s var(--mo-out) var(--d) backwards; }
+.wm:not([data-wm="still"]) [data-testid="wrapped-league-snapshot-table"] tbody tr { animation: mo-slam 0.5s var(--mo-out) 1.7s backwards; }
+.wm:not([data-wm="still"]) .wm-cup { animation: mo-drop 0.6s var(--mo-out) 2s backwards; }
+.wm:not([data-wm="still"]) .wm-screen-on { animation: wm-screen-on 0.4s ease-out 0.25s backwards; }
+@keyframes wm-screen-on { 0% { scale: 0.02 0.02; } 45% { scale: 1 0.03; } 100% { scale: 1 1; } }
+.wm:not([data-wm="still"]) :is(.wm-p1, .wm-p2, .wm-p3, .wm-p4, .wm-p5, .wm-screen-ball) { animation: wm-p1 4s ease-in-out 0.6s infinite alternate; }
+.wm:not([data-wm="still"]) .wm-p2 { animation-name: wm-p2; }
+.wm:not([data-wm="still"]) .wm-p3 { animation-name: wm-p3; }
+.wm:not([data-wm="still"]) .wm-p4 { animation-name: wm-p4; }
+.wm:not([data-wm="still"]) .wm-p5 { animation-name: wm-p5; }
+.wm:not([data-wm="still"]) .wm-screen-ball { animation-name: wm-screen-ball; }
+@keyframes wm-p1 { to { translate: 44px -8px; } }
+@keyframes wm-p2 { to { translate: 58px 14px; } }
+@keyframes wm-p3 { to { translate: 36px -16px; } }
+@keyframes wm-p4 { to { translate: 26px 18px; } }
+@keyframes wm-p5 { to { translate: 14px -14px; } }
+@keyframes wm-screen-ball { 30% { translate: 48px -46px; } 62% { translate: 104px -6px; } 100% { translate: 160px -18px; } }
+.wm:not([data-wm="still"]) .wm-fire { animation: mo-pop 0.6s var(--mo-spring) 0.15s backwards; transform-origin: 50% 100%; }
+.wm:not([data-wm="still"]) .wm-fire path { animation: mo-flame 1.1s ease-in-out infinite; }
+.wm:not([data-wm="still"]) .wm-fire path + path { animation: mo-flame 0.8s ease-in-out infinite reverse; }
+.wm:not([data-wm="still"]) .wm-ball-land { animation: mo-drop 0.5s var(--mo-out) var(--d) backwards; }
+.wm:not([data-wm="still"]) .wm-bus { animation: wm-bus 2.4s cubic-bezier(0.35, 0.1, 0.3, 1) 0.2s backwards; }
+@keyframes wm-bus { from { translate: -310px 0; } }
+.wm:not([data-wm="still"]) .wm-road-line { animation: wm-road 0.5s linear 0.2s 5; }
+@keyframes wm-road { to { stroke-dashoffset: 32; } }
+.wm:not([data-wm="still"]) .wm-sign { animation: wm-sign 0.4s var(--mo-spring) var(--d) backwards; }
+@keyframes wm-sign { from { scale: 1 0; } }
+.wm[data-wm="paused"], .wm[data-wm="paused"] * { animation-play-state: paused !important; }
+
+/* ----- The full-screen ending ----- */
+.wm-takeover { position: fixed; inset: 0; z-index: 380; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, #24512f, #0d150c 72%); animation: mo-fade 0.2s, wm-takeover-out 0.45s ease-in 2.95s forwards; }
+@keyframes wm-takeover-out { 40% { background-color: #fff; } to { opacity: 0; scale: 0.72; } }
+.wm-takeover-title { position: absolute; top: 9dvh; left: 1rem; right: 1rem; text-align: center; font-size: clamp(1.5rem, 7vw, 3rem); font-weight: 800; color: #e8c547; animation: wm-head 0.5s var(--mo-out) 0.1s backwards; }
+.wm-tile { grid-area: 1 / 1; translate: calc(var(--x) * min(31vw, 210px)) calc(var(--y) * min(13dvh, 110px)); animation: wm-tile-rush 0.4s cubic-bezier(0.6, 0, 0.9, 0.4) 2.55s forwards; }
+@keyframes wm-tile-rush { to { translate: 0 0; scale: 0.4; } }
+.wm-tile-in { display: grid; place-items: center; width: min(29vw, 196px); height: min(21dvh, 176px); border-radius: 14px; border: 2px solid rgba(232, 197, 71, 0.6); background: #14311d; color: #fff; animation: wm-tile-in 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) var(--d) backwards; align-content: center; }
+@keyframes wm-tile-in { 0% { opacity: 0; scale: 5; rotate: -9deg; } 55% { opacity: 1; scale: 0.92; rotate: 1deg; } 100% { scale: 1; rotate: 0deg; } }
+.wm-tile-in b { font-size: clamp(2rem, 9vw, 4rem); font-weight: 800; line-height: 1; color: #e8c547; }
+.wm-tile-in span { margin-top: 4px; font-size: 14px; }
