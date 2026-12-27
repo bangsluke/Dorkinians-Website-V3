@@ -52,10 +52,6 @@ html[data-matchday="true"] body {
 }
 
 /* ---------- Number tiles: each icon does one small thing ---------- */
-[data-mo="play"] .mo-kpi { animation: mo-rise 0.45s var(--mo-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
-[data-mo="play"] .mo-kpi img { animation: mo-nudge 0.6s var(--mo-out) backwards; animation-delay: calc(var(--i, 0) * 45ms + 200ms); }
-[data-mo="play"] .mo-kpi:nth-child(3n + 1) img { animation-name: mo-spin-once; }
-[data-mo="play"] .mo-kpi:nth-child(3n + 2) img { animation-name: mo-hop; }
 [data-mo="play"] .mo-best-bar { animation: mo-glow 1.4s ease-in-out 0.9s; }
 
 /* ---------- Opener ---------- */
@@ -152,15 +148,58 @@ html[data-motion="full"] .mo-board-on { animation: mo-led 0.5s steps(4) 0.95s ba
 @keyframes mo-board-up { from { translate: 0 60px; rotate: -5deg; } }
 @keyframes mo-led { 0% { color: #191919; text-shadow: none; } 40% { opacity: 0.4; } 60% { opacity: 1; } }
 
-/* ---------- Tickets ---------- */
-html[data-matchday="true"] [data-ticket] { --tear: 74%; border-style: dashed; }
-html[data-matchday="true"] [data-ticket-stub] { position: relative; border-top: 2px dashed rgba(232, 197, 71, 0.65); padding-top: 0.75rem; }
-html[data-matchday="true"] [data-ticket-stub]::before,
-html[data-matchday="true"] [data-ticket-stub]::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: #0f1b12; }
-html[data-matchday="true"] [data-ticket-stub]::before { left: calc(var(--ticket-pad, 1rem) * -1 - 9px); }
-html[data-matchday="true"] [data-ticket-stub]::after { right: calc(var(--ticket-pad, 1rem) * -1 - 9px); }
-[data-ticket][data-torn] [data-ticket-stub] { animation: mo-tear 0.62s cubic-bezier(0.4, 0, 0.8, 0.5) forwards; transform-origin: 0 0; }
-@keyframes mo-tear { 25% { rotate: 5deg; translate: 0 4px; } 55% { rotate: 9deg; translate: 6px 12px; opacity: 1; } 100% { rotate: 24deg; translate: 60px 190px; opacity: 0; } }
+/* ---------- The gold Wrapped ticket ---------- */
+.mo-ticket-stage { container-type: inline-size; perspective: 900px; width: min(100%, 420px); margin-inline: auto; }
+.mo-ticket {
+	--foil: linear-gradient(110deg, #d9b53a, #fff3a6 30%, #e8c547 50%, #b98f1c);
+	position: relative;
+	z-index: 2;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 24%;
+	height: 108px;
+	color: #2b2200;
+	font-weight: 900;
+	font-style: italic;
+	text-decoration: none;
+	filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+	transform-style: preserve-3d;
+}
+.mo-ticket:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.mo-ticket > span { position: relative; overflow: hidden; background: var(--foil) 0 0 / 420px 100%; }
+.mo-ticket-main {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 0 12px;
+	-webkit-mask: radial-gradient(circle 9px at 100% 0, transparent 97%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 9px at 100% 100%, transparent 97%, #000) 0 100% / 100% 51% no-repeat;
+	mask: radial-gradient(circle 9px at 100% 0, transparent 97%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 9px at 100% 100%, transparent 97%, #000) 0 100% / 100% 51% no-repeat;
+}
+.mo-ticket > .mo-ticket-stub {
+	display: grid;
+	place-content: center;
+	font-size: 17px;
+	line-height: 1.08;
+	background-position: 100% 0;
+	transform-origin: 0 100%;
+	-webkit-mask: radial-gradient(circle 9px at 0 0, transparent 97%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, transparent 97%, #000) 0 100% / 100% 51% no-repeat;
+	mask: radial-gradient(circle 9px at 0 0, transparent 97%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, transparent 97%, #000) 0 100% / 100% 51% no-repeat;
+}
+.mo-ticket-stub::before { content: ""; position: absolute; left: 0; top: 13px; bottom: 13px; border-left: 2px dashed rgba(43, 34, 0, 0.6); }
+.mo-ticket > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%); translate: -100% 0; }
+.mo-ticket-crest { flex: none; width: min(74px, 20cqw); height: min(74px, 20cqw); fill: currentColor; }
+.mo-ticket-words { display: grid; min-width: 0; letter-spacing: -0.03em; }
+.mo-ticket-words small { font-size: 12px; font-weight: 700; font-style: normal; letter-spacing: 0; }
+.mo-ticket-words b { font-size: min(32px, 8.6cqw); line-height: 0.95; }
+html[data-motion="full"] .mo-ticket { animation: mo-ticket-drop 0.9s var(--mo-spring) backwards, mo-ticket-sway 5s ease-in-out 1s infinite; }
+html[data-motion="full"] .mo-ticket > span::after { animation: mo-ticket-shine 3.4s ease-in-out 0.9s infinite; }
+html[data-motion="full"] .mo-ticket > .mo-ticket-stub::after { animation-delay: 1.15s; }
+@keyframes mo-ticket-drop { from { translate: 0 -240px; rotate: -9deg; } }
+@keyframes mo-ticket-sway { 25% { transform: rotateY(12deg) rotateX(-6deg); } 70% { transform: rotateY(-10deg) rotateX(6deg); } }
+@keyframes mo-ticket-shine { 28%, 100% { translate: 100% 0; } }
+html[data-motion="full"] .mo-ticket[data-torn] { animation: mo-ticket-fly 0.5s cubic-bezier(0.6, 0, 0.9, 0.4) 0.36s forwards; }
+html[data-motion="full"] .mo-ticket[data-torn] > .mo-ticket-stub { animation: mo-ticket-tear 0.62s cubic-bezier(0.4, 0, 0.8, 0.5) forwards; }
+@keyframes mo-ticket-tear { 34% { rotate: 16deg; translate: 0 0; } 100% { rotate: 70deg; translate: 90px 300px; opacity: 0; } }
+@keyframes mo-ticket-fly { 80% { opacity: 1; } 100% { scale: 7; opacity: 0; } }
 
 /* ---------- Since last visit, chatbot ---------- */
 [data-mo="play"].mo-since { animation: mo-rise 0.5s var(--mo-out) backwards; }
@@ -186,9 +225,9 @@ html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-s
 
 /* ---------- Player stats ---------- */
 [data-mo="armed"] .mo-lines .recharts-line-curve { opacity: 0; }
-[data-mo="play"].mo-form-boxes [data-testid^="player-recent-form-box"] { animation: mo-flip 0.45s var(--mo-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
-.mo-coach { transition: none; }
-.mo-coach-driving { animation: mo-drive 2.2s cubic-bezier(0.45, 0, 0.3, 1); }
+[data-mo="play"].mo-form-boxes .mo-form-box { animation: mo-flip 0.45s var(--mo-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
+.mo-car { transition: none; }
+.mo-car-driving { animation: mo-drive 2.2s cubic-bezier(0.45, 0, 0.3, 1); }
 @keyframes mo-drive { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .mo-fire { transform: scale(var(--heat, 1)); transform-origin: 50% 100%; }
 [data-mo="play"] .mo-fire { animation: mo-pop 0.5s var(--mo-spring) 0.55s backwards; }
@@ -260,9 +299,15 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 [data-mo="play"] .mo-road-ball { animation: mo-roll-in 1s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 8) * 90ms); }
 @keyframes mo-grow { from { scale: 0 1; } }
 @keyframes mo-roll-in { from { left: 18px; rotate: -900deg; } }
-[data-mo="play"].mo-kpis > * { animation: mo-rise 0.45s var(--mo-out) backwards; }
-[data-mo="play"].mo-kpis > * img { animation: mo-nudge 0.6s var(--mo-out) 0.25s backwards; }
+[data-mo="play"].mo-kpis > * { --i: 0; animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards; }
+[data-mo="play"].mo-kpis > * img { animation: mo-nudge 0.6s var(--mo-out) calc(var(--i) * 45ms + 200ms) backwards; }
 [data-mo="play"].mo-kpis > *:nth-child(3n + 1) img { animation-name: mo-spin-once; }
 [data-mo="play"].mo-kpis > *:nth-child(3n + 2) img { animation-name: mo-hop; }
-[data-mo="play"].mo-kpis > *:nth-child(n + 3) { animation-delay: 90ms; }
-[data-mo="play"].mo-kpis > *:nth-child(n + 5) { animation-delay: 180ms; }
+[data-mo="play"].mo-kpis > *:nth-child(2) { --i: 1; }
+[data-mo="play"].mo-kpis > *:nth-child(3) { --i: 2; }
+[data-mo="play"].mo-kpis > *:nth-child(4) { --i: 3; }
+[data-mo="play"].mo-kpis > *:nth-child(5) { --i: 4; }
+[data-mo="play"].mo-kpis > *:nth-child(6) { --i: 5; }
+[data-mo="play"].mo-kpis > *:nth-child(7) { --i: 6; }
+[data-mo="play"].mo-kpis > *:nth-child(8) { --i: 7; }
+[data-mo="play"].mo-kpis > *:nth-child(n + 9) { --i: 8; }

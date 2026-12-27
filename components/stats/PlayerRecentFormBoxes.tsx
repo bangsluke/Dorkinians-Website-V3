@@ -260,7 +260,7 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 							ref={(el) => {
 								boxRefs.current[index] = el;
 							}}
-							className={`flex-1 aspect-square rounded flex items-center justify-center cursor-help relative font-bold text-[10px] sm:text-xs lg:max-w-[56px] ${presentation.className}`}
+							className={`mo-form-box flex-1 aspect-square rounded flex items-center justify-center cursor-help relative font-bold text-[10px] sm:text-xs lg:max-w-[56px] ${presentation.className}`}
 							style={{ ...presentation.style, ["--i" as string]: index }}
 							onMouseEnter={() => m && handleMouseEnter(index)}
 							onMouseLeave={handleMouseLeave}

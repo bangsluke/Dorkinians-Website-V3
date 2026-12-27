@@ -1,9 +1,10 @@
 "use client";
 
+import StatTiles from "@/components/motion/StatTiles";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
-import DistanceCoach from "@/components/motion/DistanceCoach";
+import DistanceDrive from "@/components/motion/DistanceDrive";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
 import StreakCircle from "@/components/motion/Streaks";
 import { useMatchday } from "@/lib/motion/preference";
@@ -1293,7 +1294,7 @@ function DistanceTravelledSection({
 		return (
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 				<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
-				<DistanceCoach
+				<DistanceDrive
 					distance={distance}
 					awayGames={awayGames}
 					mapImage={mapImage}
@@ -3432,7 +3433,7 @@ export default function PlayerStats() {
 							{isLoadingPlayerData ? (
 								<StatCardSkeleton count={9} variant='embedded' />
 							) : (
-								<Reveal playKey={`kpi:${selectedPlayer}:${playerData?.appearances}:${playerData?.minutes}:${playerData?.allGoalsScored}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+								<StatTiles playKey={`kpi:${selectedPlayer}:${playerData?.appearances}:${playerData?.minutes}:${playerData?.allGoalsScored}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 									{keyPerformanceData.map((item, index) => {
 										let statKey = "APP";
 										if (item.name === "Apps") statKey = "APP";
@@ -3454,7 +3455,7 @@ export default function PlayerStats() {
 										const iconName = item.name === "Goals" ? "Goals-Icon" : (stat?.iconName || "Appearance-Icon");
 										const isPriority = index < 3;
 										return (
-											<div key={matchday ? index : item.name} className='mo-kpi bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4' style={{ ["--i" as string]: index }}>
+											<div key={matchday ? index : item.name} className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
 														src={`/stat-icons/${iconName}.svg`}
@@ -3471,7 +3472,7 @@ export default function PlayerStats() {
 														{item.name}
 													</div>
 													<div className='text-white font-bold text-xl md:text-2xl'>
-														<RollingNumber index={index} value={(item as any).isString ? String(item.value) : (() => {
+														<RollingNumber value={(item as any).isString ? String(item.value) : (() => {
 															if ((item as any).isForm) {
 																const v = item.value as number | null | undefined;
 																if (v == null) return "-";
@@ -3497,7 +3498,7 @@ export default function PlayerStats() {
 											</div>
 										);
 									})}
-								</Reveal>
+								</StatTiles>
 							)}
 						</div>
 					) : null}
@@ -3710,26 +3711,26 @@ export default function PlayerStats() {
 			{toNumber(validPlayerData.appearances) > 0 && featureFlags.playerStatsStartingImpact && (
 				<div id='starting-impact' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Starting impact</h3>
-					<div className='grid grid-cols-2 gap-3 text-sm md:text-base text-white' data-testid='starting-impact-grid'>
+					<StatTiles playKey={`starting:${selectedPlayer}:${validPlayerData.starts}`} className='grid grid-cols-2 gap-3 text-sm md:text-base text-white' data-testid='starting-impact-grid'>
 						<div className='bg-white/5 rounded-lg p-3'>
 							<div className='text-white/70 mb-1'>Starts / subs</div>
 							<div className='font-bold text-lg'>
-								{toNumber(validPlayerData.starts)} / {toNumber(validPlayerData.subAppearances)}
+								<RollingNumber value={`${toNumber(validPlayerData.starts)} / ${toNumber(validPlayerData.subAppearances)}`} />
 							</div>
 						</div>
 						<div className='bg-white/5 rounded-lg p-3'>
 							<div className='text-white/70 mb-1'>Start rate</div>
-							<div className='font-bold text-lg'>{toNumber(validPlayerData.startRatePercent).toFixed(1)}%</div>
+							<div className='font-bold text-lg'><RollingNumber value={`${toNumber(validPlayerData.startRatePercent).toFixed(1)}%`} /></div>
 						</div>
 						<div className='bg-white/5 rounded-lg p-3'>
 							<div className='text-white/70 mb-1'>Win % when starting</div>
-							<div className='font-bold text-lg'>{toNumber(validPlayerData.winRateWhenStarting).toFixed(1)}%</div>
+							<div className='font-bold text-lg'><RollingNumber value={`${toNumber(validPlayerData.winRateWhenStarting).toFixed(1)}%`} /></div>
 						</div>
 						<div className='bg-white/5 rounded-lg p-3'>
 							<div className='text-white/70 mb-1'>Win % from bench</div>
-							<div className='font-bold text-lg'>{toNumber(validPlayerData.winRateFromBench).toFixed(1)}%</div>
+							<div className='font-bold text-lg'><RollingNumber value={`${toNumber(validPlayerData.winRateFromBench).toFixed(1)}%`} /></div>
 						</div>
-					</div>
+					</StatTiles>
 				</div>
 			)}
 

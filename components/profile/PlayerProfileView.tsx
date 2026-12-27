@@ -1,8 +1,11 @@
 "use client";
 
+import StatTiles from "@/components/motion/StatTiles";
+import RollingNumber from "@/components/motion/RollingNumber";
 import Image from "next/image";
 import Link from "next/link";
-import TearLink from "@/components/motion/TearLink";
+import GoldTicket from "@/components/motion/GoldTicket";
+import { useMatchday } from "@/lib/motion/preference";
 import dynamic from "next/dynamic";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 import { createPortal } from "react-dom";
@@ -231,6 +234,7 @@ export default function PlayerProfileView({
 		};
 	}, [pastSeasonsOpen]);
 
+	const matchday = useMatchday();
 	const friendliesToggleReleased = useFeatureRelease("wrappedFriendliesToggle");
 	const [includeWrappedFriendlies, setIncludeWrappedFriendlies] = useState(false);
 	const withWrappedFriendlies = useCallback(
@@ -544,8 +548,8 @@ export default function PlayerProfileView({
 							<div
 								id='player-profile-calendar-wrapped'
 								data-testid='player-profile-calendar-wrapped'
-								data-ticket
-								className='relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate'>
+								className={matchday ? WRAPPED_BOX_TICKET : WRAPPED_BOX}>
+								{matchday ? <GoldTicket href={calendarWrappedHref} label={String(calendarWrappedYear)} name={`Open ${calendarWrappedYear} Wrapped`} data-testid='player-profile-calendar-wrapped-link' /> : null}
 								<div className='flex flex-row items-start justify-center gap-4 md:gap-5 flex-wrap'>
 									<div className='text-left min-w-0 flex-1 max-w-md'>
 										<h3 className='text-dorkinians-yellow font-semibold text-base md:text-lg drop-shadow-sm'>
@@ -568,13 +572,15 @@ export default function PlayerProfileView({
 										className='rounded-full shrink-0 ring-2 ring-[#E8C547]/40'
 									/>
 								</div>
-								<div className='text-center mt-4' data-ticket-stub>
-									<TearLink
+								<div className='text-center mt-4'>
+									{matchday ? null : (
+									<Link
 										href={calendarWrappedHref}
 										data-testid='player-profile-calendar-wrapped-link'
 										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
 										Open {calendarWrappedYear} Wrapped →
-									</TearLink>
+									</Link>
+									)}
 									{friendliesToggleReleased ? (
 										<WrappedFriendliesCheckbox
 											checked={includeWrappedFriendlies}
@@ -597,8 +603,8 @@ export default function PlayerProfileView({
 						<div
 							id='player-profile-season-wrapped'
 							data-testid='player-profile-season-wrapped'
-							data-ticket
-							className='relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate'>
+							className={matchday ? WRAPPED_BOX_TICKET : WRAPPED_BOX}>
+							{matchday && openWrappedHref ? <GoldTicket href={openWrappedHref} label={wrappedSelectedSeason ?? "Season"} name={`Open Season Wrapped ${wrappedSelectedSeason ?? ""}`.trim()} data-testid='player-profile-season-wrapped-link' /> : null}
 							<div className='flex flex-row items-start justify-center gap-4 md:gap-5 flex-wrap'>
 								<div className='text-left min-w-0 flex-1 max-w-md'>
 									<h3 className='text-dorkinians-yellow font-semibold text-base md:text-lg drop-shadow-sm'>
@@ -694,13 +700,15 @@ export default function PlayerProfileView({
 									)
 								: null}
 							{openWrappedHref ? (
-								<div className='text-center mt-4' data-ticket-stub>
-									<TearLink
+								<div className='text-center mt-4'>
+									{matchday ? null : (
+									<Link
 										href={openWrappedHref}
 										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
 										Open Season Wrapped
 										{wrappedSelectedSeason ? ` ${wrappedSelectedSeason}` : ""} →
-									</TearLink>
+									</Link>
+									)}
 									{friendliesToggleReleased ? (
 										<WrappedFriendliesCheckbox
 											checked={includeWrappedFriendlies}
@@ -718,7 +726,7 @@ export default function PlayerProfileView({
 							className='relative z-10 rounded-lg bg-white/10 backdrop-blur-sm p-4'
 							data-testid='player-profile-headline-stats'>
 							<h3 className='text-white font-semibold text-sm md:text-base'>Headline Stats</h3>
-							<div className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2'>
+							<StatTiles playKey={`profile:${playerName}:${playerData?.appearances}`} className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2'>
 								<HeadlineStat label='Appearances' value={playerData?.appearances ?? 0} />
 								<HeadlineStat label='Goals' value={playerData?.allGoalsScored ?? 0} />
 								<HeadlineStat label='Assists' value={playerData?.assists ?? 0} />
@@ -727,7 +735,7 @@ export default function PlayerProfileView({
 								<HeadlineStat label='Fantasy points' value={playerData?.fantasyPoints ?? 0} />
 								<HeadlineStat label='Avg rating' value={playerData?.averageMatchRating ?? "-"} />
 								<HeadlineStat label='Teams played for' value={playerData?.numberTeamsPlayedFor ?? 0} />
-							</div>
+							</StatTiles>
 						</div>
 
 						{playerName ? (
@@ -888,11 +896,16 @@ function WrappedFriendliesCheckbox({
 	);
 }
 
+const WRAPPED_BOX =
+	"relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate";
+/** Quieter behind the gold ticket, so the ticket is what shines. */
+const WRAPPED_BOX_TICKET = "relative z-30 overflow-visible rounded-xl border border-[#E8C547]/40 bg-[#12180e]/80 px-3 pb-4 pt-5 md:p-5 shadow-lg shadow-black/30 isolate [&_h3]:mt-4 [&_img]:hidden";
+
 function HeadlineStat({ label, value }: { label: string; value: number | string }) {
 	return (
 		<div className='rounded-md border border-white/10 bg-black/15 p-2'>
 			<p className='text-[11px] uppercase tracking-wide text-white/60'>{label}</p>
-			<p className='text-lg font-semibold text-white'>{typeof value === "number" ? value.toLocaleString() : value}</p>
+			<p className='text-lg font-semibold text-white'><RollingNumber value={typeof value === "number" ? value.toLocaleString() : value} /></p>
 		</div>
 	);
 }

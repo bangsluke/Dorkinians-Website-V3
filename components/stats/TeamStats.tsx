@@ -1,5 +1,6 @@
 "use client";
 
+import StatTiles from "@/components/motion/StatTiles";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -1250,7 +1251,7 @@ export default function TeamStats() {
 									<div id='team-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
-											<Reveal playKey={`team-kpi:${teamData.gamesPlayed}:${teamData.wins}:${teamData.numberOfPlayers}`} className='mo-kpis grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+											<StatTiles playKey={`team-kpi:${teamData.gamesPlayed}:${teamData.wins}:${teamData.numberOfPlayers}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
@@ -1341,7 +1342,7 @@ export default function TeamStats() {
 										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.cleanSheets).toLocaleString()} /></div>
 									</div>
 								</div>
-											</Reveal>
+											</StatTiles>
 										</div>
 									</div>
 								)}
@@ -1706,7 +1707,7 @@ export default function TeamStats() {
 								{toNumber(teamData.gamesPlayed) > 0 && (
 									<div id='team-key-team-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Team Stats</h3>
-										<div className='grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4'>
+										<StatTiles playKey={`team-more:${teamData.gamesPlayed}:${teamData.wins}`} className='grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4'>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
@@ -1749,7 +1750,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Points/Game</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.pointsPerGame).toFixed(2)}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.pointsPerGame).toFixed(2)} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1764,7 +1765,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Goals / Game</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalsPerGame).toFixed(2)}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalsPerGame).toFixed(2)} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1779,7 +1780,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Conceded / Game</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalsConcededPerGame).toFixed(2)}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalsConcededPerGame).toFixed(2)} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1794,7 +1795,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Win %</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{Math.round(toNumber(teamData.winPercentage))}%</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={`${Math.round(toNumber(teamData.winPercentage))}%`} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1829,7 +1830,7 @@ export default function TeamStats() {
 													</div>
 												</div>
 											)}
-										</div>
+										</StatTiles>
 									</div>
 								)}
 
@@ -2205,7 +2206,7 @@ export default function TeamStats() {
 															i
 														</FloatingTooltipTrigger>
 													</div>
-													<div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
+													<StatTiles playKey={`team-streaks-now:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
 														{teamData.streakLeaders.map((row) => {
 															const tipByCategory: Record<string, string> = {
 																wins: "Consecutive player appearances in this XI where the result is a win.",
@@ -2233,12 +2234,12 @@ export default function TeamStats() {
 																	<span className='text-white/70 text-xs'>{row.label}</span>
 																	<span className='text-white font-semibold text-sm md:text-base'>{row.playerName}</span>
 																	<span className='text-dorkinians-yellow text-xs md:text-sm'>
-																		{row.value} in a row{formatStreakRange(row.startDate, row.endDate)}
+																		<RollingNumber value={row.value} /> in a row{formatStreakRange(row.startDate, row.endDate)}
 																	</span>
 																</FloatingTooltipTrigger>
 															);
 														})}
-													</div>
+													</StatTiles>
 												</>
 											)}
 											{teamData.streakLeadersAllTime && teamData.streakLeadersAllTime.length > 0 && (
@@ -2256,7 +2257,7 @@ export default function TeamStats() {
 															i
 														</FloatingTooltipTrigger>
 													</div>
-													<div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+													<StatTiles playKey={`team-streaks-ever:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
 														{teamData.streakLeadersAllTime.map((row) => {
 															const tipByCategory: Record<string, string> = {
 																wins: "Longest historical run of consecutive player appearances in this XI where the result is a win.",
@@ -2284,12 +2285,12 @@ export default function TeamStats() {
 																	<span className='text-white/70 text-xs'>{row.label}</span>
 																	<span className='text-white font-semibold text-sm md:text-base'>{row.playerName}</span>
 																	<span className='text-white/90 text-xs md:text-sm'>
-																		{row.value} in a row{formatStreakRange(row.startDate, row.endDate)}
+																		<RollingNumber value={row.value} /> in a row{formatStreakRange(row.startDate, row.endDate)}
 																	</span>
 																</FloatingTooltipTrigger>
 															);
 														})}
-													</div>
+													</StatTiles>
 												</>
 											)}
 										</div>

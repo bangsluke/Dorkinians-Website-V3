@@ -1,5 +1,6 @@
 "use client";
 
+import Reveal from "@/components/motion/Reveal";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { RecentGamesSkeleton } from "@/components/skeletons";
@@ -359,12 +360,13 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 				{showDetailBoxes ? 'Hide detail boxes' : 'Show detail boxes'}
 			</button>
 			<div className='md:scale-[0.8] md:origin-top'>
-			<div className='flex gap-1 w-full'>
+			<Reveal playKey={`form:${boxesToShow.map((f) => f?.result ?? "-").join("")}`} className='mo-form-boxes flex gap-1 w-full'>
 				{boxesToShow.map((fixture, index) => (
 					<div
 						key={index}
 						ref={(el) => { boxRefs.current[index] = el; }}
-						className={`flex-1 aspect-square ${getBoxColor(fixture?.result || "")} rounded flex items-center justify-center cursor-help relative`}
+						className={`mo-form-box flex-1 aspect-square ${getBoxColor(fixture?.result || "")} rounded flex items-center justify-center cursor-help relative`}
+						style={{ ["--i" as string]: index }}
 						onMouseEnter={() => fixture && handleMouseEnter(index)}
 						onMouseLeave={handleMouseLeave}
 						onTouchStart={() => fixture && handleTouchStart(index)}
@@ -377,7 +379,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 						)}
 					</div>
 				))}
-			</div>
+			</Reveal>
 			{/* Home/Away row */}
 			{showDetailBoxes && (
 				<div className='flex gap-1 w-full mt-1'>

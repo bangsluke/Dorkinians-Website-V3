@@ -6,20 +6,22 @@ import Reveal, { useRevealState } from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
 import { useMotionOn } from "@/lib/motion/preference";
 
-/** The team bus, facing right, about 60 by 26, drawn around 0,0. */
-export function CoachShape() {
+/** A car in club colours, facing right, about 56 by 28, drawn around 0,0. */
+export function CarShape() {
 	return (
 		<>
-			<rect x='-30' y='-14' width='60' height='22' rx='4' fill='#1c8841' stroke='#0f0f0f' strokeWidth='1.5' />
-			<rect x='-30' y='-1' width='60' height='4' fill='#f9ed32' />
-			<path d='M-26-11H-16V-3H-26ZM-13-11H-3V-3H-13ZM0-11H10V-3H0ZM14-11H26Q28-11 28-8V-3H14Z' fill='#cfe9f7' />
-			<circle cx='-17' cy='9' r='5' fill='#111' stroke='#ddd' strokeWidth='1.5' />
-			<circle cx='17' cy='9' r='5' fill='#111' stroke='#ddd' strokeWidth='1.5' />
+			<path d='M-28 7V-1Q-28-6-23-7L-19-7-13-16Q-12-18-9-18H5Q8-18 10-16L17-7 25-5Q29-4 29 0V7Q29 9 27 9H-26Q-28 9-28 7Z' fill='#1c8841' stroke='#0f0f0f' strokeWidth='1.5' strokeLinejoin='round' />
+			<path d='M-28 1H29V4H-28Z' fill='#f9ed32' />
+			<path d='M-15-7-10-14.5Q-9.5-15-8.5-15H-3V-7ZM0-15H5Q6.500-15 7.500-14L13-7H0Z' fill='#cfe9f7' />
+			<path d='M25-3.500H28.500V0H25Z' fill='#fff3a6' />
+			<path d='M-28-3H-25.500V0H-28Z' fill='#e24b3b' />
+			<circle cx='-16' cy='9' r='5.500' fill='#111' stroke='#ddd' strokeWidth='1.800' />
+			<circle cx='17' cy='9' r='5.500' fill='#111' stroke='#ddd' strokeWidth='1.800' />
 		</>
 	);
 }
 
-type DistanceCoachProps = {
+type DistanceDriveProps = {
 	distance: number;
 	awayGames: number;
 	mapImage: string;
@@ -53,19 +55,19 @@ function Route({ upwards }: { upwards: boolean }) {
 				animate={{ pathLength: waiting ? 0 : 1 }}
 				transition={motionOn ? { duration: 2.2, ease: [0.45, 0, 0.3, 1] } : { duration: 0 }}
 			/>
-			<g className={moving ? "mo-coach mo-coach-driving" : "mo-coach"} style={{ offsetPath: `path("${d}")`, offsetRotate: "0deg", offsetDistance: waiting ? "0%" : "100%" }}>
+			<g className={moving ? "mo-car mo-car-driving" : "mo-car"} style={{ offsetPath: `path("${d}")`, offsetRotate: "0deg", offsetDistance: waiting ? "0%" : "100%" }}>
 				<g transform={upwards ? "scale(.3)" : "scale(.34)"}>
-					<CoachShape />
+					<CarShape />
 				</g>
 			</g>
 		</svg>
 	);
 }
 
-/** The team bus drives up the map while the miles tick over. */
-export default function DistanceCoach({ distance, awayGames, mapImage, mapAlt, comparisonText, upwards, playKey }: DistanceCoachProps) {
+/** The car drives up the map while the miles tick over. */
+export default function DistanceDrive({ distance, awayGames, mapImage, mapAlt, comparisonText, upwards, playKey }: DistanceDriveProps) {
 	return (
-		<Reveal playKey={playKey} className='mx-auto grid w-full max-w-xl grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3' data-testid='distance-coach'>
+		<Reveal playKey={playKey} className='mx-auto grid w-full max-w-xl grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3' data-testid='distance-drive'>
 			<div className='relative mx-auto aspect-square w-full max-w-[210px]'>
 				<Image src={mapImage} alt={mapAlt} fill className='object-contain opacity-60 brightness-0 invert' loading='lazy' />
 				<Route upwards={upwards} />

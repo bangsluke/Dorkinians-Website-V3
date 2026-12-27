@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import TearLink from "@/components/motion/TearLink";
+import Link from "next/link";
+import GoldTicket from "@/components/motion/GoldTicket";
+import { useMatchday } from "@/lib/motion/preference";
 import { AnimatePresence, motion } from "framer-motion";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { useNavigationStore } from "@/lib/stores/navigation";
@@ -50,6 +52,7 @@ export default function InfoPopup({ ready }: InfoPopupProps): React.JSX.Element 
 	const [paused, setPaused] = useState(false);
 	const remainingMsRef = useRef(INFO_POPUP_VISIBLE_MS);
 	const released = useFeatureRelease("wrappedLiveBanner");
+	const matchday = useMatchday();
 
 	// Client-only: decide from the visitor's local date, once per session, after the update prompt.
 	useEffect(() => {
@@ -100,23 +103,30 @@ export default function InfoPopup({ ready }: InfoPopupProps): React.JSX.Element 
 					onFocusCapture={() => setPaused(true)}
 					onBlurCapture={() => setPaused(false)}
 					className='fixed inset-x-0 top-0 z-[450] flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none'>
-					<div data-ticket className='pointer-events-auto max-w-xl w-full rounded-xl border-2 border-[#E8C547]/60 bg-[#141a10]/95 px-4 py-3 text-center shadow-lg shadow-black/40 backdrop-blur-sm'>
+					{matchday && content.ticketLabel && content.link ? (
+						<div className='pointer-events-auto w-full'>
+							<p className='sr-only'>{content.title}</p>
+							<GoldTicket href={content.link.href} label={content.ticketLabel} name={`Open ${content.ticketLabel} Wrapped`} data-testid='info-popup-link' />
+						</div>
+					) : (
+					<div className='pointer-events-auto max-w-xl w-full rounded-xl border-2 border-[#E8C547]/60 bg-[#141a10]/95 px-4 py-3 text-center shadow-lg shadow-black/40 backdrop-blur-sm'>
 						<p className='text-[#E8C547] text-sm md:text-base font-semibold'>{content.title}</p>
-						<p data-ticket-stub className='mt-2 text-white/85 text-xs md:text-sm'>
+						<p className='mt-1 text-white/85 text-xs md:text-sm'>
 							{content.message}
 							{content.link ? (
 								<>
 									{" "}
-									<TearLink
+									<Link
 										href={content.link.href}
 										data-testid='info-popup-link'
 										className='font-semibold text-[#5DCAA5] underline underline-offset-2 hover:text-[#E8C547]'>
 										{content.link.label}
-									</TearLink>
+									</Link>
 								</>
 							) : null}
 						</p>
 					</div>
+					)}
 				</motion.div>
 			) : null}
 		</AnimatePresence>

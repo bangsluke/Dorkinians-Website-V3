@@ -14,6 +14,8 @@ export type InfoPopupContent = {
 	id: string;
 	title: string;
 	message: string;
+	/** Set for Wrapped: the year or season printed on the gold ticket. */
+	ticketLabel?: string;
 	/** Optional link shown after the message. */
 	link?: { href: string; label: string };
 };
@@ -33,6 +35,7 @@ function wrappedNowLive(date: Date, context: InfoPopupContext): InfoPopupContent
 	return {
 		id: `wrapped-${promo.period}-${promo.label}`,
 		title,
+		ticketLabel: promo.label,
 		message: slug ? "Visit your player profile to view or" : "Visit your player profile to view",
 		link: slug ? { href: `/wrapped/${slug}?${promo.query}`, label: "click here" } : undefined,
 	};

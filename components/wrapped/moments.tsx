@@ -8,9 +8,10 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BallShape } from "@/components/motion/Ball";
-import { CoachShape } from "@/components/motion/DistanceCoach";
+import { CarShape } from "@/components/motion/DistanceDrive";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
 import { reelFor } from "@/lib/motion/roll";
+import { CREST_FEATHERS } from "@/lib/motion/crestPaths";
 import { initialsOf } from "@/lib/motion/shapes";
 import "./moments.css";
 
@@ -303,9 +304,9 @@ export function RoadTrip({ miles }: { miles: number }) {
 						</g>
 					</g>
 				))}
-				<g className='wm-bus'>
+				<g className='wm-car'>
 					<g transform='translate(256 74) scale(1.15)'>
-						<CoachShape />
+						<CarShape />
 					</g>
 				</g>
 			</svg>
@@ -315,19 +316,34 @@ export function RoadTrip({ miles }: { miles: number }) {
 
 export type FinaleStat = { label: string; value: number };
 
-/** 9: the season as one card, to share. */
-export function FinaleCard({ playerName, period, stats }: { playerName: string; period: string; stats: FinaleStat[] }) {
+const SHORT: Record<string, string> = { Matches: "APP", Goals: "GLS", Assists: "AST", MoM: "MOM", Starts: "STA", Minutes: "MIN" };
+
+/** 9: the season as one trading card, to share. */
+export function FinaleCard({ playerName, position, period, stats }: { playerName: string; position?: string | null; period: string; stats: FinaleStat[] }) {
 	return (
 		<div className='wm-card' data-testid='wrapped-finale-card'>
-			<img src='/icons/icon-96x96.png' alt='' width={52} height={52} className='mx-auto rounded-full' />
+			<div className='wm-card-art'>
+				<svg viewBox='0 0 1024 1024' className='wm-card-bird' aria-hidden='true'>
+					{CREST_FEATHERS.map((d, i) => (
+						<path key={i} d={d} />
+					))}
+				</svg>
+				<div className='wm-card-corner'>
+					<b>{num(stats[0]?.value).toLocaleString("en-GB")}</b>
+					<span>{stats[0]?.label}</span>
+					{position ? <span className='wm-card-pos'>{position}</span> : null}
+				</div>
+				<img src='/icons/icon-96x96.png' alt='' width={34} height={34} className='absolute right-2 top-2 rounded-full' />
+				<p className='wm-card-period'>{period}</p>
+			</div>
 			<p className='wm-card-name'>{playerName}</p>
-			<p className='text-center text-sm text-[#E8C547]'>{period}</p>
-			<div className='mt-2 grid grid-cols-3 gap-1.5'>
+			<div className='grid grid-cols-3 gap-x-1 gap-y-0.5 px-2 pt-2 text-center'>
 				{stats.map((s) => (
-					<div key={s.label} className='rounded-md bg-black/30 px-1 py-1.5 text-center'>
-						<span className='block text-xl font-bold leading-6 text-white'>{num(s.value).toLocaleString("en-GB")}</span>
-						<span className='block text-[11px] leading-4 text-white/75'>{s.label}</span>
-					</div>
+					<p key={s.label} className='whitespace-nowrap font-semibold text-white'>
+						<span className='wm-card-stat'>
+							<b>{num(s.value).toLocaleString("en-GB")}</b> {SHORT[s.label] ?? s.label}
+						</span>
+					</p>
 				))}
 			</div>
 		</div>
@@ -337,7 +353,7 @@ export function FinaleCard({ playerName, period, stats }: { playerName: string; 
 /** The full-screen ending: each number fills the screen, then they all rush together into the card behind. Tap to skip. */
 export function FinaleTakeover({ stats, title }: { stats: FinaleStat[]; title: string }) {
 	const [over, setOver] = useState(false);
-	const spots = useMemo(() => stats.map((_, i) => ({ x: (i % 3) - 1, y: i < 3 ? -1 : 1 })), [stats]);
+	const spots = useMemo(() => stats.map((_, i) => ({ x: (i % 2) * 2 - 1, y: Math.floor(i / 2) - 1 })), [stats]);
 	if (over || typeof document === "undefined") return null;
 	return createPortal(
 		<div
@@ -352,6 +368,7 @@ export function FinaleTakeover({ stats, title }: { stats: FinaleStat[]; title: s
 				}
 			}}>
 			<p className='wm-takeover-title'>{title}</p>
+			<span className='wm-flash' />
 			{stats.map((s, i) => (
 				<div key={s.label} className='wm-tile' style={vars({ "--d": `${450 + i * 260}ms`, "--x": spots[i].x, "--y": spots[i].y })}>
 					<div className='wm-tile-in'>

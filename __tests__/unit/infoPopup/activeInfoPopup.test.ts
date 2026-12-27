@@ -9,6 +9,7 @@ describeIfWrapped("getActiveInfoPopup (Wrapped Now Live)", () => {
 			id: "wrapped-calendar-2026",
 			title: "2026 Wrapped Now Live",
 			message: "Visit your player profile to view or",
+			ticketLabel: "2026",
 			link: { href: expect.stringContaining("?year=2026"), label: "click here" },
 		});
 	});

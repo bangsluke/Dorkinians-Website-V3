@@ -1035,7 +1035,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			default:
 				return (
 					<>
-						{matchday ? <FinaleCard playerName={data.playerName} period={isCalendar ? data.season : `${data.season} season`} stats={finaleStats} /> : null}
+						{matchday ? <FinaleCard playerName={data.playerName} position={data.mostPlayedPosition} period={isCalendar ? data.season : `${data.season} season`} stats={finaleStats} /> : null}
 						<FinalSlideFullSiteLink periodNoun={periodNoun} />
 					</>
 				);
