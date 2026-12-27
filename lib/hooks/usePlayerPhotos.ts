@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+	getPlayerPhotoUrls,
 	PLAYER_PHOTO_MANIFEST_URL,
 	photoSlugCandidates,
 	type PlayerPhotoEntry,
@@ -74,6 +75,12 @@ export function resolvePlayerPhoto(sources: PhotoSources, playerName: string | n
 		if (entry) return { status: "ready", slug, entry };
 	}
 	return { status: "none" };
+}
+
+/** Thumbnail address for a player if the photo list has already loaded, for animations that cannot wait. */
+export function peekPlayerPhotoThumb(playerName: string, size: number): string | null {
+	const photo = sourcesCache ? resolvePlayerPhoto(sourcesCache, playerName) : null;
+	return photo?.status === "ready" ? getPlayerPhotoUrls(photo.slug, photo.entry, size).thumb : null;
 }
 
 /** Whether a player has a hosted photo, and which file and version to load. */

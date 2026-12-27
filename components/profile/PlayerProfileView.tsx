@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import TearLink from "@/components/motion/TearLink";
 import dynamic from "next/dynamic";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 import { createPortal } from "react-dom";
@@ -543,6 +544,7 @@ export default function PlayerProfileView({
 							<div
 								id='player-profile-calendar-wrapped'
 								data-testid='player-profile-calendar-wrapped'
+								data-ticket
 								className='relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate'>
 								<div className='flex flex-row items-start justify-center gap-4 md:gap-5 flex-wrap'>
 									<div className='text-left min-w-0 flex-1 max-w-md'>
@@ -566,13 +568,13 @@ export default function PlayerProfileView({
 										className='rounded-full shrink-0 ring-2 ring-[#E8C547]/40'
 									/>
 								</div>
-								<div className='text-center mt-4'>
-									<Link
+								<div className='text-center mt-4' data-ticket-stub>
+									<TearLink
 										href={calendarWrappedHref}
 										data-testid='player-profile-calendar-wrapped-link'
 										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
 										Open {calendarWrappedYear} Wrapped →
-									</Link>
+									</TearLink>
 									{friendliesToggleReleased ? (
 										<WrappedFriendliesCheckbox
 											checked={includeWrappedFriendlies}
@@ -595,6 +597,7 @@ export default function PlayerProfileView({
 						<div
 							id='player-profile-season-wrapped'
 							data-testid='player-profile-season-wrapped'
+							data-ticket
 							className='relative z-30 overflow-visible rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/45 via-[#E8C547]/28 to-[#b8941f]/18 p-4 md:p-5 shadow-lg shadow-black/30 ring-1 ring-inset ring-[#E8C547]/35 isolate'>
 							<div className='flex flex-row items-start justify-center gap-4 md:gap-5 flex-wrap'>
 								<div className='text-left min-w-0 flex-1 max-w-md'>
@@ -691,13 +694,13 @@ export default function PlayerProfileView({
 									)
 								: null}
 							{openWrappedHref ? (
-								<div className='text-center mt-4'>
-									<Link
+								<div className='text-center mt-4' data-ticket-stub>
+									<TearLink
 										href={openWrappedHref}
 										className='inline-block text-[#E8C547] text-sm font-semibold hover:underline'>
 										Open Season Wrapped
 										{wrappedSelectedSeason ? ` ${wrappedSelectedSeason}` : ""} →
-									</Link>
+									</TearLink>
 									{friendliesToggleReleased ? (
 										<WrappedFriendliesCheckbox
 											checked={includeWrappedFriendlies}
@@ -786,6 +789,7 @@ export default function PlayerProfileView({
 											) : null}
 										</p>
 										<PlayerBadgeMilestoneGrid
+											playerName={playerName ?? undefined}
 											earned={badgePayload.earned}
 											progress={badgePayload.progress}
 											achieverCountsByBadgeKey={badgePayload.achieverCountsByBadgeKey}

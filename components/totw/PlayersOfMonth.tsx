@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useRankClimb } from "@/lib/motion/rankClimb";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { Listbox } from "@headlessui/react";
@@ -396,6 +397,12 @@ export default function PlayersOfMonth() {
 		setShowSeasonSelectedPlayerContext(true);
 	}, [selectedSeason, selectedMonth]);
 
+	const monthTableRef = useRef<HTMLTableSectionElement>(null);
+	const seasonTableRef = useRef<HTMLTableSectionElement>(null);
+	const rankIn = (rows: { playerName: string; rank: number | null }[]): number | null =>
+		selectedPlayer ? (rows.find((r) => r.playerName === selectedPlayer)?.rank ?? null) : null;
+	useRankClimb(monthTableRef, selectedPlayer && selectedMonth && !loadingMonthRankings ? `${selectedPlayer}:${selectedSeason}:${selectedMonth}` : null, rankIn(monthRows));
+
 	const displayedSeasonRows = useMemo(() => {
 		if (seasonRankings.length === 0) return [];
 		if (!selectedPlayer) return seasonRankings.slice(0, 5).map((row) => ({ ...row, isSelected: false }));
@@ -407,6 +414,7 @@ export default function PlayersOfMonth() {
 		}
 		return getRankingTableRows(seasonRankings, selectedPlayer);
 	}, [seasonRankings, selectedPlayer, showSeasonSelectedPlayerContext]);
+	useRankClimb(seasonTableRef, selectedPlayer && selectedSeason && !loadingSeasonRankings ? `${selectedPlayer}:${selectedSeason}` : null, rankIn(displayedSeasonRows));
 
 	// Fetch month rankings when season and month are ready (does not depend on selected player)
 	useEffect(() => {
@@ -1275,7 +1283,7 @@ export default function PlayersOfMonth() {
 														<th className='w-[8.33%] text-right py-2 px-2 text-xs md:text-sm whitespace-nowrap'>FTP Points</th>
 													</tr>
 												</thead>
-												<tbody>
+												<tbody ref={monthTableRef}>
 													{monthRows.map((row, index) => {
 														if ("isDots" in row && row.isDots) {
 															return (
@@ -1300,6 +1308,7 @@ export default function PlayersOfMonth() {
 														return (
 															<React.Fragment key={row.playerName}>
 																<tr
+																	data-rank-row={isSelected ? "me" : ""}
 																	className={`cursor-pointer transition-colors ${isLastRow ? "" : "border-b border-green-500"} ${isSelected ? "bg-yellow-400/20 hover:bg-dorkinians-yellow/30" : "hover:bg-gray-800"}`}
 																	style={
 																		isSelected
@@ -1436,7 +1445,7 @@ export default function PlayersOfMonth() {
 																	<th className='w-[8.33%] text-right py-2 px-2 text-xs md:text-sm whitespace-nowrap'>FTP Points</th>
 																</tr>
 															</thead>
-															<tbody>
+															<tbody ref={seasonTableRef}>
 																{displayedSeasonRows.map((row, index) => {
 																	if ("isDots" in row && row.isDots) {
 																		return (
@@ -1462,6 +1471,7 @@ export default function PlayersOfMonth() {
 																	return (
 																		<React.Fragment key={`${row.playerName}-${row.rank}`}>
 																			<tr
+																				data-rank-row={row.isSelected ? "me" : ""}
 																				className={`cursor-pointer transition-colors ${isLastRow ? "" : "border-b border-green-500"} ${row.isSelected ? "bg-yellow-400/20 hover:bg-dorkinians-yellow/30" : "hover:bg-gray-800"}`}
 																				style={
 																					row.isSelected

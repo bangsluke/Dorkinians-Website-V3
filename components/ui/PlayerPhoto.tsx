@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { usePlayerPhoto } from "@/lib/hooks/usePlayerPhotos";
 import { getPlayerPhotoUrls } from "@/lib/utils/playerPhoto";
 import { cn } from "@/lib/utils/cn";
 import PlayerPhotoLightbox from "@/components/ui/PlayerPhotoLightbox";
+import { landFlight } from "@/lib/motion/flight";
 
 interface PlayerPhotoProps {
 	playerName: string | null | undefined;
@@ -13,13 +14,15 @@ interface PlayerPhotoProps {
 	className?: string;
 	/** Load eagerly (above-the-fold placements). */
 	priority?: boolean;
+	/** Called when a photo carried over from the last screen has landed here (see lib/motion/flight.ts). */
+	onLand?: () => void;
 }
 
 /**
  * Square, rounded player photo that opens a full-screen lightbox when clicked.
  * Renders nothing when the player has no hosted photo (or while the manifest loads).
  */
-export default function PlayerPhoto({ playerName, size = 96, className, priority = false }: PlayerPhotoProps) {
+export default function PlayerPhoto({ playerName, size = 96, className, priority = false, onLand }: PlayerPhotoProps) {
 	const photo = usePlayerPhoto(playerName);
 	const [open, setOpen] = useState(false);
 	// Track which thumbnail has loaded (not a boolean) so switching player re-runs the fade-in.
@@ -45,6 +48,13 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 		setTimeout(() => triggerRef.current?.focus({ preventScroll: true }), 0);
 	}, []);
 
+	const ready = photo.status === "ready" && Boolean(playerName);
+	useLayoutEffect(() => {
+		if (ready && priority) landFlight("photo", triggerRef.current, onLand);
+		// Lands once, when the photo first appears.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ready, playerName]);
+
 	if (photo.status !== "ready" || !urls || !playerName || failedSrc === urls.thumb) return null;
 
 	return (
@@ -53,6 +63,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 				ref={triggerRef}
 				type='button'
 				data-testid='player-photo'
+				data-player={playerName}
 				aria-label={`View larger photo of ${playerName}`}
 				onPointerEnter={preloadFull}
 				onPointerDown={preloadFull}

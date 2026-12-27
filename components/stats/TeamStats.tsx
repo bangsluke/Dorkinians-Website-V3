@@ -1,6 +1,13 @@
 "use client";
 
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
+import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
+import GoalsTug from "@/components/motion/GoalsTug";
+import ResultsRing from "@/components/motion/ResultsRing";
+import { useSpringBars } from "@/components/motion/SpringBar";
+import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -964,6 +971,8 @@ export default function TeamStats() {
 	};
 
 	// Prepare chart data (must be at top level for hooks)
+	const matchday = useMatchday();
+	const seasonalSpringBars = useSpringBars(seasonalChartData);
 	const goalsData = useMemo(() => {
 		if (!teamData) return [];
 		const goalsScored = toNumber(teamData.goalsScored);
@@ -1235,13 +1244,13 @@ export default function TeamStats() {
 					style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 					{(() => {
 						const chartContent = (
-							<div className='space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
+							<Reveal playKey='desk:team-stats' className='mo-arrive space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
 								{/* Key Performance Stats - Only show in data visualisation mode */}
 								{!isDataTableMode && (
 									<div id='team-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
-											<div className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+											<Reveal playKey={`team-kpi:${teamData.gamesPlayed}:${teamData.wins}:${teamData.numberOfPlayers}`} className='mo-kpis grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
@@ -1254,7 +1263,7 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Players</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.numberOfPlayers).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfPlayers).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1269,7 +1278,7 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Games</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.gamesPlayed).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.gamesPlayed).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1284,7 +1293,7 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Wins</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.wins).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.wins).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1299,7 +1308,7 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Goals</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalsScored).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalsScored).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1314,7 +1323,7 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Competitions</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.numberOfCompetitions).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfCompetitions).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1329,10 +1338,10 @@ export default function TeamStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Clean Sheets</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.cleanSheets).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.cleanSheets).toLocaleString()} /></div>
 									</div>
 								</div>
-											</div>
+											</Reveal>
 										</div>
 									</div>
 								)}
@@ -1400,7 +1409,7 @@ export default function TeamStats() {
 										{(isLoadingSeasonalStats || appConfig.forceSkeletonView) ? (
 											<ChartSkeleton showDropdown={true} noContainer={true} />
 										) : seasonalChartData.length > 0 ? (
-											<div className='chart-container' style={{ touchAction: 'pan-y' }}>
+											<Reveal playKey='team-season-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={240}>
 													<ComposedChart 
 														data={seasonalChartData} 
@@ -1416,7 +1425,8 @@ export default function TeamStats() {
 															radius={[4, 4, 0, 0]} 
 															opacity={0.9} 
 															activeBar={{ fill: '#f9ed32', opacity: 1, stroke: 'none' }}
-														/>
+														{...seasonalSpringBars}
+/>
 														{showTrend && (
 															<Line 
 																type='linear' 
@@ -1432,7 +1442,7 @@ export default function TeamStats() {
 														)}
 													</ComposedChart>
 												</ResponsiveContainer>
-											</div>
+											</Reveal>
 										) : (
 											<div className='flex items-center justify-center h-64'>
 												<p className='text-white text-sm'>No seasonal data available</p>
@@ -1454,6 +1464,7 @@ export default function TeamStats() {
 									<div id='team-match-results' className='relative z-10 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
 										<p className='text-white text-sm mb-2 text-center'>Points per game: {pointsPerGameFormatted}</p>
+										{matchday ? <ResultsRing data={pieChartData} playKey='team-results' /> : (
 										<div className='chart-container -my-2' style={{ touchAction: 'pan-y' }}>
 											<ResponsiveContainer width='100%' height={220}>
 												<PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -1494,6 +1505,7 @@ export default function TeamStats() {
 												</PieChart>
 											</ResponsiveContainer>
 										</div>
+										)}
 									</div>
 									);
 								})()}
@@ -1608,6 +1620,15 @@ export default function TeamStats() {
 								{(toNumber(teamData.goalsScored) > 0 || toNumber(teamData.goalsConceded) > 0) && (
 									<div id='team-goals-scored-conceded' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Goals Scored vs Conceded</h3>
+										{matchday ? (
+											<GoalsTug
+												scored={toNumber(teamData.goalsScored)}
+												conceded={toNumber(teamData.goalsConceded)}
+												perGameFor={goalsData[0]?.perGame ?? "0.00"}
+												perGameAgainst={goalsData[1]?.perGame ?? "0.00"}
+												playKey={`team-goals:${teamData.goalsScored}:${teamData.goalsConceded}`}
+											/>
+										) : (
 										<div className='chart-container' style={{ touchAction: 'pan-y' }}>
 											<ResponsiveContainer width='100%' height={300}>
 												<ComposedChart data={goalsData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
@@ -1666,6 +1687,7 @@ export default function TeamStats() {
 												</ComposedChart>
 											</ResponsiveContainer>
 										</div>
+										)}
 									</div>
 								)}
 
@@ -1697,7 +1719,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Games</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.gamesPlayed).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.gamesPlayed).toLocaleString()} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1712,7 +1734,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Clean Sheets</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.cleanSheets).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.cleanSheets).toLocaleString()} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1787,7 +1809,7 @@ export default function TeamStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Goal Diff</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalDifference).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalDifference).toLocaleString()} /></div>
 												</div>
 											</div>
 											{teamData.totalFantasyPoints && toNumber(teamData.totalFantasyPoints) > 0 && (
@@ -1803,7 +1825,7 @@ export default function TeamStats() {
 													</div>
 													<div className='flex-1 min-w-0'>
 														<div className='text-white/70 text-sm md:text-base mb-1'>Fantasy Points</div>
-														<div className='text-white font-bold text-xl md:text-2xl'>{Math.round(toNumber(teamData.totalFantasyPoints)).toLocaleString()}</div>
+														<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={Math.round(toNumber(teamData.totalFantasyPoints)).toLocaleString()} /></div>
 													</div>
 												</div>
 											)}
@@ -1879,11 +1901,13 @@ export default function TeamStats() {
 												</Listbox>
 											</div>
 										</div>
-										{isLoadingTopPlayers ? (
+										{isLoadingTopPlayers && !(matchday && topPlayers.length > 0) ? (
 											<TopPlayersTableSkeleton />
 										) : topPlayers.length > 0 ? (
 											<>
-												<TopPlayersTable
+												<TopPlayersShuffle
+													loading={isLoadingTopPlayers}
+													skeleton={<TopPlayersTableSkeleton />}
 													players={topPlayers}
 													statType={selectedStatType}
 													highlightPlayerName={selectedPlayer}
@@ -2382,7 +2406,7 @@ export default function TeamStats() {
 										)}
 									</div>
 								)}
-							</div>
+							</Reveal>
 						);
 
 						const dataTableContent = (

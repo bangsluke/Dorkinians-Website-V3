@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import HomeAwayDial from "@/components/motion/HomeAwayDial";
+import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { useMatchday } from "@/lib/motion/preference";
 
 interface HomeAwayGaugeProps {
 	homeWinPercentage: number;
@@ -17,8 +21,11 @@ export default function HomeAwayGauge({ homeWinPercentage, awayWinPercentage }: 
 	const [animatedHome, setAnimatedHome] = useState(0);
 	const [animatedAway, setAnimatedAway] = useState(0);
 
+	const matchday = useMatchday();
+
 	// Animate on mount
 	useEffect(() => {
+		if (matchday) return;
 		const duration = 1000; // 1 second animation
 		const startTime = Date.now();
 		
@@ -38,7 +45,7 @@ export default function HomeAwayGauge({ homeWinPercentage, awayWinPercentage }: 
 		};
 		
 		requestAnimationFrame(animate);
-	}, [homePercentage, awayPercentage]);
+	}, [homePercentage, awayPercentage, matchday]);
 
 	// Calculate arc properties
 	const radius = 60;
@@ -75,9 +82,10 @@ export default function HomeAwayGauge({ homeWinPercentage, awayWinPercentage }: 
 	const needleEndY = centerY - needleLength * Math.sin(angleRad); // Negative because SVG y increases downward
 
 	return (
-		<div className='flex flex-row items-center gap-4 py-4'>
+		<Reveal playKey={`gauge:${homePercentage}:${awayPercentage}`} className='flex flex-row items-center gap-4 py-4'>
 			{/* Gauge - 40% width */}
 			<div className='relative flex-shrink-0' style={{ width: '40%' }}>
+				{matchday ? <HomeAwayDial home={homePercentage} away={awayPercentage} /> : (
 				<svg width='100%' height='80' viewBox='0 0 140 80' className='mb-2' preserveAspectRatio='xMidYMid meet'>
 					{/* Background arc - full semi-circle */}
 					<path
@@ -137,20 +145,21 @@ export default function HomeAwayGauge({ homeWinPercentage, awayWinPercentage }: 
 					{/* Center dot */}
 					<circle cx={centerX} cy={centerY} r='4' fill='#fff' />
 				</svg>
+				)}
 			</div>
 
 			{/* Text labels - 60% width, right side */}
 			<div className='flex flex-col justify-center' style={{ width: '60%' }}>
 				<div className='font-semibold text-base md:text-lg mb-2'>
-					<span style={{ color: '#22c55e' }}>{homePercentage}%</span> <span className='text-white/70'>Home</span>
+					<span style={{ color: '#22c55e' }}><RollingNumber value={`${homePercentage}%`} /></span> <span className='text-white/70'>Home</span>
 				</div>
 				<div className='font-semibold text-base md:text-lg mb-2'>
-					<span style={{ color: '#f9ed32' }}>{awayPercentage}%</span> <span className='text-white/70'>Away</span>
+					<span style={{ color: '#f9ed32' }}><RollingNumber value={`${awayPercentage}%`} /></span> <span className='text-white/70'>Away</span>
 				</div>
 				<div className='font-semibold text-base md:text-lg mb-1'>
-					<span className='text-white'>{advantageValue}%</span> <span className='text-white/70'>{advantage} Advantage</span>
+					<span className='text-white'><RollingNumber value={`${advantageValue}%`} /></span> <span className='text-white/70'>{advantage} Advantage</span>
 				</div>
 			</div>
-		</div>
+		</Reveal>
 	);
 }

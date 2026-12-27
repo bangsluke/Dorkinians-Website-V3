@@ -12,6 +12,7 @@ import {
 	type MilestoneTooltipLines,
 } from "@/lib/badges/badgeTooltip";
 import { tierRank } from "@/lib/badges/evaluate";
+import BadgeUnlock from "@/components/motion/BadgeUnlock";
 import BadgeDot from "@/components/stats/BadgeDot";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 
@@ -134,6 +135,7 @@ function MilestoneHoverShell({
 }
 
 export default function PlayerBadgeMilestoneGrid({
+	playerName,
 	earned,
 	progress,
 	achieverCountsByBadgeKey,
@@ -141,6 +143,8 @@ export default function PlayerBadgeMilestoneGrid({
 	milestoneValuesByBadgeKey,
 	milestoneLeadersByBadgeKey,
 }: {
+	/** Whose badges these are, so a new one can have its moment on this device. */
+	playerName?: string;
 	earned: EarnedBadgeRow[];
 	progress: ProgressRow[];
 	achieverCountsByBadgeKey?: Record<string, number>;
@@ -257,6 +261,7 @@ export default function PlayerBadgeMilestoneGrid({
 
 	return (
 		<div id='player-achievement-badges' className='mt-3 space-y-4' data-testid='player-badge-milestones'>
+			{playerName ? <BadgeUnlock playerName={playerName} earned={earned} /> : null}
 			{modalLines && typeof document !== "undefined"
 				? createPortal(
 						<div

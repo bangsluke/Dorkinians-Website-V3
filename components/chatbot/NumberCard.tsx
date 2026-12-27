@@ -4,6 +4,7 @@ import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { statObject } from "@/config-and-release/config";
 import { findMetricByAlias } from "@/lib/config/chatbotMetrics";
 import Image from "next/image";
+import RollingNumber from "@/components/motion/RollingNumber";
 
 interface NumberCardProps {
 	visualization: ChatbotResponse["visualization"];
@@ -130,14 +131,14 @@ export default function NumberCard({ visualization, metricKey: propMetricKey }: 
 						alt={wordedText}
 						width={40}
 						height={40}
-						className='object-contain'
+						className='object-contain mo-answer-icon'
 					/>
 				</div>
 			)}
 
 			{/* Value */}
 			<div className='text-3xl font-bold text-yellow-300 flex-shrink-0'>
-				{formattedValue}
+				<RollingNumber value={typeof formattedValue === "object" ? String(formattedValue ?? "") : formattedValue} />
 			</div>
 
 			{/* Summary text */}

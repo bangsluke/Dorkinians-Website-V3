@@ -1,6 +1,9 @@
 "use client";
 
 import { Fragment, type CSSProperties, type RefObject } from "react";
+import { motion } from "framer-motion";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import {
 	formatPlayerSummary,
 	formatRank,
@@ -40,6 +43,8 @@ export default function TopPlayersTable({
 	showSeparatorBeforeHighlight = false,
 	highlightRowRef,
 }: TopPlayersTableProps) {
+	const motionOn = useMotionOn();
+	const matchday = useMatchday();
 	const statLabel = getStatTypeLabel(statType);
 
 	return (
@@ -74,7 +79,11 @@ export default function TopPlayersTable({
 										</td>
 									</tr>
 								)}
-								<tr
+								<motion.tr
+									layout={motionOn ? "position" : false}
+									initial={motionOn ? { opacity: 0, x: -30 } : false}
+									animate={{ opacity: 1, x: 0 }}
+									transition={motionOn ? { layout: { type: "spring", stiffness: 260, damping: 24, delay: index * 0.05 }, default: { duration: 0.3, delay: index * 0.05 } } : { duration: 0 }}
 									ref={isHighlighted ? highlightRowRef : undefined}
 									className={getRowClassName(isHighlighted, isLastPlayer && !shouldShowSeparator)}
 									style={getRowStyle(isHighlighted)}>
@@ -86,7 +95,7 @@ export default function TopPlayersTable({
 												</div>
 												<div className='text-base md:text-lg font-semibold flex-1'>{player.playerName}</div>
 												<div className='text-base md:text-lg font-bold w-20 md:w-24 text-center'>
-													{formattedStatValue}
+													{matchday ? <RollingNumber value={formattedStatValue} /> : formattedStatValue}
 												</div>
 											</div>
 											<div className='pt-1 pl-16 md:pl-[4.5rem]'>
@@ -94,7 +103,7 @@ export default function TopPlayersTable({
 											</div>
 										</div>
 									</td>
-								</tr>
+								</motion.tr>
 							</Fragment>
 						);
 					})}

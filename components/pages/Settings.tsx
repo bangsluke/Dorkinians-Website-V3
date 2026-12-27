@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import PWAInstallButton from "@/components/admin/PWAInstallButton";
 import { seedingStatusService } from "@/lib/services/seedingStatusService";
+import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
 import Button from "@/components/ui/Button";
 import {
 	HomeIcon,
@@ -141,6 +142,9 @@ export default function Settings() {
 			<div 
 				className='flex-1 px-6 pb-6 overflow-y-auto'
 				style={{ WebkitOverflowScrolling: 'touch' }}>
+				<div className='mb-6'>
+					<MotionSettingsCard />
+				</div>
 				<div className='space-y-4'>
 					<Button
 						variant="ghost"

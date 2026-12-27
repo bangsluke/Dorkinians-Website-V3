@@ -1,6 +1,15 @@
 "use client";
 
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
+import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
+import GoalsTug from "@/components/motion/GoalsTug";
+import ResultsRing from "@/components/motion/ResultsRing";
+import { useSpringBars } from "@/components/motion/SpringBar";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import SankeyStream from "@/components/motion/SankeyStream";
+import TitleCards from "@/components/motion/TitleCards";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import { useState, useMemo, useEffect, useRef, useCallback, type ReactNode } from "react";
@@ -1049,6 +1058,9 @@ export default function ClubStats() {
 	};
 
 	// Prepare chart data (must be at top level for hooks)
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	const seasonalSpringBars = useSpringBars(seasonalChartData);
 	const goalsData = useMemo(() => {
 		if (!teamData) return [];
 		const goalsScored = toNumber(teamData.goalsScored);
@@ -1059,6 +1071,20 @@ export default function ClubStats() {
 		return [
 			{ name: "Goals Scored", value: goalsScored, fill: "#22c55e", perGame: goalsScoredPerGame },
 			{ name: "Goals Conceded", value: goalsConceded, fill: "#ef4444", perGame: goalsConcededPerGame },
+		];
+	}, [teamData]);
+
+	/** The Big Club Numbers tiles again, as the full-panel cards that introduce them. */
+	const bigNumberCards = useMemo(() => {
+		if (!teamData) return [];
+		const minutes = toNumber(teamData.totalMinutes);
+		const miles = toNumber(teamData.totalDistance);
+		const yellows = toNumber(teamData.totalYellowCards || 0);
+		const reds = toNumber(teamData.totalRedCards || 0);
+		return [
+			...(minutes > 0 ? [{ label: "Total Minutes Played", value: `${(minutes / 525600).toFixed(2)} years`, detail: `${minutes.toLocaleString()} minutes` }] : []),
+			...(miles > 0 ? [{ label: "Distance Travelled", value: `${(miles / 238900).toFixed(2)}x to the moon`, detail: `${Math.round(miles).toLocaleString()} miles` }] : []),
+			...(yellows + reds > 0 ? [{ label: "Total Cards Cost", value: `£${calculateCardFineTotal(yellows, reds).toLocaleString()}`, detail: "Yellow + Red cards combined" }] : []),
 		];
 	}, [teamData]);
 
@@ -1484,13 +1510,13 @@ export default function ClubStats() {
 					style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 					{(() => {
 						const chartContent = (
-							<div className='space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
+							<Reveal playKey='desk:club-stats' className='mo-arrive space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
 								{/* Key Performance Stats */}
 								{!isDataTableMode && (
 									<div id='club-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 							<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
-							<div className='grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4'>
+							<Reveal playKey={`club-kpi:${teamData.gamesPlayed}:${teamData.wins}:${teamData.numberOfPlayers}`} className='mo-kpis grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
@@ -1503,7 +1529,7 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Players</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.numberOfPlayers).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfPlayers).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1518,7 +1544,7 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Games</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.gamesPlayed).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.gamesPlayed).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1533,7 +1559,7 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Wins</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.wins).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.wins).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1548,7 +1574,7 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Goals</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalsScored).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalsScored).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1563,7 +1589,7 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Competitions</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.numberOfCompetitions).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfCompetitions).toLocaleString()} /></div>
 									</div>
 								</div>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -1578,10 +1604,10 @@ export default function ClubStats() {
 									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='text-white/70 text-sm md:text-base mb-1'>Clean Sheets</div>
-										<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.cleanSheets).toLocaleString()}</div>
+										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.cleanSheets).toLocaleString()} /></div>
 									</div>
 								</div>
-										</div>
+										</Reveal>
 									</div>
 								</div>
 								)}
@@ -1661,7 +1687,8 @@ export default function ClubStats() {
 													const originalIndex = teamComparisonData.findIndex((t: any) => t.team === team);
 													return (
 														<Radar
-															key={team}
+															key={matchday ? index : team}
+															{...(matchday ? { isAnimationActive: motionOn, animationDuration: 650, animationEasing: "ease-out" as const } : {})}
 															name={teamKey}
 															dataKey={teamKey}
 															stroke={teamColors[originalIndex % teamColors.length]}
@@ -1761,7 +1788,7 @@ export default function ClubStats() {
 											{(isLoadingSeasonalStats || appConfig.forceSkeletonView) ? (
 												<ChartSkeleton />
 											) : seasonalChartData.length > 0 ? (
-												<div className='chart-container' style={{ touchAction: 'pan-y' }}>
+												<Reveal playKey='club-season-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 													<ResponsiveContainer width='100%' height={240}>
 														<ComposedChart 
 															data={seasonalChartData} 
@@ -1777,7 +1804,8 @@ export default function ClubStats() {
 																radius={[4, 4, 0, 0]} 
 																opacity={0.9} 
 																activeBar={{ fill: '#f9ed32', opacity: 1, stroke: 'none' }}
-															/>
+															{...seasonalSpringBars}
+/>
 															{showTrend && (
 																<Line 
 																	type='linear' 
@@ -1793,7 +1821,7 @@ export default function ClubStats() {
 															)}
 														</ComposedChart>
 													</ResponsiveContainer>
-												</div>
+												</Reveal>
 											) : (
 												<div className='flex items-center justify-center h-64'>
 													<p className='text-white text-sm'>No seasonal data available</p>
@@ -1816,6 +1844,7 @@ export default function ClubStats() {
 									<div id='club-match-results' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
 										<p className='text-white text-sm mb-2 text-center'>Points per game: {pointsPerGameFormatted}</p>
+										{matchday ? <ResultsRing data={pieChartData} playKey='club-results' /> : (
 										<div className='chart-container -my-2' style={{ touchAction: 'pan-y' }}>
 											<ResponsiveContainer width='100%' height={220}>
 												<PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
@@ -1856,6 +1885,7 @@ export default function ClubStats() {
 												</PieChart>
 											</ResponsiveContainer>
 										</div>
+										)}
 							</div>
 						);
 								})()}
@@ -1980,6 +2010,15 @@ export default function ClubStats() {
 								{(toNumber(teamData.goalsScored) > 0 || toNumber(teamData.goalsConceded) > 0) && (
 									<div id='club-goals-scored-conceded' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Goals Scored vs Conceded</h3>
+										{matchday ? (
+											<GoalsTug
+												scored={toNumber(teamData.goalsScored)}
+												conceded={toNumber(teamData.goalsConceded)}
+												perGameFor={goalsData[0]?.perGame ?? "0.00"}
+												perGameAgainst={goalsData[1]?.perGame ?? "0.00"}
+												playKey={`club-goals:${teamData.goalsScored}:${teamData.goalsConceded}`}
+											/>
+										) : (
 										<div className='chart-container' style={{ touchAction: 'pan-y' }}>
 											<ResponsiveContainer width='100%' height={300}>
 												<ComposedChart data={goalsData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
@@ -2038,6 +2077,7 @@ export default function ClubStats() {
 												</ComposedChart>
 											</ResponsiveContainer>
 										</div>
+										)}
 									</div>
 								)}
 
@@ -2056,6 +2096,7 @@ export default function ClubStats() {
 								{teamData && (
 									<div id='club-big-club-numbers' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Big Club Numbers</h3>
+										<TitleCards cards={bigNumberCards} playKey='club-big-numbers'>
 										<div className='grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4'>
 											{teamData.totalMinutes && toNumber(teamData.totalMinutes) > 0 && (
 												<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -2129,6 +2170,7 @@ export default function ClubStats() {
 												</div>
 											)}
 										</div>
+										</TitleCards>
 									</div>
 								)}
 
@@ -2149,7 +2191,7 @@ export default function ClubStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Games</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.gamesPlayed).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.gamesPlayed).toLocaleString()} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -2164,7 +2206,7 @@ export default function ClubStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Clean Sheets</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.cleanSheets).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.cleanSheets).toLocaleString()} /></div>
 												</div>
 											</div>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
@@ -2239,7 +2281,7 @@ export default function ClubStats() {
 												</div>
 												<div className='flex-1 min-w-0'>
 													<div className='text-white/70 text-sm md:text-base mb-1'>Goal Diff</div>
-													<div className='text-white font-bold text-xl md:text-2xl'>{toNumber(teamData.goalDifference).toLocaleString()}</div>
+													<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.goalDifference).toLocaleString()} /></div>
 												</div>
 											</div>
 											{teamData.totalFantasyPoints && toNumber(teamData.totalFantasyPoints) > 0 && (
@@ -2255,7 +2297,7 @@ export default function ClubStats() {
 													</div>
 													<div className='flex-1 min-w-0'>
 														<div className='text-white/70 text-sm md:text-base mb-1'>Fantasy Points</div>
-														<div className='text-white font-bold text-xl md:text-2xl'>{Math.round(toNumber(teamData.totalFantasyPoints)).toLocaleString()}</div>
+														<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={Math.round(toNumber(teamData.totalFantasyPoints)).toLocaleString()} /></div>
 													</div>
 												</div>
 											)}
@@ -2319,11 +2361,13 @@ export default function ClubStats() {
 												</Listbox>
 											</div>
 										</div>
-										{isLoadingTopPlayers ? (
+										{isLoadingTopPlayers && !(matchday && topPlayers.length > 0) ? (
 											<TopPlayersTableSkeleton />
 										) : topPlayers.length > 0 ? (
 											<>
-												<TopPlayersTable
+												<TopPlayersShuffle
+													loading={isLoadingTopPlayers}
+													skeleton={<TopPlayersTableSkeleton />}
 													players={topPlayers}
 													statType={selectedStatType}
 													highlightPlayerName={selectedPlayer}
@@ -2464,7 +2508,7 @@ export default function ClubStats() {
 												className="chart-container min-h-[320px]"
 												fallback={<SankeyChartSkeleton noContainer />}
 											>
-												<div className="h-[320px]" style={{ touchAction: 'pan-y' }}>
+												<Reveal playKey='club-stream' length={3400} className="h-[320px]" style={{ touchAction: 'pan-y' }}>
 													<ResponsiveSankey
 														data={{ nodes: sankeyData.nodes, links: validLinks }}
 														margin={{ top: 40, right: 20, bottom: 60, left: 20 }}
@@ -2487,12 +2531,12 @@ export default function ClubStats() {
 														linkTooltip={() => null}
 														isInteractive={false}
 														legends={[]}
-														layers={["links", "nodes", CustomLabelLayer as any]}
+														layers={["links", SankeyStream as any, "nodes", CustomLabelLayer as any]}
 														theme={{
 															text: { fill: '#fff', fontSize: 12 },
 														}}
 													/>
-												</div>
+												</Reveal>
 											</LazyWhenVisible>
 										</div>
 									</div>
@@ -2926,7 +2970,7 @@ export default function ClubStats() {
 											</div>
 										</div>
 									)}
-							</div>
+							</Reveal>
 						);
 
 						const dataTableContent = (

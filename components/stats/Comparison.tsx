@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
+import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import { PencilIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PenOnPaperIcon from "@/components/icons/PenOnPaperIcon";
@@ -105,7 +107,15 @@ function ComparisonStatRow({
 	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 	const rowRef = useRef<HTMLDivElement>(null);
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
-	const isInView = useInView(rowRef, { once: true, margin: "-100px" });
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	const isInView = useInView(rowRef, { once: true, margin: matchday ? "0px 0px -40px 0px" : "-100px" });
+	// The bars shove each other from the middle, then settle; the winner lands last and hardest.
+	const fight = !matchday
+		? { duration: 0.8, ease: "easeOut" as const }
+		: motionOn
+			? { type: "spring" as const, stiffness: 150, damping: 11 }
+			: { duration: 0 };
 
 	// Helper function to convert team name from "1st XI" to "1s" format
 	const formatTeamNameForDisplay = (teamName: string): string => {
@@ -400,7 +410,7 @@ function ComparisonStatRow({
 						<motion.div
 							initial={{ width: 0 }}
 							animate={isInView ? { width: `${player1Width}%` } : { width: 0 }}
-							transition={{ duration: 0.8, ease: "easeOut" }}
+							transition={fight}
 							className={`h-full rounded-l-md flex items-center justify-end pr-2 md:pr-3 relative ${
 								player1IsWinner ? 'bg-dorkinians-yellow' : 'bg-white'
 							}`}
@@ -434,7 +444,7 @@ function ComparisonStatRow({
 						<motion.div
 							initial={{ width: 0 }}
 							animate={isInView ? { width: `${player2Width}%` } : { width: 0 }}
-							transition={{ duration: 0.8, ease: "easeOut" }}
+							transition={fight}
 							className={`h-full rounded-r-md flex items-center justify-start pl-2 md:pl-3 relative ${
 								player2IsWinner ? 'bg-dorkinians-yellow' : 'bg-white'
 							}`}
@@ -476,6 +486,9 @@ function ComparisonStatRow({
 }
 
 export default function Comparison() {
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	const radarMotion = matchday ? { isAnimationActive: motionOn, animationDuration: 650, animationEasing: "ease-out" as const } : {};
 	const { selectedPlayer, enterEditMode, setMainPage, playerFilters, filterData, currentStatsSubPage, cachedPlayerData, getCachedPageData, setCachedPageData, hasUnsavedFilters, isFilterSidebarOpen } = useNavigationStore();
 	
 	const [secondPlayer, setSecondPlayer] = useState<string | null>(null);
@@ -884,7 +897,7 @@ export default function Comparison() {
 						<div className='py-3 text-left text-yellow-300 text-sm md:text-base truncate'>
 							{selectedPlayer}
 						</div>
-						<PlayerPhoto playerName={selectedPlayer} size={80} className='mt-2' />
+						<PlayerPhoto key={`1-${secondPlayer}`} playerName={selectedPlayer} size={80} className={secondPlayer ? "mt-2 mo-tape-left" : "mt-2"} />
 					</div>
 
 					{/* Player 2 Selection - 60% width */}
@@ -973,7 +986,7 @@ export default function Comparison() {
 								</Listbox.Options>
 							</div>
 						</Listbox>
-						<PlayerPhoto playerName={secondPlayer} size={80} className='mt-2' />
+						<PlayerPhoto key={`2-${secondPlayer}`} playerName={secondPlayer} size={80} className='mt-2 mo-tape-right' />
 					</div>
 				</div>
 			</div>
@@ -989,6 +1002,7 @@ export default function Comparison() {
 					</div>
 				) : (
 					<div className='w-full md:max-w-4xl md:mx-auto'>
+						<TaleOfTheTape first={selectedPlayer} second={secondPlayer} />
 						{secondPlayer !== selectedPlayer && (
 							<div className='mb-4 flex justify-center'>
 								<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} testId='share-comparison-button' />
@@ -1057,6 +1071,7 @@ export default function Comparison() {
 													<PolarGrid />
 													<PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} />
 													<Radar
+														{...radarMotion}
 														name={selectedPlayer || "Player 1"}
 														dataKey="player1"
 														stroke="#1C8841"
@@ -1064,6 +1079,7 @@ export default function Comparison() {
 														fillOpacity={0.3}
 													/>
 													<Radar
+														{...radarMotion}
 														name={secondPlayer || "Player 2"}
 														dataKey="player2"
 														stroke="#F9ED32"

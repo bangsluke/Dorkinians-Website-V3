@@ -68,7 +68,12 @@ export async function fetchPlayerStatsBootstrap(playerName: string): Promise<Pla
 	return promise;
 }
 
-export function resetPlayerStatsBootstrapCacheForTests(): void {
+/** Forget what is held, so the next read asks the server again (pull to refresh). */
+export function clearPlayerStatsBootstrapCache(): void {
 	cached = null;
 	inflight = null;
+}
+
+export function resetPlayerStatsBootstrapCacheForTests(): void {
+	clearPlayerStatsBootstrapCache();
 }

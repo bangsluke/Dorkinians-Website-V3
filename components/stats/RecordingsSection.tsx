@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import VeoWatchMatchButtons from "@/components/club-info/VeoWatchMatchButtons";
+import Reveal from "@/components/motion/Reveal";
+import VeoTile from "@/components/motion/VeoTile";
+import { useMatchday } from "@/lib/motion/preference";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import type { RecordingFixture } from "@/lib/utils/recordingsDisplay";
@@ -47,6 +50,7 @@ export default function RecordingsSection({
 	enableSeasonFilter = false,
 	testIdPrefix,
 }: RecordingsSectionProps) {
+	const matchday = useMatchday();
 	const [expanded, setExpanded] = useState(false);
 	const seasonOptions = useMemo(
 		() => (enableSeasonFilter ? buildRecordingSeasonFilterOptions(fixtures) : []),
@@ -91,7 +95,7 @@ export default function RecordingsSection({
 	const visibleTotal = seasonFilteredFixtures.length;
 
 	return (
-		<div id={id} className='relative bg-white/10 backdrop-blur-sm rounded-lg p-2 pt-3 md:p-4 md:break-inside-avoid md:mb-4'>
+		<Reveal playKey={`recordings:${id}`} id={id} className='mo-veo-list relative bg-white/10 backdrop-blur-sm rounded-lg p-2 pt-3 md:p-4 md:break-inside-avoid md:mb-4'>
 			<div className='flex items-center justify-between mb-2 gap-2'>
 				<div className='flex items-center gap-2 flex-shrink-0 min-w-0'>
 					{/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from public */}
@@ -246,9 +250,12 @@ export default function RecordingsSection({
 								</td>
 								<td
 									className={`min-w-0 max-w-none py-1.5 align-middle sm:py-2 sm:px-2 ${teamColumn ? "px-0.5 text-[9px] font-normal sm:text-xs" : "px-1"}`}>
-									<HoverTooltip content={fx.opposition || undefined} className='block min-w-0'>
-										<div className='truncate'>{fx.opposition || "-"}</div>
-									</HoverTooltip>
+									<div className={matchday ? "flex items-center" : undefined}>
+										{matchday ? <VeoTile index={idx} label={`Play a tactical view, ${fx.opposition || "match"}`} /> : null}
+										<HoverTooltip content={fx.opposition || undefined} className='block min-w-0'>
+											<div className='truncate'>{fx.opposition || "-"}</div>
+										</HoverTooltip>
+									</div>
 								</td>
 								<td
 									className={`whitespace-nowrap py-1.5 px-0.5 align-middle font-mono tabular-nums sm:py-2 sm:px-2 ${teamColumn ? "max-sm:text-[9px]" : ""}`}>
@@ -284,6 +291,6 @@ export default function RecordingsSection({
 					</button>
 				</div>
 			) : null}
-		</div>
+		</Reveal>
 	);
 }

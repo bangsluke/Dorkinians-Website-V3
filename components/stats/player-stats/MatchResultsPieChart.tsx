@@ -2,6 +2,8 @@
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { ComponentType } from "react";
+import ResultsRing from "@/components/motion/ResultsRing";
+import { useMatchday } from "@/lib/motion/preference";
 
 export type PieSlice = { name: string; value: number; color: string };
 
@@ -12,6 +14,8 @@ export default function MatchResultsPieChart({
 	data: PieSlice[];
 	tooltipContent: ComponentType<any>;
 }) {
+	const matchday = useMatchday();
+	if (matchday) return <ResultsRing data={data} playKey="player-results" />;
 	return (
 		<div className="chart-container -my-2" style={{ touchAction: "pan-y" }}>
 			<ResponsiveContainer width="100%" height={220}>

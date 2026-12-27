@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fireConfetti, fireSparks } from "@/lib/motion/particles";
+import { useMotionOn } from "@/lib/motion/preference";
+import { changedRecords, readSeen, writeSeen, type SeenRecord } from "@/lib/motion/seen";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import Skeleton from "react-loading-skeleton";
@@ -44,13 +47,14 @@ function formatRecordValueDisplay(rec: ClubRecordDTO): string {
 	return String(rec.recordValue ?? "-");
 }
 
-function RecordRow({ rec, onPlayerClick }: { rec: ClubRecordDTO; onPlayerClick: (name: string) => void }) {
+function RecordRow({ rec, onPlayerClick, beaten }: { rec: ClubRecordDTO; onPlayerClick: (name: string) => void; beaten?: SeenRecord }) {
+	const rowRef = useRef<HTMLDivElement>(null);
 	const hasChallenger = rec.currentChallenger && rec.challengerValue != null;
 	const displayValue = formatRecordValueDisplay(rec);
 	const teamLine = rec.holderTeam ? formatXiTeamLabel(rec.holderTeam) : null;
 
 	return (
-		<div className={`px-2 py-2.5 md:px-3 md:py-3 ${hasChallenger ? "bg-yellow-400/5" : ""}`}>
+		<div ref={rowRef} className={`px-2 py-2.5 md:px-3 md:py-3 ${hasChallenger ? "bg-yellow-400/5" : ""}`}>
 			<div className='flex flex-row items-start justify-between gap-3'>
 				<div className='flex-1 min-w-0'>
 					<p className='text-white/85 text-xs md:text-sm'>{rec.recordName}</p>
@@ -76,7 +80,24 @@ function RecordRow({ rec, onPlayerClick }: { rec: ClubRecordDTO; onPlayerClick: 
 					{teamLine && rec.holderName ? (
 						<span className='text-white/45 text-[10px] md:text-xs mt-0.5'>{teamLine}</span>
 					) : null}
-					<p className='text-white font-bold tabular-nums text-sm md:text-base mt-1'>{displayValue}</p>
+					{beaten ? (
+						<p className='relative text-white font-bold tabular-nums text-sm md:text-base mt-1'>
+							<span className='mo-torn text-white/70' aria-hidden='true'>
+								{beaten.holder} {beaten.value}
+							</span>
+							<span
+								className='mo-new-record inline-block rounded border-2 border-dorkinians-yellow px-1.5 text-dorkinians-yellow'
+								onAnimationEnd={() => {
+									fireSparks(rowRef.current, { count: 60, speed: 700 });
+									fireConfetti(rowRef.current, { count: 80 });
+								}}>
+								{displayValue}
+							</span>
+							<span className='mt-0.5 block text-[10px] font-semibold text-dorkinians-yellow md:text-xs'>New record</span>
+						</p>
+					) : (
+						<p className='text-white font-bold tabular-nums text-sm md:text-base mt-1'>{displayValue}</p>
+					)}
 				</div>
 			</div>
 			{hasChallenger ? (
@@ -94,6 +115,8 @@ export default function RecordsSection() {
 	const [records, setRecords] = useState<ClubRecordDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const motionOn = useMotionOn();
+	const [beaten, setBeaten] = useState<Record<string, SeenRecord>>({});
 	const selectPlayer = useNavigationStore((s) => s.selectPlayer);
 	const setMainPage = useNavigationStore((s) => s.setMainPage);
 	const setStatsSubPage = useNavigationStore((s) => s.setStatsSubPage);
@@ -132,6 +155,16 @@ export default function RecordsSection() {
 			cancelled = true;
 		};
 	}, [getCachedPageData, setCachedPageData]);
+
+	// Records that have fallen since this device last looked. The old one is torn off once.
+	useEffect(() => {
+		if (!motionOn || records.length === 0) return;
+		const now = Object.fromEntries(records.map((r) => [r.id, { holder: r.holderName ?? r.holderTeam ?? "", value: formatRecordValueDisplay(r) }]));
+		const fallen = changedRecords(readSeen<Record<string, SeenRecord>>("club-records"), now);
+		writeSeen("club-records", now);
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- decided from what this device saw last time
+		if (Object.keys(fallen).length > 0) setBeaten(fallen);
+	}, [records, motionOn]);
 
 	const individual = records.filter((r) => r.category === "individual");
 	const team = records.filter((r) => r.category === "team");
@@ -176,7 +209,7 @@ export default function RecordsSection() {
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Individual Records</h4>
 					<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
 						{individual.map((rec) => (
-							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} />
+							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
 						))}
 					</div>
 				</div>
@@ -187,7 +220,7 @@ export default function RecordsSection() {
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Team Records</h4>
 					<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
 						{team.map((rec) => (
-							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} />
+							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
 						))}
 					</div>
 				</div>

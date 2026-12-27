@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import Reveal from "@/components/motion/Reveal";
 import { buildMatchRatingBreakdown, type MatchRatingDetail } from "@/lib/utils/matchRatingBreakdown";
 import { matchRatingCircleStyle } from "@/lib/utils/matchRatingDisplay";
 import { TooltipSurface, TooltipArrow } from "@/components/ui/Tooltip";
@@ -246,7 +247,7 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 			: null;
 
 	return (
-		<div className='mb-3' data-testid='player-recent-form-boxes'>
+		<Reveal playKey='form-boxes' className='mo-form-boxes mb-3' data-testid='player-recent-form-boxes'>
 			<p className='text-white/70 text-xs mb-2'>Recent match scores (last 10, same filters)</p>
 			{/* lg+: undo the tablet 70% scale; boxes fill the row up to 56px each with readable scores (P1). */}
 			<div className='flex gap-1 w-full md:scale-[0.7] md:origin-top md:max-w-[calc(100%/0.7)] lg:scale-100 lg:max-w-none lg:justify-center lg:gap-1.5'>
@@ -260,7 +261,7 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 								boxRefs.current[index] = el;
 							}}
 							className={`flex-1 aspect-square rounded flex items-center justify-center cursor-help relative font-bold text-[10px] sm:text-xs lg:max-w-[56px] ${presentation.className}`}
-							style={presentation.style}
+							style={{ ...presentation.style, ["--i" as string]: index }}
 							onMouseEnter={() => m && handleMouseEnter(index)}
 							onMouseLeave={handleMouseLeave}
 							onTouchStart={() => m && handleTouchStart(index)}
@@ -308,6 +309,6 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 						document.body
 				  )
 				: null}
-		</div>
+		</Reveal>
 	);
 }

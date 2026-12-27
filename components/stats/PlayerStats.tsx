@@ -1,6 +1,12 @@
 "use client";
 
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
+import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import DistanceCoach from "@/components/motion/DistanceCoach";
+import PartnershipPasses from "@/components/motion/PartnershipPasses";
+import StreakCircle from "@/components/motion/Streaks";
+import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import Link from "next/link";
@@ -126,6 +132,7 @@ function StreakStatTile({
 	allTimeBestLine: string;
 }) {
 	const lit = current > 0;
+	const matchday = useMatchday();
 	return (
 		<FloatingTooltipTrigger
 			interaction='press'
@@ -142,12 +149,16 @@ function StreakStatTile({
 					</div>
 				</>
 			}>
+			{matchday ? (
+				<StreakCircle current={current} best={current > 0 && current >= Number(allTimeBest)} />
+			) : (
 			<div
 				className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${
 					lit ? "bg-dorkinians-yellow text-black" : "bg-white/15 text-white/80"
 				}`}>
 				{current}
 			</div>
+			)}
 			<p className='text-white/85 text-[11px] md:text-xs leading-tight'>{label}</p>
 			<p className='text-white/45 text-[10px] leading-tight w-full'>Season best: {seasonBest}</p>
 			<p className='text-white/45 text-[10px] leading-tight w-full'>All-time best: {allTimeBest}</p>
@@ -1277,6 +1288,24 @@ function DistanceTravelledSection({
 		comparisonText = `${times.toFixed(2)} times around the Earth`;
 	}
 
+	const matchday = useMatchday();
+	if (matchday) {
+		return (
+			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+				<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
+				<DistanceCoach
+					distance={distance}
+					awayGames={awayGames}
+					mapImage={mapImage}
+					mapAlt={distance < 1200 ? "UK Map" : distance < 6400 ? "Europe Map" : "World Map"}
+					comparisonText={comparisonText}
+					upwards={distance < 1200}
+					playKey={`distance:${distance}`}
+				/>
+			</div>
+		);
+	}
+
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
@@ -1746,6 +1775,7 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 }
 
 export default function PlayerStats() {
+	const matchday = useMatchday();
 	const {
 		selectedPlayer,
 		cachedPlayerData,
@@ -3366,7 +3396,7 @@ export default function PlayerStats() {
 	);
 
 	const chartContent = (
-		<div className='space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
+		<Reveal playKey='desk:player-stats' className='mo-arrive space-y-4 pb-4 md:space-y-0 player-stats-masonry'>
 			{(showKpiBlock || showFormBlock) && (
 				<div
 					className={
@@ -3402,7 +3432,7 @@ export default function PlayerStats() {
 							{isLoadingPlayerData ? (
 								<StatCardSkeleton count={9} variant='embedded' />
 							) : (
-								<div className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+								<Reveal playKey={`kpi:${selectedPlayer}:${playerData?.appearances}:${playerData?.minutes}:${playerData?.allGoalsScored}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 									{keyPerformanceData.map((item, index) => {
 										let statKey = "APP";
 										if (item.name === "Apps") statKey = "APP";
@@ -3424,7 +3454,7 @@ export default function PlayerStats() {
 										const iconName = item.name === "Goals" ? "Goals-Icon" : (stat?.iconName || "Appearance-Icon");
 										const isPriority = index < 3;
 										return (
-											<div key={item.name} className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+											<div key={matchday ? index : item.name} className='mo-kpi bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4' style={{ ["--i" as string]: index }}>
 												<div className='flex-shrink-0'>
 													<Image
 														src={`/stat-icons/${iconName}.svg`}
@@ -3441,7 +3471,7 @@ export default function PlayerStats() {
 														{item.name}
 													</div>
 													<div className='text-white font-bold text-xl md:text-2xl'>
-														{(item as any).isString ? item.value : (() => {
+														<RollingNumber index={index} value={(item as any).isString ? String(item.value) : (() => {
 															if ((item as any).isForm) {
 																const v = item.value as number | null | undefined;
 																if (v == null) return "-";
@@ -3461,13 +3491,13 @@ export default function PlayerStats() {
 																return formatStatValue(v, stat?.statFormat || "Decimal1", stat?.numberDecimalPlaces ?? 1, (stat as any)?.statUnit);
 															}
 															return formatStatValue(item.value, stat?.statFormat || "Integer", stat?.numberDecimalPlaces || 0, (stat as any)?.statUnit);
-														})()}
+														})()} />
 													</div>
 												</div>
 											</div>
 										);
 									})}
-								</div>
+								</Reveal>
 							)}
 						</div>
 					) : null}
@@ -3926,6 +3956,8 @@ export default function PlayerStats() {
 								No partnership data yet. Run a full seed so graph insights (Feature 7) can populate this section.
 							</p>
 						) : (
+							<>
+							{matchday && selectedPlayer ? <PartnershipPasses player={selectedPlayer} partners={partnershipListDisplay} /> : null}
 							<ul className='space-y-2'>
 								{partnershipListDisplay.map((p, index) => {
 									const deltaPct = p.lift != null && !Number.isNaN(p.lift) ? Math.round(p.lift * 10) / 10 : null;
@@ -3960,6 +3992,7 @@ export default function PlayerStats() {
 									);
 								})}
 							</ul>
+							</>
 						)}
 				</div>
 			) : null}
@@ -4393,7 +4426,7 @@ export default function PlayerStats() {
 							return Number(bVal > 0) - Number(aVal > 0);
 						});
 						return (
-							<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
+							<Reveal playKey={`streaks:${selectedPlayer}`} className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
 								{orderedCards.map(({ label, cur, seasonBest, allTimeBest, tip, singularUnit, pluralUnit }) => {
 									const currentValue = sn(cur);
 									const seasonBestValue = seasonBest ? sn(seasonBest) : 0;
@@ -4416,7 +4449,7 @@ export default function PlayerStats() {
 										/>
 									);
 								})}
-							</div>
+							</Reveal>
 						);
 					})()}
 				</div>
@@ -4559,7 +4592,7 @@ export default function PlayerStats() {
 					</div>
 				)}
 			</div>
-		</div>
+		</Reveal>
 	);
 
 	const tableModeTabOptions: Array<{ id: PlayerStatsTableMode; label: string }> = [

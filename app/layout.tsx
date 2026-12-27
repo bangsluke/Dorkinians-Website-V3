@@ -6,6 +6,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./motion.css";
 import PWAUpdateNotification from "@/components/admin/PWAUpdateNotification";
 import UmamiAnalytics from "../components/admin/UmamiAnalytics";
 import ErrorBoundaryWrapper from "@/components/ErrorBoundaryWrapper";
@@ -13,6 +14,7 @@ import DynamicChunksPrefetch from "@/components/perf/DynamicChunksPrefetch";
 import TopLoadingBar from "@/components/ui/TopLoadingBar";
 import NavigationProgressListener from "@/components/ui/NavigationProgressListener";
 import ToastContainer from "@/components/ui/ToastContainer";
+import MotionRoot from "@/components/motion/MotionRoot";
 import SkeletonProvider from "@/components/providers/SkeletonProvider";
 import { validateEnv } from "@/lib/config/envValidation";
 import { isDevelopBranchDeploy } from "@/lib/utils/isDevelopBranchDeploy";
@@ -278,6 +280,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 			<body className={inter.className} suppressHydrationWarning={true} style={criticalBodyPaint}>
 				<ErrorBoundaryWrapper>
 					<SkeletonProvider>{children}</SkeletonProvider>
+					<MotionRoot />
 					<ToastContainer />
 					<TopLoadingBar />
 					<NavigationProgressListener />

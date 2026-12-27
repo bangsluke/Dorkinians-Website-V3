@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { useShareDialog } from "@/lib/share/shareDialogStore";
@@ -71,6 +71,13 @@ import {
 } from "@/lib/services/coldStartNotifier";
 import { log } from "@/lib/utils/logger";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
+import CrestForgeOpener from "@/components/motion/CrestForgeOpener";
+import PullToRefresh from "@/components/motion/PullToRefresh";
+import SinceLastVisit from "@/components/motion/SinceLastVisit";
+import { useMotionOn } from "@/lib/motion/preference";
+import { landFlight, launchName, launchPhoto } from "@/lib/motion/flight";
+import { peekPlayerPhotoThumb } from "@/lib/hooks/usePlayerPhotos";
+import { clearPlayerStatsBootstrapCache } from "@/lib/utils/playerStatsBootstrapCache";
 
 const RECENT_PLAYERS_KEY = "dorkinians-recent-players";
 const recentPlayersListeners = new Set<() => void>();
@@ -114,6 +121,21 @@ function getRecentPlayersServerSnapshot(): string[] {
 	return EMPTY_RECENT_PLAYERS;
 }
 
+/** The chosen player's name. A name picked from the list flies up and lands here. */
+function PlayerHeading({ name, onLand }: { name: string; onLand: () => void }) {
+	const ref = useRef<HTMLHeadingElement>(null);
+	useLayoutEffect(() => {
+		landFlight("name", ref.current, onLand);
+		// Lands once per player.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [name]);
+	return (
+		<h2 ref={ref} className='text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
+			{name}
+		</h2>
+	);
+}
+
 function writeRecentPlayers(players: string[]) {
 	try {
 		localStorage.setItem(RECENT_PLAYERS_KEY, JSON.stringify(players));
@@ -155,6 +177,13 @@ export default function HomePage() {
 		getRecentPlayersServerSnapshot
 	);
 	const [showStatsMenu, setShowStatsMenu] = useState(false);
+	const [openerDone, setOpenerDone] = useState(false);
+	/** The player just picked, while their photo ring locks into place. */
+	const motionOn = useMotionOn(); // the picked name flies up on its own, so the old one gets out of the way
+	const [pickedPlayer, setPickedPlayer] = useState<string | null>(null);
+	/** Bumped by pull to refresh: remounts the page so it loads its data again. */
+	const [refreshCount, setRefreshCount] = useState(0);
+	const contentRef = useRef<HTMLDivElement>(null);
 	const { dismissToast, showSuccess, showInfo, showWarning } = useToast();
 
 	const showChatbot =
@@ -247,10 +276,25 @@ export default function HomePage() {
 	}, [selectedPlayer, validateAndRefreshPlayerData]);
 
 	const handlePlayerSelect = (playerName: string, source: "picker" | "recent" = "picker") => {
+		launchName(playerName);
+		launchPhoto(playerName, peekPlayerPhotoThumb(playerName, 120));
+		setPickedPlayer(null);
 		selectPlayer(playerName, source);
 		// Brief delay before chatbot reveal for smoother transition
 		setChatbotRevealReady(false);
 		setTimeout(() => setChatbotRevealReady(true), 500);
+	};
+
+	const handleRefresh = async () => {
+		const { clearPageCache, fetchAndCachePlayerData, currentMainPage: page } = useNavigationStore.getState();
+		clearPageCache();
+		clearPlayerStatsBootstrapCache();
+		if (page === "home") {
+			// Home keeps its conversation; the other pages load again from the top.
+			if (selectedPlayer) await fetchAndCachePlayerData(selectedPlayer);
+			return;
+		}
+		setRefreshCount((n) => n + 1);
 	};
 
 	const handleEditClick = () => {
@@ -319,7 +363,7 @@ export default function HomePage() {
 										key='player-selection'
 										initial={{ opacity: 0, y: 20 }}
 										animate={{ opacity: 1, y: 0 }}
-										exit={{ opacity: 0, y: -20 }}
+										exit={{ opacity: 0, y: -20, ...(motionOn && { transition: { duration: 0.08 } }) }}
 										transition={{ duration: 0.5 }}
 										className='w-full'>
 										<PlayerSelection
@@ -368,7 +412,7 @@ export default function HomePage() {
 										transition={{ duration: 0.5 }}
 										className='text-center mb-4'>
 										<div className='flex items-center justify-center space-x-2 md:space-x-3'>
-											<h2 className='text-xl md:text-2xl font-semibold text-dorkinians-yellow'>{selectedPlayer}</h2>
+											<PlayerHeading name={selectedPlayer} onLand={() => setPickedPlayer(selectedPlayer)} />
 											<HoverTooltip content='Edit player selection'>
 												<button
 													data-testid="home-edit-player-button"
@@ -386,7 +430,13 @@ export default function HomePage() {
 											</button>
 											</HoverTooltip>
 										</div>
-										<PlayerPhoto playerName={selectedPlayer} size={120} priority className='mx-auto mt-3' />
+										<PlayerPhoto
+											playerName={selectedPlayer}
+											size={120}
+											priority
+											className={pickedPlayer === selectedPlayer ? "mx-auto mt-3 mo-ring-lock" : "mx-auto mt-3"}
+										/>
+										<SinceLastVisit playerName={selectedPlayer} />
 									</motion.div>
 								)}
 							</AnimatePresence>
@@ -413,7 +463,7 @@ export default function HomePage() {
 			case "stats":
 				return (
 					<motion.div
-						key='stats'
+						key={`stats-${refreshCount}`}
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						exit={{ opacity: 0, y: -20 }}
@@ -424,7 +474,7 @@ export default function HomePage() {
 
 			case "totw":
 				return (
-					<motion.div key='totw' initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className='h-full'>
+					<motion.div key={`totw-${refreshCount}`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className='h-full'>
 						<TOTWContainer />
 					</motion.div>
 				);
@@ -432,7 +482,7 @@ export default function HomePage() {
 			case "club-info":
 				return (
 					<motion.div
-						key='club-info'
+						key={`club-info-${refreshCount}`}
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						exit={{ opacity: 0, y: -20 }}
@@ -484,7 +534,9 @@ export default function HomePage() {
 				{/* Main Content */}
 				<main className='main-content-container'>
 					<div className='frosted-container'>
-						<div 
+						<PullToRefresh hostRef={contentRef} onRefresh={handleRefresh} />
+						<div
+							ref={contentRef}
 							className='desktop-content-cap h-full overflow-y-auto'
 							style={{ 
 								WebkitOverflowScrolling: 'touch',
@@ -517,7 +569,9 @@ export default function HomePage() {
 			)}
 
 			{/* Info Pop-up (announcements such as Wrapped going live); shown after the update prompt */}
-			<InfoPopup ready={updatePromptSettled} />
+			<InfoPopup ready={updatePromptSettled && openerDone} />
+
+			<CrestForgeOpener onDone={() => setOpenerDone(true)} />
 
 			{/* Development Clear Storage FAB */}
 			<DevClearStorageFAB />

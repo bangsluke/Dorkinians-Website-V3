@@ -10,6 +10,9 @@ import { CheckIcon, XMarkIcon, ArrowPathIcon } from "@heroicons/react/24/outline
 import { pwaUpdateService, UpdateInfo } from "@/lib/services/pwaUpdateService";
 import { useToast } from "@/lib/hooks/useToast";
 import { TOAST_SURFACE } from "@/components/ui/Toast";
+import SubBoard from "@/components/motion/SubBoard";
+import { BUILD_APP_VERSION, getAcceptedAppVersion } from "@/lib/features/appVersionGate";
+import { useMatchday } from "@/lib/motion/preference";
 
 interface UpdateToastProps {
 	onClose: () => void;
@@ -22,6 +25,7 @@ export default function UpdateToast({ onClose, onNoUpdate }: UpdateToastProps) {
 	const [isUpdating, setIsUpdating] = useState(false);
 	const [showDismissMessage, setShowDismissMessage] = useState(false);
 	const { showSuccess, showError } = useToast();
+	const matchday = useMatchday();
 
 	useEffect(() => {
 		// Only run on client side
@@ -128,6 +132,8 @@ export default function UpdateToast({ onClose, onNoUpdate }: UpdateToastProps) {
 									<XMarkIcon className='w-5 h-5' />
 								</motion.button>
 							</div>
+
+							{matchday && updateInfo.version ? <SubBoard off={getAcceptedAppVersion() ?? BUILD_APP_VERSION} on={updateInfo.version} /> : null}
 
 							{/* Update Button Below Text */}
 							<motion.button

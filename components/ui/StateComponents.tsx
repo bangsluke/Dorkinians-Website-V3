@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 import { ExclamationTriangleIcon, ArrowPathIcon, InboxIcon } from "@heroicons/react/24/outline";
 import Button from "./Button";
+import CockerelLoader from "@/components/motion/Cockerel";
+import VarScreen from "@/components/motion/VarScreen";
+import { useMatchday } from "@/lib/motion/preference";
 
 export interface LoadingStateProps {
 	message?: string;
@@ -11,9 +14,11 @@ export interface LoadingStateProps {
 }
 
 export function LoadingState({ message = "Loading...", variant = 'spinner', children }: LoadingStateProps) {
+	const matchday = useMatchday();
 	if (variant === 'skeleton' && children) {
 		return <>{children}</>;
 	}
+	if (matchday && variant === "spinner") return <CockerelLoader message={message} />;
 
 	return (
 		<div className="flex flex-col items-center justify-center py-12 px-4">
@@ -50,6 +55,8 @@ export function ErrorState({
 	suggestions = [],
 	onSuggestionClick
 }: ErrorStateProps) {
+	const matchday = useMatchday();
+
 	// Show toast notification when error occurs
 	useEffect(() => {
 		if (showToast && onShowToast) {
@@ -62,9 +69,13 @@ export function ErrorState({
 
 	return (
 		<div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-			<div className="mb-4">
-				<ExclamationTriangleIcon className="w-12 h-12 md:w-16 md:h-16 text-red-400 mx-auto" />
-			</div>
+			{matchday ? (
+				<VarScreen />
+			) : (
+				<div className="mb-4">
+					<ExclamationTriangleIcon className="w-12 h-12 md:w-16 md:h-16 text-red-400 mx-auto" />
+				</div>
+			)}
 			<h3 className="text-white font-semibold text-lg md:text-xl mb-2">{message}</h3>
 			{errorMessage && errorMessage !== message && (
 				<p className="text-white/70 text-sm md:text-base mb-6 max-w-md">{errorMessage}</p>

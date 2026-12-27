@@ -2,6 +2,8 @@
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ComponentType } from "react";
+import Reveal from "@/components/motion/Reveal";
+import { useSpringBars } from "@/components/motion/SpringBar";
 
 export type MonthlyBarPoint = { name: string; value: number };
 
@@ -12,8 +14,9 @@ export default function MonthlyPerformanceChart({
 	data: MonthlyBarPoint[];
 	tooltipContent: ComponentType<any>;
 }) {
+	const springBars = useSpringBars(data);
 	return (
-		<div className="chart-container" style={{ touchAction: "pan-y" }}>
+		<Reveal playKey="month-bars" className="chart-container" style={{ touchAction: "pan-y" }}>
 			<ResponsiveContainer width="100%" height={240}>
 				<BarChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
 					<CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />
@@ -26,9 +29,10 @@ export default function MonthlyPerformanceChart({
 						radius={[4, 4, 0, 0]}
 						opacity={0.9}
 						activeBar={{ fill: "#f9ed32", opacity: 1, stroke: "none" }}
+						{...springBars}
 					/>
 				</BarChart>
 			</ResponsiveContainer>
-		</div>
+		</Reveal>
 	);
 }

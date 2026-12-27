@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import TearLink from "@/components/motion/TearLink";
 import { AnimatePresence, motion } from "framer-motion";
 import { useFeatureRelease } from "@/lib/features/appVersionGate";
 import { useNavigationStore } from "@/lib/stores/navigation";
@@ -100,19 +100,19 @@ export default function InfoPopup({ ready }: InfoPopupProps): React.JSX.Element 
 					onFocusCapture={() => setPaused(true)}
 					onBlurCapture={() => setPaused(false)}
 					className='fixed inset-x-0 top-0 z-[450] flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none'>
-					<div className='pointer-events-auto max-w-xl w-full rounded-xl border-2 border-[#E8C547]/60 bg-[#141a10]/95 px-4 py-3 text-center shadow-lg shadow-black/40 backdrop-blur-sm'>
+					<div data-ticket className='pointer-events-auto max-w-xl w-full rounded-xl border-2 border-[#E8C547]/60 bg-[#141a10]/95 px-4 py-3 text-center shadow-lg shadow-black/40 backdrop-blur-sm'>
 						<p className='text-[#E8C547] text-sm md:text-base font-semibold'>{content.title}</p>
-						<p className='mt-0.5 text-white/85 text-xs md:text-sm'>
+						<p data-ticket-stub className='mt-2 text-white/85 text-xs md:text-sm'>
 							{content.message}
 							{content.link ? (
 								<>
 									{" "}
-									<Link
+									<TearLink
 										href={content.link.href}
 										data-testid='info-popup-link'
 										className='font-semibold text-[#5DCAA5] underline underline-offset-2 hover:text-[#E8C547]'>
 										{content.link.label}
-									</Link>
+									</TearLink>
 								</>
 							) : null}
 						</p>

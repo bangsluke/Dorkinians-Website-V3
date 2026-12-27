@@ -7,6 +7,9 @@ import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { getCurrentSeasonFromStorage, initializeCurrentSeason } from "@/lib/services/currentSeasonService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
+import LineRace from "@/components/motion/LineRace";
+import Reveal from "@/components/motion/Reveal";
+import { useMatchday } from "@/lib/motion/preference";
 import LeagueResultsModal from "./LeagueResultsModal";
 import FullTimeLeagueTable from "./FullTimeLeagueTable";
 import { getFullTimeLeagueEmbedCode, getFullTimeLeagueTeamKeys } from "@/lib/config/fullTimeLeagueEmbeds";
@@ -87,6 +90,7 @@ interface LatestResultFixture {
 }
 
 export default function LeagueInformation() {
+	const matchday = useMatchday();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const stickyNavRef = useRef<HTMLDivElement>(null);
 	const [isSticky, setIsSticky] = useState(false);
@@ -1548,7 +1552,8 @@ export default function LeagueInformation() {
 									</div>
 								</Listbox>
 							</div>
-							<div className='-mx-4 md:-mx-6 pl-2 pb-0'>
+							<Reveal playKey={`season-race:${selectedTeamFilter}`} className='mo-lines -mx-4 md:-mx-6 pl-2 pb-0'>
+								<LineRace>
 								<ResponsiveContainer width='100%' height={500}>
 									<LineChart data={chartData} margin={{ top: 20, right: 30, left: isSingleTeamSelected ? -40 : -60, bottom: 10 }}>
 										<CartesianGrid strokeDasharray='3 3' stroke='rgba(255, 255, 255, 0.1)' />
@@ -1628,6 +1633,7 @@ export default function LeagueInformation() {
 												return (
 													<Line
 														key={teamKey}
+														{...(matchday ? { isAnimationActive: false } : {})}
 														type='monotone'
 														dataKey={dataKey}
 														stroke={teamColors[actualIndex]}
@@ -1650,7 +1656,8 @@ export default function LeagueInformation() {
 											})}
 									</LineChart>
 								</ResponsiveContainer>
-							</div>
+								</LineRace>
+							</Reveal>
 						</div>
 					);
 				})()}

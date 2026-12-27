@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
 	CartesianGrid,
 	ComposedChart,
@@ -12,6 +12,8 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
+import Reveal, { useOnReveal } from "@/components/motion/Reveal";
+import { raceLines } from "@/lib/motion/lineRace";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 import { formYAxisFromData } from "@/lib/stats/formYAxis";
 import { formatSaturdayForSeasonWeek } from "@/lib/utils/weekNumDates";
@@ -65,6 +67,13 @@ function FormTooltip({
 	);
 }
 
+/** Draws the ratings lines with a ball dribbled along current form. */
+function FormDribble({ children }: { children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null);
+	useOnReveal(() => (ref.current ? raceLines(ref.current, { head: "ball", only: FORM_YELLOW }) : undefined));
+	return <div ref={ref}>{children}</div>;
+}
+
 /** @deprecated Golden-cross lines removed from UI; prop kept for call-site compatibility. */
 export type GoldenCrossPoint = { week: string; date: string };
 
@@ -110,6 +119,8 @@ export default function FormComposedChart({
 					Rating
 				</span>
 			</div>
+			<Reveal playKey="form-line" className="mo-lines" length={2200}>
+			<FormDribble>
 			<ResponsiveContainer width='100%' height={220}>
 				<ComposedChart data={formData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
 					<CartesianGrid strokeDasharray='3 3' stroke='rgba(255,255,255,0.06)' vertical={false} />
@@ -129,6 +140,8 @@ export default function FormComposedChart({
 					<Line type='monotone' dataKey='ewmaReactive' stroke='#E8C547' strokeWidth={2.5} dot={false} isAnimationActive={false} />
 				</ComposedChart>
 			</ResponsiveContainer>
+			</FormDribble>
+			</Reveal>
 		</div>
 	);
 }

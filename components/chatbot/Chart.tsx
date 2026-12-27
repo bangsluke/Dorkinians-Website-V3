@@ -2,6 +2,7 @@
 
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { useSpringBars } from "@/components/motion/SpringBar";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 
 interface ChartProps {
@@ -32,6 +33,8 @@ function CustomTooltip({
 }
 
 export default function Chart({ visualization }: ChartProps) {
+	const values = Array.isArray(visualization?.data) ? visualization.data.map((d: any) => ({ value: Number(d.value) || 0 })) : [];
+	const springBars = useSpringBars(values);
 	if (!visualization) return null;
 
 	// Transform data for Recharts
@@ -80,6 +83,7 @@ export default function Chart({ visualization }: ChartProps) {
 						dataKey='value'
 						radius={[4, 4, 0, 0]}
 						fill='#FFFFFF'
+						{...springBars}
 					>
 						{chartDataWithHighlight.map((entry, index) => (
 							<Cell

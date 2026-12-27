@@ -5,6 +5,8 @@ import { getPWADebugInfo } from "@/lib/utils/pwaDebug";
 import { appConfig } from "@/config-and-release/config";
 import { logError } from "@/lib/utils/logger";
 import { sanitizeError } from "@/lib/utils/errorSanitizer";
+import VarScreen from "@/components/motion/VarScreen";
+import { useMatchday } from "@/lib/motion/preference";
 
 interface ErrorPageProps {
 	error: Error & { digest?: string };
@@ -13,6 +15,7 @@ interface ErrorPageProps {
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
 	const pwaDebugInfo = getPWADebugInfo();
+	const matchday = useMatchday();
 	const [showDetails, setShowDetails] = useState(false);
 
 	useEffect(() => {
@@ -69,6 +72,7 @@ Date/Time: ${dateTime}`;
 		<div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-gray-900 via-black to-gray-900">
 			<div className="max-w-2xl w-full bg-white/10 backdrop-blur-sm rounded-lg p-6 md:p-8 border border-white/20">
 				<div className="text-center mb-6">
+					{matchday ? <VarScreen /> : null}
 					<h1 className="text-2xl md:text-3xl font-bold text-white mb-2">
 						Whoops - Application Error
 					</h1>

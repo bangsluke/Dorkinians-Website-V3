@@ -7,6 +7,7 @@ import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config-and-release/config";
+import Reveal from "@/components/motion/Reveal";
 import NumberCard from "./NumberCard";
 import Calendar from "./Calendar";
 import Table from "./Table";
@@ -606,6 +607,8 @@ export default function ChatbotInterface() {
 
 						{/* Visualization */}
 						{response.visualization && (
+							<Reveal playKey={`answer:${response.debug?.question ?? ""}:${response.answer}`} className='mo-answer' length={1600}>
+								{
 							response.visualization.type === "NumberCard" ? (
 								<NumberCard 
 									visualization={response.visualization} 
@@ -616,6 +619,8 @@ export default function ChatbotInterface() {
 							response.visualization.type === "Table" ? <Table visualization={response.visualization} /> :
 							response.visualization.type === "Chart" ? <Chart visualization={response.visualization} /> :
 							null
+								}
+							</Reveal>
 						)}
 
 						{/* Suggestions when response indicates failure - appears after visualization */}

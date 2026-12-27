@@ -23,6 +23,7 @@ import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
+import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
 import { groupReleaseNotesByMajor } from "@/config-and-release/releaseNotes";
 
 // Dynamically import PWA components to avoid SSR issues
@@ -411,6 +412,7 @@ export default function SettingsPage() {
 						<div className='space-y-4'>
 							<h2 className='text-xl font-semibold text-white mb-6'>App Information</h2>
 							<div className='space-y-3'>
+							<MotionSettingsCard />
 							{/* Version Release Details */}
 							<motion.div
 								className='w-full p-4 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 cursor-pointer'

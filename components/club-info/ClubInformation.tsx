@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Reveal from "@/components/motion/Reveal";
+import MilestoneRoads from "@/components/motion/MilestoneRoads";
+import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
@@ -61,7 +64,8 @@ function formatTeamName(team: string): string {
 	return teamMap[team] || team;
 }
 
-function AchievementBox({ achievement }: { achievement: ClubAchievement }) {
+function AchievementBox({ achievement, index = 0 }: { achievement: ClubAchievement; index?: number }) {
+	const matchday = useMatchday();
 	const [isModalOpen, setIsModalOpen] = useState(false);
 
 	const teamName = formatTeamName(achievement.team);
@@ -82,9 +86,9 @@ function AchievementBox({ achievement }: { achievement: ClubAchievement }) {
 
 	return (
 		<>
-			<div className='relative p-4 min-w-[140px] flex flex-col items-center'>
+			<div className={`relative p-4 min-w-[140px] flex flex-col items-center ${matchday ? "mo-shelf shrink-0 md:min-w-[180px]" : ""}`} style={{ ["--i" as string]: index }}>
 				{/* Trophy Icon */}
-				<div className='mb-3 flex-shrink-0'>
+				<div className={`flex-shrink-0 ${matchday ? "mo-trophy mb-8" : "mb-3"}`}>
 					<Image
 						src={trophyPath}
 						alt="Trophy"
@@ -321,6 +325,7 @@ export default function ClubInformation() {
 	// Filter milestones based on selected filter
 	// "Show all": top 5 globally (already sorted by milestone, then proximity)
 	// Single stat type: top 5 for that stat type
+	const matchday = useMatchday();
 	const filteredAchieved = selectedFilter === "Show all" 
 		? achieved.slice(0, 5)
 		: achieved.filter(entry => entry.statType === selectedFilter).slice(0, 5);
@@ -377,14 +382,15 @@ export default function ClubInformation() {
 						))}
 					</div>
 				) : achievements.length > 0 ? (
-					<div className='flex overflow-x-auto gap-1 pb-2' style={{ WebkitOverflowScrolling: 'touch' }}>
+					<Reveal playKey='trophy-cabinet' length={3000} className={matchday ? "mo-cabinet flex overflow-x-auto" : "flex overflow-x-auto gap-1 pb-2"} style={{ WebkitOverflowScrolling: 'touch' }}>
 						{achievements.map((achievement, index) => (
 							<AchievementBox
 								key={`${achievement.team}-${achievement.season}-${achievement.type ?? "league"}-${achievement.competition ?? ""}-${index}`}
 								achievement={achievement}
+								index={index}
 							/>
 						))}
-					</div>
+					</Reveal>
 				) : (
 					<p className='text-sm text-gray-400 text-center py-4'>No league or cup trophies to display</p>
 				)}
@@ -439,6 +445,8 @@ export default function ClubInformation() {
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Milestones Achieved</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
 					<MilestonesTableSkeleton />
+				) : filteredAchieved.length > 0 && matchday ? (
+					<MilestoneRoads entries={filteredAchieved} reached />
 				) : filteredAchieved.length > 0 ? (
 					<div className='overflow-x-auto overflow-y-auto max-h-96'>
 						<table className='w-full text-white'>
@@ -479,6 +487,8 @@ export default function ClubInformation() {
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Nearing Milestones</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
 					<MilestonesTableSkeleton />
+				) : filteredNearing.length > 0 && matchday ? (
+					<MilestoneRoads entries={filteredNearing} />
 				) : filteredNearing.length > 0 ? (
 					<div className='overflow-x-auto overflow-y-auto max-h-96'>
 						<table className='w-full text-white'>

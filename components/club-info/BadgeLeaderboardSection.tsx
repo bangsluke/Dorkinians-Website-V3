@@ -5,6 +5,8 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import Skeleton from "react-loading-skeleton";
 import { appConfig } from "@/config-and-release/config";
+import { peekPlayerPhotoThumb } from "@/lib/hooks/usePlayerPhotos";
+import { launchPhoto } from "@/lib/motion/flight";
 
 type Row = { playerName: string; totalBadges: number; highestBadgeTier: string | null };
 type TierRow = { playerName: string; count: number };
@@ -20,6 +22,7 @@ export default function BadgeLeaderboardSection() {
 	const [error, setError] = useState<string | null>(null);
 
 	const goToPlayer = (playerName: string) => {
+		launchPhoto(playerName, peekPlayerPhotoThumb(playerName, 120));
 		selectPlayer(playerName, "picker");
 		setStatsSubPage("player-stats");
 		setMainPage("stats");
