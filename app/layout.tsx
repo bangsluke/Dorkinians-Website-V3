@@ -15,6 +15,8 @@ import DynamicChunksPrefetch from "@/components/perf/DynamicChunksPrefetch";
 import TopLoadingBar from "@/components/ui/TopLoadingBar";
 import NavigationProgressListener from "@/components/ui/NavigationProgressListener";
 import ToastContainer from "@/components/ui/ToastContainer";
+import { openerCoverScript } from "@/lib/motion/opener";
+import { BUILD_APP_VERSION_RAW } from "@/lib/features/buildVersion";
 import MotionRoot from "@/components/motion/MotionRoot";
 import SkeletonProvider from "@/components/providers/SkeletonProvider";
 import { validateEnv } from "@/lib/config/envValidation";
@@ -279,6 +281,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 				<link rel='icon' type='image/png' sizes='512x512' href='/icons/icon-512x512.png' />
 			</head>
 			<body className={inter.className} suppressHydrationWarning={true} style={criticalBodyPaint}>
+				<script nonce={nonce || undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: openerCoverScript(BUILD_APP_VERSION_RAW?.trim() || "0.0.0") }} />
 				<ErrorBoundaryWrapper>
 					<SkeletonProvider>{children}</SkeletonProvider>
 					<MotionRoot />

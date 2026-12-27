@@ -56,6 +56,17 @@ html[data-matchday="true"] body {
 :is([data-mo="play"], [data-mo="armed"]) .mo-best-bar { animation: mo-glow 1.4s ease-in-out 0.9s; }
 
 /* ---------- Opener ---------- */
+/* Holds the opener's background from the first paint (lib/motion/opener.ts) and lets go by itself if nothing follows. */
+html[data-opening] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: 10044;
+	pointer-events: none;
+	background: radial-gradient(circle at 50% 46%, #17391f 0%, #0b150d 48%, #050805 100%);
+	animation: mo-uncover 0.3s ease-out 3.5s forwards;
+}
+@keyframes mo-uncover { to { opacity: 0; } }
 .mo-forge {
 	position: fixed;
 	inset: 0;
@@ -64,7 +75,6 @@ html[data-matchday="true"] body {
 	place-items: center;
 	overflow: hidden;
 	background: radial-gradient(circle at 50% 46%, #17391f 0%, #0b150d 48%, #050805 100%);
-	animation: mo-fade 0.12s linear;
 	cursor: pointer;
 }
 .mo-forge-crest { width: min(66vw, 46vh); height: auto; overflow: visible; }
