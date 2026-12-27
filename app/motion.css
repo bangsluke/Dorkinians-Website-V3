@@ -5,6 +5,7 @@
  *   data-motion="full"    and wants movement (Settings > Animations is on, the phone is not set to reduce motion)
  * Everything that moves sits under data-motion="full", and every resting state is the finished one, so with
  * animation off the page simply shows its numbers. <Reveal> sets data-mo="armed|play|done" on each section.
+ * A section waiting to be scrolled to (armed) has the same animations, held at their first frame.
  */
 :root {
 	--mo-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -40,19 +41,19 @@ html[data-matchday="true"] body {
 
 /* ---------- Sections arriving in order on a wide screen ---------- */
 @media (min-width: 1024px) {
-	[data-mo="play"].mo-arrive > * {
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > * {
 		animation: mo-rise 0.6s var(--mo-out) backwards;
 	}
-	[data-mo="play"].mo-arrive > *:nth-child(2) { animation-delay: 70ms; }
-	[data-mo="play"].mo-arrive > *:nth-child(3) { animation-delay: 140ms; }
-	[data-mo="play"].mo-arrive > *:nth-child(4) { animation-delay: 210ms; }
-	[data-mo="play"].mo-arrive > *:nth-child(5) { animation-delay: 280ms; }
-	[data-mo="play"].mo-arrive > *:nth-child(6) { animation-delay: 350ms; }
-	[data-mo="play"].mo-arrive > *:nth-child(n + 7) { animation-delay: 420ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(2) { animation-delay: 70ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(3) { animation-delay: 140ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(4) { animation-delay: 210ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(5) { animation-delay: 280ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(6) { animation-delay: 350ms; }
+	:is([data-mo="play"], [data-mo="armed"]).mo-arrive > *:nth-child(n + 7) { animation-delay: 420ms; }
 }
 
 /* ---------- Number tiles: each icon does one small thing ---------- */
-[data-mo="play"] .mo-best-bar { animation: mo-glow 1.4s ease-in-out 0.9s; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-best-bar { animation: mo-glow 1.4s ease-in-out 0.9s; }
 
 /* ---------- Opener ---------- */
 .mo-forge {
@@ -202,15 +203,15 @@ html[data-motion="full"] .mo-ticket[data-torn] > .mo-ticket-stub { animation: mo
 @keyframes mo-ticket-fly { 80% { opacity: 1; } 100% { scale: 7; opacity: 0; } }
 
 /* ---------- Since last visit, chatbot ---------- */
-[data-mo="play"].mo-since { animation: mo-rise 0.5s var(--mo-out) backwards; }
-[data-mo="play"] .mo-gain { animation: mo-stamp 0.4s var(--mo-out) backwards; }
-[data-mo="play"].mo-answer .mo-answer-icon { animation: mo-spin-once 0.7s var(--mo-out); }
-[data-mo="play"].mo-answer tbody tr { animation: mo-slide 0.42s var(--mo-out) backwards; }
-[data-mo="play"].mo-answer tbody tr:nth-child(2) { animation-delay: 60ms; }
-[data-mo="play"].mo-answer tbody tr:nth-child(3) { animation-delay: 120ms; }
-[data-mo="play"].mo-answer tbody tr:nth-child(4) { animation-delay: 180ms; }
-[data-mo="play"].mo-answer tbody tr:nth-child(5) { animation-delay: 240ms; }
-[data-mo="play"].mo-answer tbody tr:nth-child(n + 6) { animation-delay: 300ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-since { animation: mo-rise 0.5s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-gain { animation: mo-stamp 0.4s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer .mo-answer-icon { animation: mo-spin-once 0.7s var(--mo-out); }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr { animation: mo-slide 0.42s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(2) { animation-delay: 60ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(3) { animation-delay: 120ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(4) { animation-delay: 180ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(5) { animation-delay: 240ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(n + 6) { animation-delay: 300ms; }
 
 /* ---------- Player picked ---------- */
 html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-spring) backwards; }
@@ -225,15 +226,15 @@ html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-s
 
 /* ---------- Player stats ---------- */
 [data-mo="armed"] .mo-lines .recharts-line-curve { opacity: 0; }
-[data-mo="play"].mo-form-boxes .mo-form-box { animation: mo-flip 0.45s var(--mo-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-form-boxes .mo-form-box { animation: mo-flip 0.45s var(--mo-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
 .mo-car { transition: none; }
 .mo-car-driving { animation: mo-drive 2.2s cubic-bezier(0.45, 0, 0.3, 1); }
 @keyframes mo-drive { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .mo-fire { transform: scale(var(--heat, 1)); transform-origin: 50% 100%; }
-[data-mo="play"] .mo-fire { animation: mo-pop 0.5s var(--mo-spring) 0.55s backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-fire { animation: mo-pop 0.5s var(--mo-spring) 0.55s backwards; }
 html[data-motion="full"] .mo-fire path { transform-box: fill-box; transform-origin: 50% 100%; animation: mo-flame 1.1s ease-in-out infinite; }
 html[data-motion="full"] .mo-fire path + path { animation-duration: 0.8s; animation-direction: reverse; }
-[data-mo="play"] .mo-pb { animation: mo-stamp 0.45s var(--mo-out) 1.1s backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-pb { animation: mo-stamp 0.45s var(--mo-out) 1.1s backwards; }
 
 /* A match recording as a small tactical view */
 .mo-veo svg > *, .mo-veo svg g > * { transform-box: view-box; }
@@ -252,10 +253,10 @@ html:not([data-motion="full"]) .mo-veo svg * { animation: none !important; }
 @keyframes mo-veo-d { 50%, 85% { transform: translate(5px, 5px); } }
 @keyframes mo-veo-e { 50%, 85% { transform: translate(4px, -4px); } }
 @keyframes mo-veo-ball { 22% { transform: translate(14px, -14px); } 45% { transform: translate(28px, -2px); } 66%, 85% { transform: translate(40px, -6px); } }
-[data-mo="play"].mo-veo-list tbody tr { animation: mo-slide 0.4s var(--mo-out) backwards; }
-[data-mo="play"].mo-veo-list tbody tr:nth-child(2) { animation-delay: 60ms; }
-[data-mo="play"].mo-veo-list tbody tr:nth-child(3) { animation-delay: 120ms; }
-[data-mo="play"].mo-veo-list tbody tr:nth-child(4) { animation-delay: 180ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr { animation: mo-slide 0.4s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(2) { animation-delay: 60ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(3) { animation-delay: 120ms; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(4) { animation-delay: 180ms; }
 
 /* ---------- Badge unlocked ---------- */
 .mo-badge-moment { position: fixed; inset: 0; z-index: 10030; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 38%, rgba(35, 70, 42, 0.97), rgba(8, 12, 8, 0.97) 70%); animation: mo-fade 0.2s; }
@@ -267,7 +268,7 @@ html:not([data-motion="full"]) .mo-veo svg * { animation: none !important; }
 
 /* ---------- Team, club, comparison ---------- */
 .mo-stream { opacity: 0; }
-[data-mo="play"] .mo-stream { animation: mo-stream 1.5s ease-in-out both; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-stream { animation: mo-stream 1.5s ease-in-out both; }
 @keyframes mo-stream { 0% { offset-distance: 0%; opacity: 0; } 12%, 85% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 html[data-motion="full"] .mo-tape-left { animation: mo-tape-left 0.62s cubic-bezier(0.5, 0, 0.6, 1); }
 html[data-motion="full"] .mo-tape-right { animation: mo-tape-right 0.62s cubic-bezier(0.5, 0, 0.6, 1); }
@@ -282,8 +283,8 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 .mo-shelf::after { content: ""; position: absolute; inset: 0 8% auto; height: 150px; background: radial-gradient(ellipse 60% 100% at 50% 0, rgba(255, 233, 160, 0.42), transparent 75%); pointer-events: none; }
 .mo-shelf .mo-trophy { position: relative; z-index: 1; }
 @media (min-width: 768px) { .mo-shelf::before { top: 188px; } .mo-shelf::after { height: 190px; } }
-[data-mo="play"].mo-cabinet .mo-trophy { animation: mo-drop 0.55s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 7) * 130ms); }
-[data-mo="play"].mo-cabinet .mo-shelf::after { animation: mo-light 0.5s steps(5) backwards; animation-delay: calc(min(var(--i), 7) * 130ms + 420ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-cabinet .mo-trophy { animation: mo-drop 0.55s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 7) * 130ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-cabinet .mo-shelf::after { animation: mo-light 0.5s steps(5) backwards; animation-delay: calc(min(var(--i), 7) * 130ms + 420ms); }
 @keyframes mo-light { 0% { opacity: 0; } 30% { opacity: 0.9; } 45% { opacity: 0.1; } 70% { opacity: 1; } 85% { opacity: 0.4; } }
 
 .mo-torn { position: absolute; right: 0; bottom: -2px; white-space: nowrap; animation: mo-torn 1.1s cubic-bezier(0.5, 0, 0.8, 0.5) 0.5s both; pointer-events: none; }
@@ -295,19 +296,24 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 .mo-road-goal { position: absolute; right: -2px; top: -5px; width: 9px; height: 28px; border: 2.5px solid #fff; border-left: 0; border-radius: 0 3px 3px 0; }
 .mo-road-ball { position: absolute; top: 0; margin-left: -18px; }
 [data-mo="armed"] .mo-road-fill { scale: 0 1; }
-[data-mo="play"] .mo-road-fill { animation: mo-grow 1s var(--mo-out) backwards; transform-origin: 0 50%; animation-delay: calc(min(var(--i), 8) * 90ms); }
-[data-mo="play"] .mo-road-ball { animation: mo-roll-in 1s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 8) * 90ms); }
+:is([data-mo="play"], [data-mo="armed"]) .mo-road-fill { animation: mo-grow 1s var(--mo-out) backwards; transform-origin: 0 50%; animation-delay: calc(min(var(--i), 8) * 90ms); }
+:is([data-mo="play"], [data-mo="armed"]) .mo-road-ball { animation: mo-roll-in 1s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 8) * 90ms); }
 @keyframes mo-grow { from { scale: 0 1; } }
 @keyframes mo-roll-in { from { left: 18px; rotate: -900deg; } }
-[data-mo="play"].mo-kpis > * { --i: 0; animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards; }
-[data-mo="play"].mo-kpis > * img { animation: mo-nudge 0.6s var(--mo-out) calc(var(--i) * 45ms + 200ms) backwards; }
-[data-mo="play"].mo-kpis > *:nth-child(3n + 1) img { animation-name: mo-spin-once; }
-[data-mo="play"].mo-kpis > *:nth-child(3n + 2) img { animation-name: mo-hop; }
-[data-mo="play"].mo-kpis > *:nth-child(2) { --i: 1; }
-[data-mo="play"].mo-kpis > *:nth-child(3) { --i: 2; }
-[data-mo="play"].mo-kpis > *:nth-child(4) { --i: 3; }
-[data-mo="play"].mo-kpis > *:nth-child(5) { --i: 4; }
-[data-mo="play"].mo-kpis > *:nth-child(6) { --i: 5; }
-[data-mo="play"].mo-kpis > *:nth-child(7) { --i: 6; }
-[data-mo="play"].mo-kpis > *:nth-child(8) { --i: 7; }
-[data-mo="play"].mo-kpis > *:nth-child(n + 9) { --i: 8; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * { --i: 0; animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img { animation: mo-nudge 0.6s var(--mo-out) calc(var(--i) * 45ms + 200ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3n + 1) img { animation-name: mo-spin-once; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3n + 2) img { animation-name: mo-hop; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(2) { --i: 1; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3) { --i: 2; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(4) { --i: 3; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(5) { --i: 4; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(6) { --i: 5; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(7) { --i: 6; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(8) { --i: 7; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(n + 9) { --i: 8; }
+
+/* ---------- Waiting to be scrolled to ---------- */
+[data-mo="armed"], [data-mo="armed"] *, [data-mo="armed"] *::before, [data-mo="armed"] *::after { animation-play-state: paused !important; }
+/* These are moved by JavaScript once their section arrives. */
+[data-mo="armed"] :is(.mo-num, .sc-climb-line, .sc-climb-crest, .sc-climb-dot, .sc-steps-face, .sc-watch-digits, .sc-watch-ring, [data-stat], tr[data-me]) { opacity: 0; }

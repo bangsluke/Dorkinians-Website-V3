@@ -2,10 +2,12 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type HTMLAttributes, type ReactNode } from "react";
 import { isMotionOn, useMotionOn } from "@/lib/motion/preference";
+import { enoughShowing, onScreen } from "@/lib/motion/inView";
 import { claimEntrance } from "@/lib/motion/seen";
 
 /**
- * idle: not decided yet. armed: below the fold, waiting. play: arriving now. done: finished, or never moving.
+ * idle: not decided yet. armed: not properly on screen yet, held at the first frame of its entrance.
+ * play: arriving now. done: finished, or never moving.
  * The state is written to `data-mo` on the element, so app/motion.css can do the moving, and shared with
  * children through context for the ones that need JavaScript.
  */
@@ -45,7 +47,7 @@ type RevealProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
 	children: ReactNode;
 };
 
-/** Plays its children's entrance the first time it is on screen. A plain div when animation is off. */
+/** Plays its children's entrance the first time a good part of it is on screen, so it is seen from the start. A plain div when animation is off. */
 export default function Reveal({ playKey, length = 2600, children, ...rest }: RevealProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [controller] = useState(() => new RevealController());
@@ -64,12 +66,14 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 		}
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let obs: IntersectionObserver | undefined;
+		let sized: ResizeObserver | undefined;
 		const finish = (): void => {
 			clearTimeout(timer);
 			go("done");
 		};
 		const play = (): void => {
 			obs?.disconnect();
+			sized?.disconnect();
 			if (!claimEntrance(playKey)) {
 				go("done");
 				return;
@@ -79,18 +83,34 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 			// A tap anywhere in the section finishes it.
 			el.addEventListener("click", finish, { once: true });
 		};
-		const r = el.getBoundingClientRect();
-		if (r.top < window.innerHeight * 0.92 && r.bottom > 0 && r.height > 0) {
+		const now = onScreen(el);
+		if (enoughShowing(now.shown, now.height, now.area, now.past)) {
 			play();
 		} else {
 			go("armed");
-			obs = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && play(), { rootMargin: "0px 0px -8% 0px" });
+			obs = new IntersectionObserver(
+				(entries) => {
+					if (!entries[entries.length - 1].isIntersecting) return;
+					const at = onScreen(el);
+					if (enoughShowing(at.shown, at.height, at.area, at.past)) play();
+				},
+				{ threshold: Array.from({ length: 51 }, (_, i) => i / 50) },
+			);
 			obs.observe(el);
+			// Something that was empty has filled up: ask again, as its share on screen may not have changed.
+			if (typeof ResizeObserver !== "undefined") {
+				sized = new ResizeObserver(() => {
+					obs?.unobserve(el);
+					obs?.observe(el);
+				});
+				sized.observe(el);
+			}
 		}
 		return () => {
 			clearTimeout(timer);
 			el.removeEventListener("click", finish);
 			obs?.disconnect();
+			sized?.disconnect();
 		};
 	}, [controller, length, motionOn, playKey]);
 

@@ -101,7 +101,7 @@ export function StepCount({ value, steps, start, gap, className }: { value: stri
 		};
 	});
 	return (
-		<span ref={ref} className={`inline-block tabular-nums ${className ?? ""}`}>
+		<span ref={ref} className={`mo-num inline-block tabular-nums ${className ?? ""}`}>
 			{value}
 		</span>
 	);

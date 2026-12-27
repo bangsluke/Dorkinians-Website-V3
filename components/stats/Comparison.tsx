@@ -109,7 +109,7 @@ function ComparisonStatRow({
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
 	const matchday = useMatchday();
 	const motionOn = useMotionOn();
-	const isInView = useInView(rowRef, { once: true, margin: matchday ? "0px 0px -40px 0px" : "-100px" });
+	const isInView = useInView(rowRef, matchday ? { once: true, amount: 0.9 } : { once: true, margin: "-100px" });
 	// The bars shove each other from the middle, then settle; the winner lands last and hardest.
 	const fight = !matchday
 		? { duration: 0.8, ease: "easeOut" as const }

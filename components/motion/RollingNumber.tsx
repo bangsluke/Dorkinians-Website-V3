@@ -43,7 +43,7 @@ export default function RollingNumber({ value, from, index, className }: Rolling
 
 	if (!released) return className ? <span className={className}>{text}</span> : <>{text}</>;
 	return (
-		<span ref={ref} className={`relative inline-block tabular-nums ${className ?? ""}`}>
+		<span ref={ref} className={`mo-num relative inline-block tabular-nums ${className ?? ""}`}>
 			<span>{text}</span>
 		</span>
 	);

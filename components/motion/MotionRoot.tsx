@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { startDepth } from "@/lib/motion/depth";
+import { startEncores } from "@/lib/motion/encore";
 import { rememberPress } from "@/lib/motion/flight";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 
@@ -28,7 +29,8 @@ export default function MotionRoot() {
 		// Not until the page has settled: it changes styles on elements React may still be taking over.
 		let stop: (() => void) | undefined;
 		const timer = setTimeout(() => {
-			stop = startDepth();
+			const stops = [startDepth(), startEncores()];
+			stop = () => stops.forEach((s) => s());
 		}, 700);
 		return () => {
 			clearTimeout(timer);
