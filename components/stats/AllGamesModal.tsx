@@ -4,6 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon, ChevronRightIcon, FunnelIcon } from "@heroicons/react/24/outline";
 import { useMemo } from "react";
+import Reveal from "@/components/motion/Reveal";
+import { step } from "@/components/motion/scenes/shared";
+import { useMatchday } from "@/lib/motion/preference";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
 import { useNavigationStore } from "@/lib/stores/navigation";
@@ -18,6 +21,8 @@ interface AllGamesModalProps {
 	playerName: string;
 	playerDisplayName: string;
 }
+
+const RESULT_COLOUR: Record<string, string> = { W: "#1c8841", D: "#8a7a2a", L: "#5b6470" };
 
 interface SeasonSummary {
 	season: string;
@@ -140,6 +145,7 @@ export default function AllGamesModal({
 }: AllGamesModalProps) {
 	const { playerFilters, filterData, openFilterSidebar } = useNavigationStore();
 
+	const matchday = useMatchday();
 	const [seasonsState, setSeasonsState] = useState<{
 		key: string;
 		seasons: SeasonSummary[];
@@ -414,7 +420,7 @@ export default function AllGamesModal({
 										</button>
 
 										{isSeasonExpanded && (
-											<div className="px-4 pt-3 pb-4 space-y-3">
+											<Reveal key={gamesLoading ? "waiting" : "games"} playKey={`games:${playerName}:${s.season}:${gamesLoading}`} length={2400} className="px-4 pt-3 pb-4 space-y-3">
 												{gamesLoading && (
 													<div className="space-y-2">
 														{[1, 2, 3].map((i) => (
@@ -427,13 +433,13 @@ export default function AllGamesModal({
 												)}
 												{!gamesLoading &&
 													games.length > 0 &&
-													games.map((game) => {
+													games.map((game, gameIndex) => {
 														const isGameExpanded = expandedFixtureIds.has(game.fixtureId);
 														const lineup = lineupByFixtureId[game.fixtureId];
 														const lineupLoading = lineupLoadingByFixtureId[game.fixtureId];
 
 														return (
-															<div key={game.fixtureId} className="bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden">
+															<div key={game.fixtureId} style={matchday ? step(Math.min(gameIndex, 12), { "--result": RESULT_COLOUR[game.result] ?? "transparent" }) : undefined} className={`bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden ${matchday ? "sc-edge" : ""}`}>
 																<button
 																	type="button"
 																	onClick={() => toggleGame(game.fixtureId)}
@@ -586,7 +592,7 @@ export default function AllGamesModal({
 															</div>
 														);
 													})}
-											</div>
+											</Reveal>
 										)}
 									</div>
 								);

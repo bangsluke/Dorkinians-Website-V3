@@ -28,6 +28,8 @@ export const RELEASED_FEATURES = {
 	shareStatsCard: "3.7.1",
 	/** Animations across the site, and the switch for them in Settings (components/motion, lib/motion, app/motion.css). */
 	matchdayMotion: "3.7.2",
+	/** Slow, Normal and Fast for Wrapped moving through its slides by itself (components/wrapped/WrappedExperience.tsx). */
+	wrappedSpeed: "3.7.2",
 } as const satisfies Record<string, string>;
 
 export type ReleasedFeatureKey = keyof typeof RELEASED_FEATURES;

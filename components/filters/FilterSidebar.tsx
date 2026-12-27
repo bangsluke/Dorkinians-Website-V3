@@ -12,6 +12,7 @@ import ProgressIndicator from "@/components/ui/ProgressIndicator";
 import ConfirmModal from "@/components/modals/ConfirmModal";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { UmamiEvents } from "@/lib/analytics/events";
+import { flyChips } from "@/lib/motion/chips";
 import { trackEvent } from "@/lib/utils/trackEvent";
 
 interface FilterSidebarProps {
@@ -909,6 +910,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		return messages.length > 0 ? messages.join(". ") : null;
 	};
 
+	const panelRef = useRef<HTMLDivElement>(null);
 	const handleApply = async () => {
 		const missingSections = validateRequiredFilters();
 		const dateErrors = validateDateRanges();
@@ -938,6 +940,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 			userClearedRef.current = {};
 			setClearedState({});
 			
+			flyChips(panelRef.current);
 			// Close before the data arrives: closing afterwards would shut a pane reopened in the meantime
 			onClose();
 			await applied;
@@ -1109,6 +1112,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 
 					{/* Sidebar */}
 					<motion.div
+						ref={panelRef}
 						data-testid="filter-sidebar"
 						className={`fixed right-0 top-0 h-full w-full max-w-md shadow-xl overflow-x-hidden ${renderAboveAllGamesModal ? "z-[10002]" : "z-50"}`}
 						style={{ backgroundColor: '#0f0f0f' }}

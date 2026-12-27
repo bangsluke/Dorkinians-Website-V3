@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_QUESTION_LENGTH } from "@/lib/config/chatbotLimits";
+import { askFly } from "@/lib/motion/askFly";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
@@ -708,9 +709,10 @@ export default function ChatbotInterface() {
 									animate={{ opacity: 1, x: 0 }}
 									transition={{ delay: index * 0.1 }}
 									className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05]`}
-									onClick={() => {
+									onClick={(e) => {
+										const ask = () => void submitQuestion(q.question, { submissionSource: "example" });
 										scrollToTop();
-										void submitQuestion(q.question, { submissionSource: "example" });
+										askFly(e.currentTarget, q.question, ask);
 									}}>
 									<div className='mb-2'>
 										<p className='font-medium text-white text-xs md:text-sm'>{q.question}</p>
@@ -790,9 +792,10 @@ export default function ChatbotInterface() {
 										animate={{ opacity: 1, x: 0 }}
 										transition={{ delay: index * 0.1 }}
 										className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05]`}
-										onClick={() => {
+										onClick={(e) => {
+											const ask = () => void submitQuestion(q.question, { submissionSource: "example" });
 											scrollToTop();
-											void submitQuestion(q.question, { submissionSource: "example" });
+											askFly(e.currentTarget, q.question, ask);
 										}}>
 										<div className='mb-2'>
 											<p className='font-medium text-white text-xs md:text-sm'>{q.question}</p>

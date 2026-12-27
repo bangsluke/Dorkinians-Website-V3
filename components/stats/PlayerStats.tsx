@@ -1,8 +1,11 @@
 "use client";
 
 import StatTiles from "@/components/motion/StatTiles";
+import { bestTag } from "@/components/motion/SpringBar";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
+import { MonthPages, StartBoard } from "@/components/motion/scenes/picks";
+import StatTable from "@/components/motion/StatTable";
 import RollingNumber from "@/components/motion/RollingNumber";
 import DistanceDrive from "@/components/motion/DistanceDrive";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
@@ -373,7 +376,7 @@ function StatRow({
 				</td>
 				<td className='px-3 md:px-4 py-2 md:py-3 text-right whitespace-nowrap'>
 					<span className='text-white font-mono text-xs md:text-sm'>
-						{(() => {
+						<RollingNumber value={(() => {
 							if (showPer90ThresholdMessage) {
 								return "Min. 360 mins";
 							}
@@ -389,7 +392,7 @@ function StatRow({
 								}
 							}
 							return formatted;
-						})()}
+						})()} />
 					</span>
 				</td>
 			</tr>
@@ -1204,6 +1207,7 @@ function FantasyPointsSection({
 						Highest Scoring Month
 					</h4>
 					<div className='bg-white/5 rounded-lg p-3 md:p-4'>
+						{matchday && fantasyBreakdown.highestScoringMonth.month ? <MonthPages playKey={`${fantasyBreakdown.highestScoringMonth.month}:${fantasyBreakdown.highestScoringMonth.year}:${fantasyBreakdown.highestScoringMonth.totalPoints}`} month={fantasyBreakdown.highestScoringMonth.month} points={Math.round(fantasyBreakdown.highestScoringMonth.totalPoints)} /> : null}
 						<div className='mb-2 flex justify-between items-center'>
 							<div>
 								<p className='text-white text-xs md:text-sm'>
@@ -2867,7 +2871,11 @@ export default function PlayerStats() {
 		);
 	}
 
-	if (isLoadingPlayerData || appConfig.forceSkeletonView) {
+	// New filters: keep this player's numbers up (dimmed) and let each one move to its new value, rather than starting the page again.
+	const refreshing = matchday && isLoadingPlayerData && playerData?.playerName === selectedPlayer;
+	const keep = (loading: boolean, has: boolean): boolean => loading && !(matchday && has);
+
+	if ((isLoadingPlayerData && !refreshing) || appConfig.forceSkeletonView) {
 		return (
 			<div data-testid="loading-skeleton">
 				<div className='h-full flex flex-col'>
@@ -3488,10 +3496,10 @@ export default function PlayerStats() {
 									) : null}
 								</div>
 							</div>
-							{isLoadingPlayerData ? (
+							{keep(isLoadingPlayerData, refreshing) ? (
 								<StatCardSkeleton count={9} variant='embedded' />
 							) : (
-								<StatTiles playKey={`kpi:${selectedPlayer}:${playerData?.appearances}:${playerData?.minutes}:${playerData?.allGoalsScored}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+								<StatTiles playKey={`kpi:${selectedPlayer}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 									{keyPerformanceData.map((item, index) => {
 										let statKey = "APP";
 										if (item.name === "Apps") statKey = "APP";
@@ -3631,7 +3639,7 @@ export default function PlayerStats() {
 				)}
 				{allSeasonsSelected ? (
 					<>
-						{isLoadingSeasonalStats ? (
+						{keep(isLoadingSeasonalStats, seasonalStats.length > 0) ? (
 							<ChartSkeleton noContainer />
 						) : seasonalChartData.length > 0 ? (
 							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
@@ -3639,6 +3647,7 @@ export default function PlayerStats() {
 									data={seasonalChartData}
 									showTrend={showTrend}
 									tooltipContent={seasonalTooltip}
+									tag={bestTag(seasonalSelectedStat, true)}
 								/>
 							</LazyWhenVisible>
 						) : (
@@ -3698,11 +3707,11 @@ export default function PlayerStats() {
 				)}
 				{allTeamsSelected ? (
 					<>
-						{isLoadingTeamStats ? (
+						{keep(isLoadingTeamStats, teamStats.length > 0) ? (
 							<ChartSkeleton noContainer />
 						) : teamChartData.length > 0 ? (
 							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
-								<TeamPerformanceChart data={teamChartData} tooltipContent={teamTooltip} />
+								<TeamPerformanceChart data={teamChartData} tooltipContent={teamTooltip} tag={bestTag(teamSelectedStat, true)} />
 							</LazyWhenVisible>
 						) : (
 							<div className='flex items-center justify-center h-64'>
@@ -3769,6 +3778,16 @@ export default function PlayerStats() {
 			{toNumber(validPlayerData.appearances) > 0 && featureFlags.playerStatsStartingImpact && (
 				<div id='starting-impact' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Starting impact</h3>
+					{matchday ? (
+						<StartBoard
+							playKey={`${selectedPlayer}`}
+							starts={toNumber(validPlayerData.starts)}
+							subs={toNumber(validPlayerData.subAppearances)}
+							startRate={toNumber(validPlayerData.startRatePercent)}
+							winStart={toNumber(validPlayerData.winRateWhenStarting)}
+							winBench={toNumber(validPlayerData.winRateFromBench)}
+						/>
+					) : (
 					<StatTiles playKey={`starting:${selectedPlayer}:${validPlayerData.starts}`} className='grid grid-cols-2 gap-3 text-sm md:text-base text-white' data-testid='starting-impact-grid'>
 						<div className='bg-white/5 rounded-lg p-3'>
 							<div className='text-white/70 mb-1'>Starts / subs</div>
@@ -3789,11 +3808,12 @@ export default function PlayerStats() {
 							<div className='font-bold text-lg'><RollingNumber value={`${toNumber(validPlayerData.winRateFromBench).toFixed(1)}%`} /></div>
 						</div>
 					</StatTiles>
+					)}
 				</div>
 			)}
 
 			{/* Game Details Section */}
-			{isLoadingGameDetails ? (
+			{keep(isLoadingGameDetails, gameDetails != null) ? (
 				<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<Skeleton height={20} width="40%" className="mb-4" />
 					<TableSkeleton rows={3} />
@@ -3982,11 +4002,11 @@ export default function PlayerStats() {
 						</Listbox>
 					</div>
 				</div>
-				{isLoadingMonthlyStats ? (
+				{keep(isLoadingMonthlyStats, monthlyStats.length > 0) ? (
 					<ChartSkeleton noContainer />
 				) : monthlyChartData.length > 0 ? (
 					<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
-						<MonthlyPerformanceChart data={monthlyChartData} tooltipContent={seasonalTooltip} />
+						<MonthlyPerformanceChart data={monthlyChartData} tooltipContent={seasonalTooltip} tag={bestTag(monthlySelectedStat, true)} />
 					</LazyWhenVisible>
 				) : (
 					<div className='flex items-center justify-center h-64'>
@@ -4757,21 +4777,9 @@ export default function PlayerStats() {
 				</div>
 			</div>
 			<div className='overflow-x-auto'>
-				<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
-				<thead className='sticky top-0 z-10'>
-					<tr className='bg-white/20'>
-						<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Icon</th>
-						<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Stat</th>
-						<th className='px-2 md:px-4 py-2 md:py-3 text-right text-white font-semibold text-xs md:text-sm'>Value</th>
-					</tr>
-				</thead>
-				<tbody>
-					{displayedStatEntries.map(([key, stat]) => {
-						const value = validPlayerData[stat.statName as keyof PlayerData];
-						return <StatRow key={key} stat={stat} value={value} playerData={validPlayerData} tableMode={tableStatMode} />;
-					})}
-				</tbody>
-			</table>
+				<StatTable entries={displayedStatEntries} sortKey={`${selectedPlayer}:${tableStatMode}:${validPlayerData.appearances}:${validPlayerData.minutes}`} playKey={`player:${selectedPlayer}`}>
+					{([key, stat]) => <StatRow key={key} stat={stat} value={validPlayerData[stat.statName as keyof PlayerData]} playerData={validPlayerData} tableMode={tableStatMode} />}
+				</StatTable>
 			</div>
 		</div>
 	);
@@ -4816,11 +4824,12 @@ export default function PlayerStats() {
 			</div>
 
 			<div 
-				className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto'
+				aria-busy={refreshing || undefined}
+				className={`flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto ${refreshing ? "mo-refreshing" : ""}`}
 				style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 				{!isDataTableMode && chartContent}
 				{isDataTableMode && (
-					isLoadingPlayerData ? (
+					keep(isLoadingPlayerData, refreshing) ? (
 						<div data-testid="loading-skeleton">
 							<DataTableSkeleton />
 						</div>

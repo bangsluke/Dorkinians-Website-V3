@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { HomeIcon, ChartBarIcon, TrophyIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import { prefetchPage } from "@/lib/utils/prefetchPage";
 import { useNavigationStore, type MainPage } from "@/lib/stores/navigation";
+import { finishRedraw, redrawIcon } from "@/lib/motion/redraw";
 import { log } from "@/lib/utils/logger";
 import { usePathname } from "next/navigation";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
@@ -21,6 +23,10 @@ export default function FooterNavigation() {
 	const router = useAppRouter();
 	const isProfileRoute = pathname?.startsWith("/profile/") ?? false;
 
+	const navRef = useRef<HTMLElement>(null);
+	// Coming back from a profile puts a new bar on screen: finish the drawing there.
+	useEffect(() => finishRedraw(navRef.current), []);
+
 	// Hide footer navigation on settings page
 	if (currentMainPage === "settings") {
 		return null;
@@ -28,6 +34,7 @@ export default function FooterNavigation() {
 
 	return (
 		<motion.nav
+			ref={navRef}
 			className='md:hidden fixed bottom-0 left-0 right-0 z-50 w-full'
 			initial={{ y: 100 }}
 			animate={{ y: 0 }}
@@ -46,7 +53,8 @@ export default function FooterNavigation() {
 							<button
 								data-testid={`nav-footer-${item.id}`}
 								onPointerDown={() => prefetchPage(item.id)}
-								onClick={() => {
+								onClick={(e) => {
+									redrawIcon(e.currentTarget);
 									log("info", "🔘 [FooterNavigation] Button clicked:", item.id);
 									setMainPage(item.id);
 									if (pathname !== "/") {

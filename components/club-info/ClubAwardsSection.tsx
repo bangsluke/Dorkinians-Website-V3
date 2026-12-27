@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useEffect, Fragment } from "react";
+import Reveal from "@/components/motion/Reveal";
+import Ripple from "@/components/motion/Ripple";
+import { AwardPlate } from "@/components/motion/scenes/picks";
+import { useMatchday } from "@/lib/motion/preference";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import AwardHistoryPopup from "./AwardHistoryPopup";
@@ -164,6 +168,8 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 		fetchAwardsData();
 	}, [selectedSeason, getCachedPageData, setCachedPageData]);
 
+	const matchday = useMatchday();
+
 	const handlePlayerClick = (playerName: string) => {
 		trackEvent(UmamiEvents.AwardHistoryOpened, { playerName, source: "click" });
 		setSelectedPlayer(playerName);
@@ -243,7 +249,39 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 					<AwardsTableSkeleton />
 				)}
 
-				{!loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.filter((item) => item.receiver).length > 0 && (
+				{matchday && !loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.some((item) => item.receiver) && (
+					<Reveal playKey={`plates:${selectedSeason}`} length={6200} className='sc-plates-in'>
+						<table role='table' className='sc-plates w-full'>
+							<thead role='rowgroup'>
+								<tr role='row'>
+									<th role='columnheader'>Award Name</th>
+									<th role='columnheader'>Receiver</th>
+								</tr>
+							</thead>
+							<tbody role='rowgroup'>
+								{awardsData
+									.filter((item) => item.receiver)
+									.map((item, index) => {
+										const names = parseReceivers(item.receiver);
+										return (
+											<AwardPlate key={`${selectedSeason}:${index}`} index={index} award={item.awardName} first={names[0] ?? null}>
+												{names.map((playerName, i) => (
+													<Fragment key={i}>
+														<button type='button' onClick={() => handlePlayerClick(playerName)}>
+															{playerName}
+														</button>
+														{i < names.length - 1 ? <span className='whitespace-pre'>{i === names.length - 2 ? " & " : ", "}</span> : null}
+													</Fragment>
+												))}
+											</AwardPlate>
+										);
+									})}
+							</tbody>
+						</table>
+					</Reveal>
+				)}
+
+				{!matchday && !loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.filter((item) => item.receiver).length > 0 && (
 					<div className='overflow-x-auto -mx-6 px-6'>
 						<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 							<thead className='sticky top-0 z-10'>
@@ -309,7 +347,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 					}
 
 					return (
-						<div className='overflow-x-auto -mx-6 px-6'>
+						<Ripple playKey='historical-awards' className='overflow-x-auto -mx-6 px-6'>
 							<table className='w-full bg-transparent' style={{ borderCollapse: "separate", borderSpacing: "0" }}>
 								<thead className='sticky top-0 z-10'>
 									<tr className='bg-white/20'>
@@ -351,7 +389,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 									))}
 								</tbody>
 							</table>
-						</div>
+						</Ripple>
 					);
 				})()}
 

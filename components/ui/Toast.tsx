@@ -1,7 +1,8 @@
 "use client";
 
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -44,6 +45,7 @@ const toastStyles = {
 export default function Toast({ message, type, duration = 5000, onDismiss, id }: ToastProps) {
 	const style = toastStyles[type];
 	const [entered, setEntered] = useState(false);
+	const matchday = useMatchday();
 
 	useEffect(() => {
 		const idRaf = requestAnimationFrame(() => setEntered(true));
@@ -58,6 +60,8 @@ export default function Toast({ message, type, duration = 5000, onDismiss, id }:
 			return () => clearTimeout(timer);
 		}
 	}, [duration, onDismiss]);
+
+	if (matchday) return <TickToast message={message} type={type} onDismiss={onDismiss} />;
 
 	return (
 		<div
@@ -80,6 +84,40 @@ export default function Toast({ message, type, duration = 5000, onDismiss, id }:
 					</button>
 				)}
 			</div>
+		</div>
+	);
+}
+
+const MARKS: Record<ToastType, { colour: string; d: string }> = {
+	success: { colour: "#1c8841", d: "M10 19l6 6 11-13" },
+	info: { colour: "#1c8841", d: "M18 10v.5M18 16v11" },
+	// Problems stay calm: grey, no red.
+	warning: { colour: "#6b7280", d: "M18 9v11M18 26v.5" },
+	error: { colour: "#6b7280", d: "M18 9v11M18 26v.5" },
+};
+
+/** A small pill drops in, opens out and draws its tick. Tap it to send it away. */
+function TickToast({ message, type, onDismiss }: Pick<ToastProps, "message" | "type" | "onDismiss">) {
+	const motionOn = useMotionOn();
+	const ref = useRef<HTMLDivElement>(null);
+	const mark = MARKS[type];
+	const leave = (): void => {
+		const run = motionOn ? ref.current?.animate?.([{ translate: "0 0" }, { translate: "0 -150px" }], { duration: 300, easing: "ease-in", fill: "forwards" }) : undefined;
+		if (run) run.onfinish = () => onDismiss?.();
+		else onDismiss?.();
+	};
+	return (
+		<div ref={ref} className='mo-toast' role={type === "error" ? "alert" : "status"}>
+			<svg viewBox='0 0 36 36' aria-hidden='true'>
+				<circle cx='18' cy='18' r='18' fill={mark.colour} />
+				<path d={mark.d} pathLength={1} fill='none' stroke='#fff' strokeWidth='4' strokeLinecap='round' strokeLinejoin='round' />
+			</svg>
+			<span className='mo-toast-text'>{message}</span>
+			{onDismiss ? (
+				<button type='button' onClick={leave} aria-label='Dismiss notification'>
+					<XMarkIcon className='h-4 w-4' />
+				</button>
+			) : null}
 		</div>
 	);
 }

@@ -327,3 +327,71 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 [data-mo="armed"], [data-mo="armed"] *, [data-mo="armed"] *::before, [data-mo="armed"] *::after { animation-play-state: paused !important; }
 /* These are moved by JavaScript once their section arrives. */
 [data-mo="armed"] :is(.mo-num, .sc-climb-line, .sc-climb-crest, .sc-climb-dot, .sc-steps-face, .sc-watch-digits, .sc-watch-ring, [data-stat], tr[data-me]) { opacity: 0; }
+
+/* ---------- Any group of numbers: a short yellow line sweeps under each one as it counts ---------- */
+html[data-matchday="true"] .mo-kpis .mo-num::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	bottom: -4px;
+	width: 100%;
+	height: 3px;
+	border-radius: 3px;
+	background: #f9ed32;
+	transform-origin: 0 50%;
+}
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis .mo-num::after { animation: mo-grow 0.45s var(--mo-out) calc(var(--i) * 90ms + 420ms) backwards; }
+
+/* ---------- Any table or list: a ripple down the rows ---------- */
+:is([data-mo="play"], [data-mo="armed"]).mo-ripple :is(tbody tr, li, [data-row]) { animation: mo-ripple 0.5s ease-in-out calc(var(--r, 0) * 70ms + 200ms); }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(2) { --r: 1; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(3) { --r: 2; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(4) { --r: 3; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(5) { --r: 4; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(6) { --r: 5; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(7) { --r: 6; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(8) { --r: 7; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(9) { --r: 8; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(10) { --r: 9; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(11) { --r: 10; }
+.mo-ripple :is(tbody tr, li, [data-row]):nth-child(n + 12) { --r: 11; }
+@keyframes mo-ripple { 45% { translate: 0 -8px; background-color: rgba(249, 237, 50, 0.3); } }
+
+/* ---------- Any chart: the best bar turns yellow, catches the light and gets a label ---------- */
+.mo-bar { transform-box: fill-box; transform-origin: 50% 100%; }
+.mo-bar-shine { fill: rgba(255, 255, 255, 0.85); opacity: 0; transform-box: fill-box; pointer-events: none; }
+.mo-best-tag { transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; }
+.mo-best-tag rect { fill: #0f1410; stroke: #f9ed32; stroke-width: 1.2; }
+.mo-best-tag text { fill: #f9ed32; font-size: 11px; font-weight: 700; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-best-bar { animation: mo-best-colour 0.35s linear 0.75s backwards, mo-best-bounce 0.45s ease-in-out 0.75s; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-bar-shine { animation: mo-bar-shine 0.7s ease-in-out 1s backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-best-tag { animation: mo-pop 0.4s var(--mo-spring) 1.05s backwards; }
+@keyframes mo-best-colour { from { fill: #dfe6e0; } }
+@keyframes mo-best-bounce { 50% { scale: 1 1.05; } }
+@keyframes mo-bar-shine { 0% { translate: -110% 0; opacity: 0.9; } 100% { translate: 110% 0; opacity: 0.9; } }
+
+/* ---------- New filters: numbers and bars stay up and move to their new values ---------- */
+.mo-refreshing { opacity: 0.6; transition: opacity 0.2s 0.15s; }
+
+/* ---------- Pop-up messages ---------- */
+.mo-toasts { position: fixed; z-index: 10030; top: max(14px, env(safe-area-inset-top)); left: 12px; right: 12px; pointer-events: none; }
+.mo-toast { position: relative; display: flex; align-items: center; gap: 12px; max-width: min(100%, 30rem); min-height: 54px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 30px; background: #0b120d; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); color: #f3f3f3; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.mo-toast > svg { flex: none; width: 36px; height: 36px; }
+.mo-toast path { stroke-dasharray: 1; }
+.mo-toast > button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.mo-toast > button:focus-visible { outline: 2px solid #f9ed32; }
+html[data-motion="full"] .mo-toast { animation: mo-toast-drop 0.5s var(--mo-spring) backwards, mo-toast-open 0.4s var(--mo-out) 0.3s backwards; }
+html[data-motion="full"] .mo-toast path { animation: mo-draw 0.3s ease-out 0.45s backwards; }
+html[data-motion="full"] .mo-toast-text { animation: mo-toast-text 0.3s var(--mo-out) 0.45s backwards; }
+@keyframes mo-toast-drop { from { translate: 0 -150px; } }
+@keyframes mo-toast-open { from { clip-path: inset(0 calc(100% - 54px) 0 0 round 30px); } to { clip-path: inset(0 0 0 0 round 30px); } }
+@keyframes mo-toast-text { from { opacity: 0; translate: -14px 0; } }
+
+/* ---------- Back to the top ---------- */
+.mo-top { position: fixed; z-index: 45; right: 14px; bottom: calc(106px + env(safe-area-inset-bottom)); width: 54px; height: 54px; border-radius: 50%; background: #0b120d; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); scale: 0; visibility: hidden; transition: scale 0.25s ease-in, visibility 0s 0.25s; }
+.mo-top[data-shown="true"] { scale: 1; visibility: visible; transition: scale 0.45s var(--mo-spring); }
+.mo-top > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mo-top:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+body:has([role="dialog"], [aria-modal="true"], [data-testid="filter-sidebar"]) .mo-top { scale: 0; visibility: hidden; }
+html:not([data-motion="full"]) .mo-top { transition: none; }
+@media (min-width: 768px) { .mo-top { right: 28px; bottom: 28px; } }

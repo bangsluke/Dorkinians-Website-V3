@@ -2,7 +2,8 @@
 
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { useSpringBars } from "@/components/motion/SpringBar";
+import { useMatchday } from "@/lib/motion/preference";
+import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 
 interface ChartProps {
@@ -34,7 +35,9 @@ function CustomTooltip({
 
 export default function Chart({ visualization }: ChartProps) {
 	const values = Array.isArray(visualization?.data) ? visualization.data.map((d: any) => ({ value: Number(d.value) || 0 })) : [];
-	const springBars = useSpringBars(values);
+	const matchday = useMatchday();
+	const statLabel = ((visualization?.config as Record<string, unknown> | undefined)?.tooltipLabel as string | undefined) || "Goals";
+	const springBars = useSpringBars(values, { tag: bestTag(statLabel) });
 	if (!visualization) return null;
 
 	// Transform data for Recharts
@@ -67,7 +70,7 @@ export default function Chart({ visualization }: ChartProps) {
 	return (
 		<div className='dark-dropdown rounded-lg w-full overflow-hidden mx-auto shadow-none pt-3 pr-3 pb-1.5 pl-1.5'>
 			<ResponsiveContainer width='100%' height={240}>
-				<BarChart data={chartDataWithHighlight} margin={{ top: 5, right: 5, left: 5, bottom: 0 }}>
+				<BarChart data={chartDataWithHighlight} margin={{ top: matchday ? TAG_SPACE : 5, right: 5, left: 5, bottom: 0 }}>
 					<CartesianGrid strokeDasharray='3 3' stroke='rgba(249, 237, 50, 0.2)' />
 					<XAxis
 						dataKey='name'

@@ -21,6 +21,9 @@ import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import RollingNumber from "@/components/motion/RollingNumber";
+import Reveal from "@/components/motion/Reveal";
+import { ChalkLines, StarCover } from "@/components/motion/scenes/picks";
+import { step } from "@/components/motion/scenes/shared";
 import { settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
 
@@ -1195,18 +1198,21 @@ export default function TeamOfTheWeek() {
 					<div className='min-w-0'>
 					<div ref={shareCaptureRef} data-testid='totw-share-capture' aria-busy={loading} className={loading ? "pointer-events-none" : undefined}>
 						{/* Summary Statistics */}
-						<div className='flex flex-row flex-nowrap gap-8 md:gap-20 mb-6 justify-center'>
-							<div className='text-center flex flex-col md:w-auto'>
+						<div className={`flex flex-row flex-nowrap ${matchday ? "gap-4" : "gap-8"} md:gap-20 mb-6 justify-center`}>
+							<div className={`text-center flex flex-col md:w-auto ${matchday ? "justify-center" : ""}`}>
 								<div className='h-5 mb-2 flex items-center justify-center'>
 									<p className='text-gray-300 font-bold text-xs md:text-sm'>TOTW TOTAL POINTS</p>
 								</div>
-								<div className='flex-1 md:flex-none flex items-end md:items-center justify-center'>
+								<div className={`flex-none flex items-center justify-center ${matchday ? "" : "max-md:flex-1 max-md:items-end"}`}>
 									<p className='text-7xl md:text-8xl font-bold text-gray-300 leading-none'><RollingNumber value={Math.round(totwData?.totwScore || 0)} /></p>
 								</div>
 								<p className='text-gray-300 mt-2 text-[0.65rem] md:text-xs whitespace-nowrap'>Number Players Played: {totwData?.playerCount || 0}</p>
 							</div>
 							<div className='flex flex-col items-center flex-shrink-0'>
 								{totwData?.starMan && (
+									matchday ? (
+										<StarCover playKey={`${selectedSeason}:${selectedWeek}:${totwData.starMan}`} name={totwData.starMan} points={Math.round(totwData.starManScore)} onOpen={() => handlePlayerClick(totwData.starMan)} />
+									) : (
 									<>
 										<div className='h-5 mb-2 flex items-center justify-center'>
 											<p className='text-gray-300 font-bold text-xs md:text-sm'>STAR MAN</p>
@@ -1227,16 +1233,18 @@ export default function TeamOfTheWeek() {
 											</div>
 										</div>
 									</>
+									)
 								)}
 							</div>
 						</div>
 
 						{/* Pitch Visualization */}
+						<Reveal playKey='totw-chalk' length={2700} className='sc-walk'>
 						<div ref={pitchContainerRef} className='relative w-full mb-4 overflow-hidden' style={{ minHeight: '450px', aspectRatio: '16/9.6' }}>
 						{/* Pitch Background */}
 						<div className='absolute inset-0 w-full h-[110%]'>
 							<Image
-								src='/totw-images/TOTWBackground.svg'
+								src={matchday ? "/totw-images/TOTWGrass.svg" : "/totw-images/TOTWBackground.svg"}
 								alt='Football Pitch'
 								fill
 								className='object-cover w-full h-full'
@@ -1244,6 +1252,8 @@ export default function TeamOfTheWeek() {
 								priority
 							/>
 						</div>
+
+						{matchday ? <ChalkLines /> : null}
 
 						{/* Players */}
 							{playersInFormation.map((player, index) => {
@@ -1288,6 +1298,7 @@ export default function TeamOfTheWeek() {
 										left: `${adjustedX}%`,
 										top: `${position.y}%`,
 										transform: "translate(-50%, -50%)",
+										...step(Number(player.posKey.slice(-1)) - 1, { "--line": ["gk", "def", "mid", "fwd"].findIndex((line) => player.posKey.startsWith(line)) }),
 									}}
 									onClick={() => handlePlayerClick(player.name)}
 								>
@@ -1345,6 +1356,7 @@ export default function TeamOfTheWeek() {
 							);
 							})}
 						</div>
+						</Reveal>
 					</div>
 
 					<div className={`flex justify-center ${showPreviousWeeksStrip ? "mb-4 lg:mb-2" : "mb-2"}`}>

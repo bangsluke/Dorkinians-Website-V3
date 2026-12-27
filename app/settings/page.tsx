@@ -23,6 +23,9 @@ import DataPrivacyModal from "@/components/modals/DataPrivacyModal";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
+import Reveal from "@/components/motion/Reveal";
+import { ScreenPeek } from "@/components/motion/scenes/picks";
+import { useMatchday } from "@/lib/motion/preference";
 import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
 import { groupReleaseNotesByMajor } from "@/config-and-release/releaseNotes";
 
@@ -82,6 +85,7 @@ interface SiteDetails {
 
 export default function SettingsPage() {
 	const router = useAppRouter();
+	const matchday = useMatchday();
 	const { setMainPage, setStatsSubPage, setTOTWSubPage, setClubInfoSubPage } = useNavigationStore();
 	// [COMMENTED OUT: Check for Updates Section] - State variables for manual update check functionality
 	// const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
@@ -347,18 +351,20 @@ export default function SettingsPage() {
 						</div>
 							{expandedCards.isSiteNavigationExpanded && (
 								<div className='mt-4 space-y-2'>
-									{navigationItems.map((item) => {
+									{navigationItems.map((item, index) => {
 							const Icon = item.icon;
 							return (
 								<div key={item.id} className='space-y-2'>
 								{/* Main Navigation Item */}
+								<Reveal playKey={`peek:${item.id}`} length={1500} className={matchday ? "sc-peek-row" : undefined} onClick={(e) => matchday && (e.currentTarget.dataset.tapped = "true")}>
+								{matchday ? <ScreenPeek id={item.id} index={index} /> : null}
 								<motion.button
 									onClick={(e) => handleNavigationClick(e, item.id)}
 									className='w-full p-3 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 text-left'
 									whileHover={{ scale: 1.02 }}
 									whileTap={{ scale: 0.98 }}>
 										<div className='flex items-center space-x-3'>
-											<div className='p-2 rounded-full bg-dorkinians-yellow/20'>
+											<div className={matchday ? "hidden" : "p-2 rounded-full bg-dorkinians-yellow/20"}>
 												<Icon className='w-4 h-4 text-dorkinians-yellow' />
 											</div>
 											<div className='flex-1'>
@@ -371,6 +377,7 @@ export default function SettingsPage() {
 											</div>
 										</div>
 									</motion.button>
+								</Reveal>
 
 									{/* Sub-pages */}
 									{item.subPages.length > 0 && (

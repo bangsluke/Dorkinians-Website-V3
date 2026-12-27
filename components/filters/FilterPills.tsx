@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useNavigationStore, type PlayerFilters, type StatsSubPage } from "@/lib/stores/navigation";
 import { statsPageConfig } from "@/config-and-release/config";
+import { useMatchday } from "@/lib/motion/preference";
 import { getActiveFilters, type ActiveFilter } from "@/lib/utils/filterUtils";
 
 interface FilterPillsProps {
@@ -28,6 +29,8 @@ export default function FilterPills({ playerFilters, filterData, currentStatsSub
 		removeResultFilter,
 		removePositionFilter,
 	} = useNavigationStore();
+
+	const pillColour = useMatchday() ? "bg-dorkinians-yellow font-semibold" : "bg-white";
 
 	// Get available filters for current page
 	const availableFilters = useMemo(() => {
@@ -208,7 +211,8 @@ export default function FilterPills({ playerFilters, filterData, currentStatsSub
 						return (
 							<div
 								key={pill.key}
-								className={`flex items-center gap-2 px-3 ${isHalfHeight ? "" : "py-1.5"} bg-white rounded-full text-sm flex-shrink-0`}
+								data-filter-chip={pill.value}
+								className={`flex items-center gap-2 px-3 ${isHalfHeight ? "" : "py-1.5"} ${pillColour} rounded-full text-sm flex-shrink-0`}
 								style={isHalfHeight ? { paddingTop: "1.5px", paddingBottom: "1.5px" } : undefined}>
 								<span className='text-gray-900 whitespace-nowrap'>
 									{pill.label}: {pill.value}
@@ -227,7 +231,8 @@ export default function FilterPills({ playerFilters, filterData, currentStatsSub
 					return (
 						<div
 							key={`grouped-${label}`}
-							className={`flex items-center gap-2 px-3 ${isHalfHeight ? "" : "py-1.5"} bg-white rounded-full text-sm flex-shrink-0`}
+							data-filter-chip={pills[0].value}
+							className={`flex items-center gap-2 px-3 ${isHalfHeight ? "" : "py-1.5"} ${pillColour} rounded-full text-sm flex-shrink-0`}
 							style={isHalfHeight ? { paddingTop: "1.5px", paddingBottom: "1.5px" } : undefined}>
 							<span className='text-gray-900 whitespace-nowrap'>{label}:</span>
 							{pills.map((pill) => (

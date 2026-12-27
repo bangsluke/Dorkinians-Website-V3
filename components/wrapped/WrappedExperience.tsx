@@ -29,12 +29,20 @@ import {
 } from "@/lib/wrapped/periodFilter";
 import { CalendarFlip, Crowd, Digits, FinaleCard, FinaleTakeover, MatchCount, MatchScreen, Partners, PointsTally, RatingDial, RoadTrip, SplitPush, StreakFire, TypeReel, type FinaleStat } from "@/components/wrapped/moments";
 import FitHeight from "@/components/motion/FitHeight";
-import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import { useFeatureRelease } from "@/lib/features/appVersionGate";
+import WrappedOpening from "@/components/motion/WrappedOpening";
+import { isMotionOn, useMatchday, useMotionOn } from "@/lib/motion/preference";
+import { claimEntrance } from "@/lib/motion/seen";
 import type { WrappedData, WrappedDeferredData, WrappedInitialData, WrappedLeagueTableRow } from "@/lib/wrapped/types";
 import {
 	remainingAfterElapsed,
 	tickSlideAutoplay,
+	readWrappedSpeed,
+	remainingAtSpeed,
+	saveWrappedSpeed,
 	WRAPPED_AUTOPLAY_MS,
+	WRAPPED_SPEEDS,
+	type WrappedSpeed,
 	WRAPPED_AUTOPLAY_TICK_MS,
 } from "@/lib/wrapped/slideAutoplay";
 
@@ -172,6 +180,7 @@ function SlideFrame({
 	topRight,
 	timerPct,
 	showTimer,
+	speedControl,
 	footerControls,
 }: {
 	children: ReactNode;
@@ -182,6 +191,7 @@ function SlideFrame({
 	topRight?: ReactNode;
 	timerPct: number;
 	showTimer: boolean;
+	speedControl?: ReactNode;
 	footerControls: ReactNode;
 }) {
 	const matchday = useMatchday();
@@ -240,6 +250,7 @@ function SlideFrame({
 						</div>
 					</div>
 				) : null}
+				{showTimer ? speedControl : null}
 				<div className='flex flex-wrap items-center justify-center gap-2'>{footerControls}</div>
 			</div>
 		</div>
@@ -287,11 +298,23 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	const matchday = useMatchday();
 	const motionOn = useMotionOn();
 	/** Which way the cards are travelling, and whether this slide has been told to jump to its finished state. */
+	const [opening, setOpening] = useState(false);
 	const [travel, setTravel] = useState<{ index: number; dir: 1 | -1; finished: boolean }>({ index: 0, dir: 1, finished: false });
 	if (travel.index !== index) setTravel({ index, dir: index > travel.index ? 1 : -1, finished: false });
 	const finishSlide = useCallback(() => setTravel((t) => (t.finished ? t : { ...t, finished: true })), []);
 	const slideRef = useRef<HTMLDivElement | null>(null);
 	const remainingMsRef = useRef(WRAPPED_AUTOPLAY_MS);
+	const speedOn = useFeatureRelease("wrappedSpeed");
+	const [speed, setSpeed] = useState<WrappedSpeed>("normal");
+	const slideMs = WRAPPED_SPEEDS[speed];
+	/** Set before the timer restarts, so what is left of this slide is stretched or squeezed to match. */
+	const pickedSpeed = useRef<{ from: WrappedSpeed; to: WrappedSpeed } | null>(null);
+	const changeSpeed = (to: WrappedSpeed): void => {
+		if (to === speed) return;
+		pickedSpeed.current = { from: speed, to };
+		saveWrappedSpeed(to);
+		setSpeed(to);
+	};
 	const lastIndexRef = useRef(0);
 
 	const pointerSwipe = useRef<{ x: number; y: number; pointerId: number } | null>(null);
@@ -300,6 +323,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 
 	useEffect(() => {
 		let cancelled = false;
+		const openOnce = (): void => setOpening(isMotionOn() && claimEntrance(`wrapped-opening:${playerSlug}:${yearQ ?? seasonQ ?? ""}`));
 		(async () => {
 			setLoading(true);
 			setError(null);
@@ -330,6 +354,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 					}
 					if (cancelled) return;
 					setInitialData(initialJson as WrappedInitialData);
+					openOnce();
 					if (typeof performance !== "undefined") {
 						performance.mark("wrapped:first-slide-visible");
 					}
@@ -385,6 +410,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				}
 				if (!cancelled) {
 					setData(json as WrappedData);
+					openOnce();
 					if (typeof performance !== "undefined") {
 						performance.mark("wrapped:first-slide-visible");
 					}
@@ -401,6 +427,14 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			cancelled = true;
 		};
 	}, [playerSlug, seasonQ, yearQ, includeFriendlies]);
+
+	useEffect(() => {
+		const saved = readWrappedSpeed();
+		if (!speedOn || saved === "normal") return;
+		pickedSpeed.current = { from: "normal", to: saved };
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- saved on this device, so unknown until it is on screen
+		setSpeed(saved);
+	}, [speedOn]);
 
 	useEffect(() => {
 		setIndex(0);
@@ -466,8 +500,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	}, [total]);
 
 	useEffect(() => {
+		if (pickedSpeed.current) {
+			remainingMsRef.current = remainingAtSpeed(remainingMsRef.current, pickedSpeed.current.from, pickedSpeed.current.to);
+			pickedSpeed.current = null;
+		}
 		if (lastIndexRef.current !== index) {
-			remainingMsRef.current = WRAPPED_AUTOPLAY_MS;
+			remainingMsRef.current = slideMs;
 			lastIndexRef.current = index;
 			setTimerPct(100);
 		}
@@ -476,12 +514,12 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			setTimerPct(100);
 			return;
 		}
-		if (isPaused) return;
+		if (isPaused || opening) return;
 		const duration = remainingMsRef.current;
 		const startedAt = Date.now();
 		const iv = setInterval(() => {
 			const elapsed = Date.now() - startedAt;
-			const tick = tickSlideAutoplay(duration, elapsed);
+			const tick = tickSlideAutoplay(duration, elapsed, slideMs);
 			remainingMsRef.current = tick.remainingMs;
 			setTimerPct(tick.timerPct);
 			if (tick.shouldAdvance) {
@@ -492,7 +530,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			clearInterval(iv);
 			remainingMsRef.current = remainingAfterElapsed(duration, Date.now() - startedAt);
 		};
-	}, [index, data, total, isPaused]);
+	}, [index, data, total, isPaused, opening, slideMs]);
 
 	const applySwipe = useCallback(
 		(dx: number, dy: number) => {
@@ -1083,7 +1121,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 				<button
 					type='button'
 					onClick={() => {
-						remainingMsRef.current = WRAPPED_AUTOPLAY_MS;
+						remainingMsRef.current = slideMs;
 						lastIndexRef.current = 0;
 						setTimerPct(100);
 						setIndex(0);
@@ -1163,6 +1201,19 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 								showShareHeader={isCapturingShare}
 								timerPct={timerPct}
 								showTimer={showTimer}
+								speedControl={
+									speedOn ? (
+										<div className='wp-speed'>
+											<div role='group' aria-label='How fast the slides move on' data-testid='wrapped-speed'>
+												{(["slow", "normal", "fast"] as const).map((s) => (
+													<button key={s} type='button' aria-pressed={speed === s} onClick={() => changeSpeed(s)}>
+														{s[0].toUpperCase() + s.slice(1)}
+													</button>
+												))}
+											</div>
+										</div>
+									) : undefined
+								}
 								footerControls={wrappedNavControls}
 								topRight={
 									currentSlideId === 10 ? (
@@ -1174,7 +1225,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 									) : undefined
 								}>
 								{matchday ? (
-									<div key={deferredData || !loadingDeferred ? "all" : "first"} className='wm' data-wm={!motionOn || travel.finished ? "still" : isPaused ? "paused" : "play"}>
+									<div key={deferredData || !loadingDeferred ? "all" : "first"} className='wm' data-wm={!motionOn || travel.finished ? "still" : isPaused || opening ? "paused" : "play"}>
 										{renderSlide()}
 									</div>
 								) : (
@@ -1187,6 +1238,8 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			</div>
 
 			{motionOn && currentSlideId === 9 && data.wrappedUrl && !loadingDeferred ? <FinaleTakeover key={travel.index} stats={finaleStats} title={isCalendar ? `Your ${data.season}` : `Your ${data.season} season`} /> : null}
+
+			{opening ? <WrappedOpening period={data.season} calendar={isCalendar} firstName={data.playerName.split(" ")[0]} onDone={() => setOpening(false)} /> : null}
 
 			{shareOpen ? (
 				<div

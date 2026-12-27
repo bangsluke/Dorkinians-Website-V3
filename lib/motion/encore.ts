@@ -7,7 +7,7 @@ type Move = (el: HTMLElement) => void;
 const run = (el: Element | null, frames: Keyframe[], duration: number, delay = 0): void => {
 	el?.animate?.(frames, { duration, delay, easing: "ease-in-out" });
 };
-const glint: Move = (el) => run(el, [{ scale: 1 }, { scale: 1.12, color: "#f9ed32", offset: 0.35 }, { scale: 1 }], 900);
+const glint: Move = (el) => run(el, [{ scale: 1 }, { scale: 1.25, color: "#f9ed32", offset: 0.45 }, { scale: 1 }], 950);
 const hop: Move = (el) => run(el, [{ translate: "0 0" }, { translate: "0 -8px", offset: 0.3 }, { translate: "0 2px", offset: 0.65 }, { translate: "0 0" }], 620);
 const wobble: Move = (el) => run(el, [{ rotate: "0deg" }, { rotate: "-7deg" }, { rotate: "6deg" }, { rotate: "-3deg" }, { rotate: "0deg" }], 800);
 const glow: Move = (el) => run(el, [{ filter: "drop-shadow(0 0 0 rgba(249,237,50,0))" }, { filter: "drop-shadow(0 0 9px rgba(249,237,50,.95))" }, { filter: "drop-shadow(0 0 0 rgba(249,237,50,0))" }], 1400);
@@ -18,12 +18,29 @@ const tile: Move = (el) => {
 	if (icon) hop(icon);
 	if (number) glint(number);
 };
+const shineOver: Move = (el) => run(el, [{ translate: "-110% 0", opacity: 0.9 }, { translate: "110% 0", opacity: 0.9 }], 900);
+/** A wave runs along the bars, then the best one catches the light. */
+const barWave: Move = (el) => {
+	const bars = Array.from(el.querySelectorAll<SVGElement>(".mo-bar"));
+	bars.forEach((b, i) => run(b, [{ scale: "1 1" }, { scale: "1 1.045" }, { scale: "1 1" }], 600, i * 70));
+	const best = el.querySelector<HTMLElement>(".mo-bar-shine");
+	if (best) setTimeout(() => shineOver(best), bars.length * 70 + 500);
+};
+/** The ball at the end of a bar rolls back along it, then returns. */
+const rollBack: Move = (el) => {
+	const track = el.parentElement?.offsetWidth ?? 0;
+	const travelled = el.offsetLeft + el.offsetWidth / 2;
+	const back = Math.min(travelled * 0.55, track * 0.45);
+	if (back < 6) return;
+	run(el, [{ translate: "0 0", rotate: "0deg" }, { translate: `${-back}px 0`, rotate: `${-back * 2.4}deg` }, { translate: "0 0", rotate: "0deg" }], 1300);
+};
 
 /** What can move again, and how. Order does not matter: one is picked at random from those on screen. */
 const ENCORES: [selector: string, move: Move][] = [
 	['.mo-kpis[data-mo="done"] > *', tile],
 	['[data-mo="done"]:not(.mo-kpis) .mo-num', glint],
-	['[data-mo="done"] .mo-best-bar', glow],
+	['[data-mo="done"] .recharts-bar:has(.mo-best-bar)', barWave],
+	['[data-mo="done"] :is(.mo-road-ball, .mo-tug-ball)', rollBack],
 	['[data-mo="done"] .sc-heat-blob', pulse],
 	['[data-mo="done"] .sc-stamp', wobble],
 	['[data-mo="done"] .sc-podium-crown', wobble],

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { startDepth } from "@/lib/motion/depth";
 import { startEncores } from "@/lib/motion/encore";
 import { rememberPress } from "@/lib/motion/flight";
+import TopRing from "@/components/motion/TopRing";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 
 const PRESSABLE = "button, [role='button'], [role='option'], [role='tab'], [data-press]";
@@ -68,5 +69,5 @@ export default function MotionRoot() {
 		};
 	}, [motionOn]);
 
-	return null;
+	return released ? <TopRing /> : null;
 }

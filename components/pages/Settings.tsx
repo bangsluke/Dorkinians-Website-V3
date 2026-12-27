@@ -5,6 +5,9 @@ import { useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import PWAInstallButton from "@/components/admin/PWAInstallButton";
 import { seedingStatusService } from "@/lib/services/seedingStatusService";
+import Reveal from "@/components/motion/Reveal";
+import { ScreenPeek } from "@/components/motion/scenes/picks";
+import { useMatchday } from "@/lib/motion/preference";
 import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
 import Button from "@/components/ui/Button";
 import {
@@ -67,6 +70,7 @@ export default function Settings() {
 	const pathname = usePathname();
 	const { setMainPage, setStatsSubPage, setTOTWSubPage, setClubInfoSubPage } = useNavigationStore();
 	const [seedingStatus] = useState(() => seedingStatusService.getSeedingStatus());
+	const matchday = useMatchday();
 	const [isAvailableScreensExpanded, setIsAvailableScreensExpanded] = useState(true);
 
 	const navigateToRootIfNeeded = () => {
@@ -160,11 +164,13 @@ export default function Settings() {
 					</Button>
 					{isAvailableScreensExpanded && (
 						<div className='space-y-4 mb-6'>
-							{navigationItems.map((item) => {
+							{navigationItems.map((item, index) => {
 						const Icon = item.icon;
 						return (
 							<div key={item.id} className='space-y-2'>
 								{/* Main Navigation Item */}
+								<Reveal playKey={`peek:${item.id}`} length={1500} className={matchday ? "sc-peek-row" : undefined} onClick={(e) => matchday && (e.currentTarget.dataset.tapped = "true")}>
+								{matchday ? <ScreenPeek id={item.id} index={index} /> : null}
 								<motion.div
 									whileHover={{ scale: 1.02 }}
 									whileTap={{ scale: 0.98 }}>
@@ -175,7 +181,7 @@ export default function Settings() {
 										onClick={() => handleNavigationClick(item.id)}
 										className='w-full p-2 text-left'>
 										<div className='flex items-center space-x-4'>
-											<div className='p-2 rounded-full bg-dorkinians-yellow/20'>
+											<div className={matchday ? "hidden" : "p-2 rounded-full bg-dorkinians-yellow/20"}>
 												<Icon className='w-3 h-3 text-dorkinians-yellow-text' />
 											</div>
 											<div className='flex-1'>
@@ -189,6 +195,7 @@ export default function Settings() {
 										</div>
 									</Button>
 								</motion.div>
+								</Reveal>
 
 								{/* Sub-pages */}
 								{item.subPages.length > 0 && (

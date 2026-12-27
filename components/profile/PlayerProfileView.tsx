@@ -4,6 +4,7 @@ import StatTiles from "@/components/motion/StatTiles";
 import RollingNumber from "@/components/motion/RollingNumber";
 import Image from "next/image";
 import Link from "next/link";
+import Reveal from "@/components/motion/Reveal";
 import GoldTicket from "@/components/motion/GoldTicket";
 import { useMatchday } from "@/lib/motion/preference";
 import dynamic from "next/dynamic";
@@ -522,7 +523,16 @@ export default function PlayerProfileView({
 							</HoverTooltip>
 						) : null}
 					</div>
-					<PlayerPhoto playerName={playerName} size={140} priority />
+					{matchday ? (
+						<Reveal playKey={`ring:${playerName}`} length={1500} className='sc-halo'>
+							<PlayerPhoto playerName={playerName} size={140} priority />
+							<svg viewBox='0 0 162 162' aria-hidden='true'>
+								<circle cx='81' cy='81' r='76' pathLength={1} />
+							</svg>
+						</Reveal>
+					) : (
+						<PlayerPhoto playerName={playerName} size={140} priority />
+					)}
 				</div>
 
 				{isLoading ? (

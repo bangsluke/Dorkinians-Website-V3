@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SharePlane from "@/components/motion/SharePlane";
+import { isMotionOn } from "@/lib/motion/preference";
 import { createPortal } from "react-dom";
 import { ArrowDownTrayIcon, FunnelIcon, ShareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/Button";
@@ -148,6 +150,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 	const [stat, setStat] = useState<TopStat>("fantasyPoints");
 	const [attempt, setAttempt] = useState(0);
 	const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
+	const [sent, setSent] = useState<{ url: string; ratio: number; word: string } | null>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const choice: ShareChoice = secondPlayer
 		? { with: secondPlayer }
@@ -208,6 +211,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 		link.href = url;
 		link.download = file.name;
 		link.click();
+		if (isMotionOn()) setSent({ url, ratio: SHARE_SIZES[size].width / SHARE_SIZES[size].height, word: "Saved" });
 	};
 
 	const share = async (image: Image) => {
@@ -215,6 +219,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 		if (!navigator.canShare?.(data)) return download(image);
 		try {
 			await navigator.share(data);
+			if (isMotionOn()) setSent({ url: image.url, ratio: SHARE_SIZES[size].width / SHARE_SIZES[size].height, word: "On its way" });
 		} catch (error) {
 			// Closing the share sheet is a choice, not a failure
 			if ((error as Error).name !== "AbortError") download(image);
@@ -374,6 +379,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 					</div>
 				</div>
 			</div>
+			{sent ? <SharePlane image={sent.url} ratio={sent.ratio} word={sent.word} onDone={() => setSent(null)} /> : null}
 		</div>,
 		document.body,
 	);

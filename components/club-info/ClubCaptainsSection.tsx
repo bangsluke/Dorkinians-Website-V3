@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Ripple from "@/components/motion/Ripple";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import CaptainHistoryPopup from "./CaptainHistoryPopup";
@@ -189,7 +190,7 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 				)}
 
 				{!loading && !appConfig.forceSkeletonView && captainsData.filter((item) => item.captain).length > 0 && (
-					<div className='overflow-x-auto'>
+					<Ripple playKey={`captains:${selectedSeason}`} className='overflow-x-auto'>
 						<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 							<thead className='sticky top-0 z-10'>
 								<tr className='bg-white/20'>
@@ -230,7 +231,7 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 									))}
 							</tbody>
 						</table>
-					</div>
+					</Ripple>
 				)}
 
 				{!loading && !appConfig.forceSkeletonView && captainsData.length === 0 && selectedSeason && (

@@ -44,7 +44,7 @@ function Tug({ scored, conceded, perGameFor, perGameAgainst }: Omit<GoalsTugProp
 				<div className='absolute inset-0 overflow-hidden rounded-full bg-[#b3322c]'>
 					<motion.div className='h-full bg-[#1fa04b]' initial={false} animate={{ width: across }} transition={transition} />
 				</div>
-				<motion.div className='absolute top-1/2 -ml-[17px] -mt-[17px]' initial={false} animate={{ left: across, rotate: playing ? path.map((p) => p * 14) : 0 }} transition={transition}>
+				<motion.div className='mo-tug-ball absolute top-1/2 -ml-[17px] -mt-[17px]' initial={false} animate={{ left: across, rotate: playing ? path.map((p) => p * 14) : 0 }} transition={transition}>
 					<Ball size={34} />
 				</motion.div>
 			</div>

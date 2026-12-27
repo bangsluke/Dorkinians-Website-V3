@@ -4,11 +4,12 @@ import StatTiles from "@/components/motion/StatTiles";
 import { FormationDots, HeadCount, MaybeFinishStamp, SeasonClimb, uniquePlayerRows, type SeasonFinish } from "@/components/motion/scenes/club";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
+import StatTable from "@/components/motion/StatTable";
 import RollingNumber from "@/components/motion/RollingNumber";
 import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
 import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
-import { useSpringBars } from "@/components/motion/SpringBar";
+import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
@@ -260,7 +261,7 @@ function StatRow({ stat, value, teamData }: { stat: any; value: any; teamData: T
 				</td>
 				<td className='px-3 md:px-4 py-2 md:py-3 text-right'>
 					<span className='text-white font-mono text-xs md:text-sm'>
-						{formatStatValue(value, stat.statFormat, stat.numberDecimalPlaces, (stat as any).statUnit)}
+						<RollingNumber value={formatStatValue(value, stat.statFormat, stat.numberDecimalPlaces, (stat as any).statUnit)} />
 					</span>
 				</td>
 			</tr>
@@ -970,13 +971,22 @@ export default function TeamStats() {
 	};
 
 	const handleTeamSelect = (team: string) => {
+		if (matchday && team !== selectedTeam) {
+			// Another team's numbers are not ours to keep on screen while these load.
+			setTeamData(null);
+			setSeasonalStats([]);
+			setUniquePlayerStats(null);
+			setIsLoadingTeamData(true);
+		}
 		setSelectedTeam(team);
 		trackTeamStatsTeamSelected(team);
 	};
 
 	// Prepare chart data (must be at top level for hooks)
 	const matchday = useMatchday();
-	const seasonalSpringBars = useSpringBars(seasonalChartData);
+	/** New filters: the numbers stay up (dimmed) and move to their new values, rather than starting the page again. */
+	const refreshing = matchday && isLoadingTeamData && teamData != null;
+	const seasonalSpringBars = useSpringBars(seasonalChartData, { tag: bestTag(seasonalSelectedStat) });
 	const goalsData = useMemo(() => {
 		if (!teamData) return [];
 		const goalsScored = toNumber(teamData.goalsScored);
@@ -1166,7 +1176,7 @@ export default function TeamStats() {
 						<p className='text-white text-sm md:text-base'>Please select a team to view stats</p>
 					</div>
 				</div>
-			) : (isLoadingTeamData || appConfig.forceSkeletonView) ? (
+			) : ((isLoadingTeamData && !refreshing) || appConfig.forceSkeletonView) ? (
 				<div data-testid="loading-skeleton" className='flex-1 flex flex-col md:min-h-0'>
 					<div className='flex-1 px-2 md:px-4 pb-6 md:overflow-y-auto md:min-h-0 space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-4'>
 						<div className='mb-4 md:mb-0'>
@@ -1244,7 +1254,8 @@ export default function TeamStats() {
 				</div>
 			) : (
 				<div 
-					className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden'
+					aria-busy={refreshing || undefined}
+					className={`flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden ${refreshing ? "mo-refreshing" : ""}`}
 					style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 					{(() => {
 						const chartContent = (
@@ -1254,7 +1265,7 @@ export default function TeamStats() {
 									<div id='team-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
-											<StatTiles playKey={`team-kpi:${teamData.gamesPlayed}:${teamData.wins}:${teamData.numberOfPlayers}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+											<StatTiles playKey={`team-kpi:${selectedTeam}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
@@ -1410,14 +1421,14 @@ export default function TeamStats() {
 											/>
 											<label htmlFor='show-trend-checkbox-team' className='text-white text-xs md:text-sm cursor-pointer'>Show trend</label>
 										</div>
-										{(isLoadingSeasonalStats || appConfig.forceSkeletonView) ? (
+										{((isLoadingSeasonalStats && !(matchday && seasonalStats.length > 0)) || appConfig.forceSkeletonView) ? (
 											<ChartSkeleton showDropdown={true} noContainer={true} />
 										) : seasonalChartData.length > 0 ? (
 											<Reveal playKey='team-season-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={240}>
 													<ComposedChart 
 														data={seasonalChartData} 
-														margin={{ top: 5, right: 5, left: -20, bottom: 5 }}
+														margin={{ top: matchday ? TAG_SPACE : 5, right: 5, left: -20, bottom: 5 }}
 													>
 														<CartesianGrid strokeDasharray='3 3' stroke='rgba(255, 255, 255, 0.1)' />
 														<XAxis dataKey='name' stroke='#fff' fontSize={12} />
@@ -1716,7 +1727,7 @@ export default function TeamStats() {
 								{toNumber(teamData.gamesPlayed) > 0 && (
 									<div id='team-key-team-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Team Stats</h3>
-										<StatTiles playKey={`team-more:${teamData.gamesPlayed}:${teamData.wins}`} className='grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4'>
+										<StatTiles playKey={`team-more:${selectedTeam}`} className='grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4'>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
@@ -1955,7 +1966,7 @@ export default function TeamStats() {
 								)}
 
 								{/* Unique Player Stats Section */}
-								{isLoadingUniqueStats ? (
+								{isLoadingUniqueStats && !(matchday && uniquePlayerStats) ? (
 									<div id='team-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<Skeleton height={20} width="40%" className="mb-2" />
 										<Skeleton height={16} width="60%" className="mb-3" />
@@ -2442,21 +2453,9 @@ export default function TeamStats() {
 							<div className='overflow-x-auto pb-4 flex flex-col'>
 								{/* Team Stats Table */}
 								<div className='flex-1 min-h-0'>
-									<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
-										<thead className='sticky top-0 z-10'>
-											<tr className='bg-white/20'>
-												<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Icon</th>
-												<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Stat</th>
-												<th className='px-2 md:px-4 py-2 md:py-3 text-right text-white font-semibold text-xs md:text-sm'>Value</th>
-											</tr>
-										</thead>
-										<tbody>
-											{filteredStatEntries.map(([key, stat]) => {
-												const value = teamData[stat.statName as keyof TeamData];
-												return <StatRow key={key} stat={stat} value={value} teamData={teamData} />;
-											})}
-										</tbody>
-									</table>
+									<StatTable entries={filteredStatEntries} sortKey={`${selectedTeam}:${teamData.gamesPlayed}:${teamData.goalsScored}`} playKey={`team:${selectedTeam}`}>
+										{([key, stat]) => <StatRow key={key} stat={stat} value={teamData[stat.statName as keyof TeamData]} teamData={teamData} />}
+									</StatTable>
 								</div>
 							</div>
 						);
@@ -2465,7 +2464,7 @@ export default function TeamStats() {
 						<>
 							{!isDataTableMode && chartContent}
 							{isDataTableMode && (
-								isLoadingTeamData ? (
+								isLoadingTeamData && !refreshing ? (
 									<DataTableSkeleton />
 								) : (
 									dataTableContent
