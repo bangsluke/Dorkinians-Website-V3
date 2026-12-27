@@ -7,11 +7,14 @@ import Skeleton from "react-loading-skeleton";
 import { appConfig } from "@/config-and-release/config";
 import { peekPlayerPhotoThumb } from "@/lib/hooks/usePlayerPhotos";
 import { launchPhoto } from "@/lib/motion/flight";
+import { BadgeRace } from "@/components/motion/scenes/clubinfo";
+import { useMatchday } from "@/lib/motion/preference";
 
 type Row = { playerName: string; totalBadges: number; highestBadgeTier: string | null };
 type TierRow = { playerName: string; count: number };
 
 export default function BadgeLeaderboardSection() {
+	const matchday = useMatchday();
 	const { getCachedPageData, setCachedPageData } = useNavigationStore();
 	const selectPlayer = useNavigationStore((s) => s.selectPlayer);
 	const setMainPage = useNavigationStore((s) => s.setMainPage);
@@ -111,10 +114,28 @@ export default function BadgeLeaderboardSection() {
 	const empty = mostBadges.length === 0 && mostDiamond.length === 0;
 
 	return (
-		<div data-testid='badge-leaderboard-section'>
+		<div data-testid='badge-leaderboard-section' data-depth>
 			<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
 			{empty ? (
 				<p className='text-white/70 text-xs md:text-sm'>No badge data yet. Run a full database seed with Feature 9 enabled.</p>
+			) : matchday ? (
+				<div className='space-y-6'>
+					{mostBadges.length > 0 ? (
+						<BadgeRace
+							title='Most Badges Earned'
+							playKey='most'
+							onPick={goToPlayer}
+							rows={mostBadges.map((r) => ({
+								playerName: r.playerName,
+								count: Math.round(r.totalBadges),
+								diamonds: Math.round(mostDiamond.find((d) => d.playerName === r.playerName)?.count ?? 0),
+							}))}
+						/>
+					) : null}
+					{mostDiamond.length > 0 ? (
+						<BadgeRace title='Most Diamond Badges' playKey='diamond' onPick={goToPlayer} rows={mostDiamond.map((r) => ({ playerName: r.playerName, count: Math.round(r.count) }))} />
+					) : null}
+				</div>
 			) : (
 				<div className='space-y-5 text-xs md:text-sm'>
 					{mostBadges.length > 0 && (

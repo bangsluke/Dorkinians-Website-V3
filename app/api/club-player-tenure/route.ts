@@ -60,7 +60,7 @@ async function handlePost(request: NextRequest) {
 			WITH DISTINCT p, collect(DISTINCT season) as seasons
 			WITH p, size(seasons) as tenure
 			WHERE tenure > 0
-			RETURN tenure
+			RETURN tenure, p.playerName as playerName
 		`;
 
 		const result = await neo4jService.runQuery(query, params);
@@ -90,7 +90,13 @@ async function handlePost(request: NextRequest) {
 			return toNumber(record.get("tenure"));
 		});
 
-		return NextResponse.json({ tenures }, { headers: corsHeaders });
+		// So the page can place the chosen player among everyone else without a query of its own.
+		const byPlayer: { [playerName: string]: number } = {};
+		result.records.forEach((record: Record, i: number) => {
+			byPlayer[String(record.get("playerName"))] = tenures[i];
+		});
+
+		return NextResponse.json({ tenures, byPlayer }, { headers: corsHeaders });
 	} catch (error) {
 		logError("Error fetching club player tenure", error);
 		return NextResponse.json({ error: "Failed to fetch club player tenure" }, { status: 500, headers: corsHeaders });

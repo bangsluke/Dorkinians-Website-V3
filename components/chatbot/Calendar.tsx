@@ -4,6 +4,10 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { TooltipSurface } from "@/components/ui/Tooltip";
+import Ball from "@/components/motion/Ball";
+import Reveal from "@/components/motion/Reveal";
+import { gapFor, step, StepCount } from "@/components/motion/scenes/shared";
+import { useMatchday } from "@/lib/motion/preference";
 import {
 	formatSaturdayForCalendarWeek,
 	getMondayOfWeek,
@@ -138,12 +142,15 @@ function Tooltip({ week, show, position }: TooltipProps) {
 
 // Week Square Component with Tooltip
 interface WeekSquareProps {
+	/** Place in the order the weeks light up */
+	litIndex: number;
 	week: WeekData;
 	maxValue: number;
 	opacity: number;
 }
 
-function WeekSquare({ week, maxValue, opacity }: WeekSquareProps) {
+function WeekSquare({ week, maxValue, opacity, litIndex }: WeekSquareProps) {
+	const matchday = useMatchday();
 	const [showTooltip, setShowTooltip] = useState(false);
 	const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
 	const squareRef = useRef<HTMLDivElement>(null);
@@ -300,21 +307,30 @@ function WeekSquare({ week, maxValue, opacity }: WeekSquareProps) {
 		}
 	}
 
+	const look = matchday ? litColour(week) : null;
+	const scored = matchday && week.showGoalInvolvements ? (week.goalInvolvements ?? 0) : 0;
+	if (look && borderStyle.border) borderStyle = { boxShadow: "0 0 0 2px #fff" };
+
 	return (
 		<>
 			<div
 				ref={squareRef}
-				className='w-6 h-6 rounded flex items-center justify-center relative cursor-pointer'
-				style={{ backgroundColor, ...borderStyle }}
+				className={matchday ? `sc-cal-square relative cursor-pointer ${look ? "sc-cal-lit" : ""}` : 'w-6 h-6 rounded flex items-center justify-center relative cursor-pointer'}
+				style={
+					matchday
+						? step(litIndex, { width: SQUARE, height: SQUARE, background: look?.fill ?? (week.hasFixtures ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.09)"), ...(borderStyle as Record<string, string>) })
+						: { backgroundColor, ...borderStyle }
+				}
 				onMouseEnter={handleMouseEnter}
 				onMouseLeave={handleMouseLeave}
 				onTouchStart={handleTouchStart}
 				onTouchEnd={handleTouchEnd}>
+				{scored > 0 ? <Ball size={scored > 1 ? 14 : 17} /> : null}
 				<span
 					className='text-xs font-medium'
 					style={{
-						fontSize: '9px',
-						color: (() => {
+						fontSize: matchday ? '12px' : '9px',
+						color: matchday ? (look?.text ?? "rgba(255, 255, 255, 0.75)") : (() => {
 							// For yellow boxes (Apps 1+ but Goal Involvements 0), use black text
 							if (week.showGoalInvolvements) {
 								const goalInvolvements = week.goalInvolvements !== undefined ? week.goalInvolvements : 0;
@@ -329,7 +345,7 @@ function WeekSquare({ week, maxValue, opacity }: WeekSquareProps) {
 								: (hasFixturesNoGames ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.6)');
 						})(),
 					}}>
-					{week.showGoalInvolvements && week.goalInvolvements !== undefined 
+					{matchday && week.showGoalInvolvements && scored < 2 ? "" : week.showGoalInvolvements && week.goalInvolvements !== undefined 
 						? week.goalInvolvements 
 						: week.weekNumber}
 				</span>
@@ -339,10 +355,32 @@ function WeekSquare({ week, maxValue, opacity }: WeekSquareProps) {
 	);
 }
 
+/** Square size on the matchday calendar. */
+const SQUARE = 34;
+
+/** The colour a week lights up in, or null when there is nothing to light. */
+function litColour(week: WeekData): { fill: string; text: string } | null {
+	const green = { fill: "#48c95f", text: "#0b2412" };
+	const yellow = { fill: "#f9ed32", text: "#111" };
+	const red = { fill: "#e5484d", text: "#fff" };
+	const grey = { fill: "#6b7280", text: "#fff" };
+	if (week.fixtureResultType === "team_unbeaten_run") {
+		if (!week.hasFixtures) return null;
+		return week.fixtureResult === "W" ? green : week.fixtureResult === "L" ? red : week.fixtureResult === "D" ? grey : null;
+	}
+	if (week.showGoalInvolvements) {
+		if (!week.hasFixtures || !(week.gameCount > 0)) return null;
+		if (week.isHighlighted && week.isNegativeStreak) return red;
+		return (week.goalInvolvements ?? 0) > 0 ? green : yellow;
+	}
+	return week.isHighlighted ? green : week.value > 0 ? yellow : null;
+}
+
 export default function Calendar({ visualization }: CalendarProps) {
 	const [showFullCalendar, setShowFullCalendar] = useState(false);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [weeksPerRow, setWeeksPerRow] = useState(10);
+	const matchday = useMatchday();
 
 	// Calculate weeksPerRow based on container width
 	useEffect(() => {
@@ -357,8 +395,8 @@ export default function Calendar({ visualization }: CalendarProps) {
 			const availableWidth = containerWidth - padding;
 			
 			// Each week box is 24px (w-6) + 2px gap (gap-0.5) = 26px total
-			const boxWidth = 24;
-			const gap = 2;
+			const boxWidth = matchday ? SQUARE : 24;
+			const gap = matchday ? 4 : 2;
 			const boxWithGap = boxWidth + gap;
 			
 			// Calculate how many boxes fit
@@ -379,7 +417,7 @@ export default function Calendar({ visualization }: CalendarProps) {
 
 		window.addEventListener('resize', handleResize);
 		return () => window.removeEventListener('resize', handleResize);
-	}, [visualization]);
+	}, [visualization, matchday]);
 	
 	if (!visualization) return null;
 
@@ -831,7 +869,15 @@ export default function Calendar({ visualization }: CalendarProps) {
 		yearMonthLabels.set(year, monthLabels);
 	}
 
+	// The weeks that light up, in date order, and how many games had been played by each
+	const lit = years.flatMap((year) => yearWeeks.get(year) ?? []).filter((week) => litColour(week));
+	const litOrder = new Map(lit.map((week, i) => [week, i]));
+	const gamesBy = lit.reduce<number[]>((sums, week) => [...sums, sums[sums.length - 1] + Math.max(1, week.gameCount)], [0]);
+	const games = gamesBy[gamesBy.length - 1];
+	const litGap = gapFor(lit.length, 55, 2200);
+
 	return (
+		<Reveal playKey={`calendar:${years.join()}:${games}:${lit.length}`} length={litGap * lit.length + 900} style={step(0, { "--gap": `${litGap}ms` })}>
 		<div ref={containerRef} className='mt-4 space-y-6'>
 			{years.map((year) => {
 				const weeks = yearWeeks.get(year);
@@ -866,8 +912,8 @@ export default function Calendar({ visualization }: CalendarProps) {
 									return label.startWeekIndex >= startWeekIndex && label.startWeekIndex <= endWeekIndex;
 								});
 
-								const boxWidth = 24;
-								const gap = 2;
+								const boxWidth = matchday ? SQUARE : 24;
+								const gap = matchday ? 4 : 2;
 								const boxWithGap = boxWidth + gap;
 								const rowWidth = rowWeeks.length * boxWithGap - gap; // Total width of the row
 
@@ -903,7 +949,7 @@ export default function Calendar({ visualization }: CalendarProps) {
 										)}
 
 										{/* Week Tiles Row */}
-										<div className='flex gap-0.5' style={{ width: `${rowWidth}px` }}>
+										<div className={matchday ? 'sc-cal-row flex gap-1' : 'flex gap-0.5'} style={{ width: `${rowWidth}px` }}>
 											{rowWeeks.map((week, idx) => {
 												const globalIdx = startWeekIndex + idx;
 												// Calculate opacity: more value = more opaque (lower transparency)
@@ -919,6 +965,7 @@ export default function Calendar({ visualization }: CalendarProps) {
 														week={week}
 														maxValue={maxValue}
 														opacity={opacity}
+														litIndex={litOrder.get(week) ?? 0}
 													/>
 												);
 											})}
@@ -930,6 +977,11 @@ export default function Calendar({ visualization }: CalendarProps) {
 					</div>
 				);
 			})}
+			{matchday && games > 0 ? (
+				<p className='text-center text-lg text-white'>
+					<StepCount className='sc-big text-4xl text-dorkinians-yellow' value={String(games)} steps={gamesBy} start={200} gap={litGap} /> {games === 1 ? "game" : "games"}
+				</p>
+			) : null}
 			{/* Toggle button for full calendar view */}
 			{shouldShowToggle && (
 				<div className='mt-4 text-center'>
@@ -941,5 +993,6 @@ export default function Calendar({ visualization }: CalendarProps) {
 				</div>
 			)}
 		</div>
+		</Reveal>
 	);
 }

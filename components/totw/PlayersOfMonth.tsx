@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRankClimb } from "@/lib/motion/rankClimb";
+import Reveal from "@/components/motion/Reveal";
+import { MonthPodium } from "@/components/motion/scenes/week";
+import { useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { Listbox } from "@headlessui/react";
@@ -397,6 +400,7 @@ export default function PlayersOfMonth() {
 		setShowSeasonSelectedPlayerContext(true);
 	}, [selectedSeason, selectedMonth]);
 
+	const matchday = useMatchday();
 	const monthTableRef = useRef<HTMLTableSectionElement>(null);
 	const seasonTableRef = useRef<HTMLTableSectionElement>(null);
 	const rankIn = (rows: { playerName: string; rank: number | null }[]): number | null =>
@@ -1274,7 +1278,8 @@ export default function PlayersOfMonth() {
 									</div>
 								) : (
 									<>
-										<div className='overflow-x-auto'>
+										{matchday ? <MonthPodium playKey={`${selectedSeason}:${selectedMonth}`} top={monthRankings.slice(0, 3)} /> : null}
+										<Reveal playKey={`podium-rows:${selectedSeason}:${selectedMonth}`} className='sc-podium-rows overflow-x-auto'>
 											<table className='w-full text-white'>
 												<thead>
 													<tr className='border-b-2 border-dorkinians-yellow'>
@@ -1395,7 +1400,7 @@ export default function PlayersOfMonth() {
 													})}
 												</tbody>
 											</table>
-										</div>
+										</Reveal>
 										{selectedPlayer && monthRankings.length > 5 && (
 											<button
 												type='button'

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { startDepth } from "@/lib/motion/depth";
 import { rememberPress } from "@/lib/motion/flight";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 
@@ -21,6 +22,19 @@ export default function MotionRoot() {
 		if (motionOn) root.dataset.motion = "full";
 		else delete root.dataset.motion;
 	}, [released, motionOn]);
+
+	useEffect(() => {
+		if (!motionOn) return;
+		// Not until the page has settled: it changes styles on elements React may still be taking over.
+		let stop: (() => void) | undefined;
+		const timer = setTimeout(() => {
+			stop = startDepth();
+		}, 700);
+		return () => {
+			clearTimeout(timer);
+			stop?.();
+		};
+	}, [motionOn]);
 
 	useEffect(() => {
 		if (!motionOn) return;

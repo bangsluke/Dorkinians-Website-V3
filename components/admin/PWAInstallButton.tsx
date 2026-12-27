@@ -3,6 +3,8 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import { motion, AnimatePresence } from "framer-motion";
+import { InstallLanding } from "@/components/motion/scenes/home";
+import { isMotionOn } from "@/lib/motion/preference";
 import { DevicePhoneMobileIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 // Define BeforeInstallPromptEvent type
@@ -74,6 +76,7 @@ export default function PWAInstallButton() {
 	const [isInstalledOverride, setIsInstalledOverride] = useState(false);
 	const [showIOSInstructions, setShowIOSInstructions] = useState(false);
 	const [showAndroidInstructions, setShowAndroidInstructions] = useState(false);
+	const [landing, setLanding] = useState(false);
 	const [isInstalling, setIsInstalling] = useState(false);
 	const [installError, setInstallError] = useState<string | null>(null);
 
@@ -90,6 +93,7 @@ export default function PWAInstallButton() {
 		};
 
 		const handleAppInstalled = () => {
+			if (isMotionOn()) setLanding(true);
 			setIsInstalledOverride(true);
 			setDeferredPrompt(null);
 			setIsInstalling(false);
@@ -150,7 +154,7 @@ export default function PWAInstallButton() {
 	};
 
 	if (isInstalled || isStandalone) {
-		return null;
+		return landing ? <InstallLanding onDone={() => setLanding(false)} /> : null;
 	}
 
 	if (!showButton) {

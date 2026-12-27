@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import { MarkerClusterer } from "@googlemaps/markerclusterer";
+import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { isMotionOn, useMatchday } from "@/lib/motion/preference";
 import { MapSkeleton } from "@/components/skeletons";
 
 interface OppositionLocation {
@@ -29,7 +32,32 @@ const defaultZoom = 8;
 // You need to create one in Google Cloud Console: https://console.cloud.google.com/google/maps-apis/studio/maps
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID";
 
+/** A club pin with the number of games on it: the more games, the bigger the pin. Drops in once. */
+function clubPin(games: number, most: number, index: number, total: number): HTMLElement {
+	const size = Math.round(24 + 22 * Math.sqrt(games / Math.max(1, most)));
+	const pin = document.createElement("div");
+	pin.className = `sc-pin${isMotionOn() ? " sc-pin-new" : ""}`;
+	pin.style.setProperty("--i", String(index));
+	pin.style.setProperty("--gap", `${Math.min(140, 1800 / Math.max(1, total))}ms`);
+	pin.innerHTML = `<svg width="${size}" height="${Math.round(size * 1.3)}" viewBox="0 0 40 52"><path d="M20 51C6 30 2 26 2 19a18 18 0 0 1 36 0c0 7-4 11-18 32z" fill="${index === 0 ? "#f9ed32" : "#48c95f"}" stroke="#0b2412" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-size="18" font-weight="900" fill="#0b2412">${Number(games) || 0}</text></svg><i></i>`;
+	pin.querySelector("svg")?.addEventListener("animationend", () => pin.classList.remove("sc-pin-new"));
+	return pin;
+}
+
+/** Nearby pins grouped together, in club colours. */
+function clubCluster(markerLibrary: google.maps.MarkerLibrary) {
+	return {
+		render: ({ count, position }: { count: number; position: google.maps.LatLng }) => {
+			const content = document.createElement("div");
+			content.style.cssText = "display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1c8841;border:3px solid #f9ed32;color:#fff;font:800 15px Inter,sans-serif";
+			content.textContent = String(count);
+			return new markerLibrary.AdvancedMarkerElement({ position, content, zIndex: 1000 + count });
+		},
+	};
+}
+
 function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) {
+	const matchday = useMatchday();
 	const [selectedOpposition, setSelectedOpposition] = useState<OppositionLocation | null>(null);
 	const [map, setMap] = useState<google.maps.Map | null>(null);
 	const [infoWindow, setInfoWindow] = useState<google.maps.InfoWindow | null>(null);
@@ -119,6 +147,22 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 		});
 	}, []);
 
+	// Pins wait for the map to be on screen before they drop
+	useEffect(() => {
+		const el = mapRef.current;
+		if (!el || typeof IntersectionObserver === "undefined") return;
+		const seen = new IntersectionObserver(
+			([e]) => {
+				if (!e.isIntersecting) return;
+				el.classList.add("sc-map-seen");
+				seen.disconnect();
+			},
+			{ threshold: 0.4 },
+		);
+		seen.observe(el);
+		return () => seen.disconnect();
+	}, [map]);
+
 	useEffect(() => {
 		if (!map || oppositions.length === 0 || !markerLibrary) return;
 
@@ -156,8 +200,9 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 					clustererRef.current.clearMarkers();
 				}
 
+				const most = Math.max(...oppositions.map((o) => o.timesPlayed || 0));
 				// Create Advanced Markers for each opposition
-				const markers = oppositions.map((opposition) => {
+				const markers = oppositions.map((opposition, index) => {
 					try {
 						// Validate position values
 						if (typeof opposition.lat !== 'number' || typeof opposition.lng !== 'number' || 
@@ -180,6 +225,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 							position: position,
 							map: map,
 							title: opposition.name || 'Unknown',
+							...(matchday ? { content: clubPin(opposition.timesPlayed, most, index, oppositions.length) } : {}),
 						};
 
 						const marker = new markerLibrary.AdvancedMarkerElement(markerOptions);
@@ -215,6 +261,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 					clustererRef.current = new MarkerClusterer({
 						map,
 						markers,
+						...(matchday ? { renderer: clubCluster(markerLibrary) } : {}),
 					});
 				}
 
@@ -239,7 +286,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 		return () => {
 			clearTimeout(timeoutId);
 		};
-	}, [map, oppositions, infoWindow, markerLibrary]);
+	}, [map, oppositions, infoWindow, markerLibrary, matchday]);
 
 	if (isLoading) {
 		return (
@@ -276,6 +323,11 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 				</div>
 			)}
 			<div ref={mapRef} style={{ width: "100%", height: "320px" }} className="rounded-lg overflow-hidden" />
+			{matchday ? (
+				<Reveal playKey={`opponents:${oppositions.length}`} className="mt-3 text-center text-white">
+					<RollingNumber value={oppositions.length} className="sc-big text-2xl text-dorkinians-yellow" /> different {oppositions.length === 1 ? "opponent" : "opponents"}
+				</Reveal>
+			) : null}
 		</div>
 	);
 }

@@ -202,8 +202,10 @@ async function getTeamLeagueDataForSeason(teamKey: string, season: string): Prom
 	}
 }
 
+type SeasonFinish = { season: string; division: string; position: number; teams: number };
+
 // Find best season finish for a team (excluding current season)
-async function findBestSeasonFinish(teamKey: string): Promise<{ season: string; division: string; table: LeagueTableEntry[]; teamCount: number } | null> {
+async function findBestSeasonFinish(teamKey: string): Promise<{ season: string; division: string; table: LeagueTableEntry[]; teamCount: number; history: SeasonFinish[] } | null> {
 	try {
 		// Get current season from Neo4j (most recent season in database)
 		const currentSeasonData = await getCurrentSeasonDataFromNeo4j();
@@ -280,6 +282,9 @@ async function findBestSeasonFinish(teamKey: string): Promise<{ season: string; 
 			division: best.division,
 			table: best.table,
 			teamCount: best.teamCount,
+			history: positions
+				.map((p) => ({ season: p.season, division: p.division, position: p.position, teams: p.teamCount }))
+				.sort((a, b) => a.season.localeCompare(b.season)),
 		};
 	} catch (error) {
 		console.error("Error finding best season finish:", error);
@@ -303,6 +308,7 @@ async function handlePost(request: NextRequest) {
 		const teamKey = normalizeTeamNameToKey(teamName);
 
 		let leagueData: { season: string; division: string; table: LeagueTableEntry[] } | null = null;
+		let history: SeasonFinish[] = [];
 
 		if (season) {
 			// Get specific season's data
@@ -322,6 +328,7 @@ async function handlePost(request: NextRequest) {
 					{ status: 404, headers: corsHeaders }
 				);
 			}
+			history = bestFinish.history;
 			leagueData = {
 				season: bestFinish.season,
 				division: bestFinish.division,
@@ -339,6 +346,7 @@ async function handlePost(request: NextRequest) {
 				table: leagueData.table,
 				captains,
 				teamKey,
+				history,
 			},
 			{ headers: corsHeaders }
 		);

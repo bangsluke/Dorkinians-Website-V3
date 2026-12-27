@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { LinkKick } from "@/components/motion/scenes/clubinfo";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { usefulLinks } from "@/config-and-release/config";
 import { motion } from "framer-motion";
 import { UmamiEvents } from "@/lib/analytics/events";
@@ -7,6 +10,9 @@ import { trackEvent } from "@/lib/utils/trackEvent";
 
 export default function UsefulLinks() {
 	const allLinks = usefulLinks;
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	const [kicked, setKicked] = useState<{ id: string; count: number } | null>(null);
 
 	// Group links by category
 	const groupedLinks = allLinks.reduce(
@@ -56,23 +62,30 @@ export default function UsefulLinks() {
 										href={link.url}
 										target='_blank'
 										rel='noopener noreferrer'
-										onClick={() =>
+										onClick={() => {
+											if (motionOn) setKicked((k) => ({ id: String(link.id), count: (k?.count ?? 0) + 1 }));
 											trackEvent(UmamiEvents.UsefulLinkClicked, {
 												linkLabel: link.title,
 												linkCategory: category,
 												linkId: link.id,
-											})
-										}
-										initial={{ opacity: 0, x: -20 }}
+											});
+										}}
+										initial={matchday ? (motionOn ? { opacity: 0, x: 140 } : false) : { opacity: 0, x: -20 }}
 										animate={{ opacity: 1, x: 0 }}
-										transition={{ delay: categoryIndex * 0.1 + linkIndex * 0.05 }}
-										className='block p-3 md:p-4 rounded-lg hover:bg-yellow-400/10 transition-colors group'
+										transition={
+											matchday
+												? { type: "spring", stiffness: 210, damping: 22, delay: categoryIndex * 0.12 + linkIndex * 0.055 }
+												: { delay: categoryIndex * 0.1 + linkIndex * 0.05 }
+										}
+										onAnimationEnd={(e) => e.animationName === "sc-kick-sweep" && setKicked(null)}
+										className={`${matchday ? "relative overflow-hidden " : ""}${kicked?.id === String(link.id) ? "sc-kicked " : ""}block p-3 md:p-4 rounded-lg hover:bg-yellow-400/10 transition-colors group`}
 										style={{
 											background: "linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05))",
 										}}
 										whileHover={{ scale: 1.02 }}
 										whileTap={{ scale: 0.98 }}>
-										<div className='flex items-start justify-between'>
+										<LinkKick kicked={kicked?.id === String(link.id) ? kicked.count : 0}>
+										<div className='relative flex items-start justify-between'>
 											<div className='flex-1'>
 												<h4 className='text-sm md:text-base font-medium text-white group-hover:text-yellow-300 transition-colors'>{link.title}</h4>
 												<p className='text-xs md:text-sm text-yellow-100 mt-1'>{link.description}</p>
@@ -90,6 +103,7 @@ export default function UsefulLinks() {
 												/>
 											</svg>
 										</div>
+										</LinkKick>
 									</motion.a>
 								))}
 							</div>

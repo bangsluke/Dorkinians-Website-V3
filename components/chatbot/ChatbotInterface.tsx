@@ -8,6 +8,8 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config-and-release/config";
 import Reveal from "@/components/motion/Reveal";
+import { ConversationStack } from "@/components/motion/scenes/home";
+import { useMatchday } from "@/lib/motion/preference";
 import NumberCard from "./NumberCard";
 import Calendar from "./Calendar";
 import Table from "./Table";
@@ -52,6 +54,18 @@ export default function ChatbotInterface() {
 	const { showError } = useToast();
 	const isDevelopment = process.env.NODE_ENV === "development";
 	const [question, setQuestion] = useState("");
+	const matchday = useMatchday();
+	const reuseQuestion = (past: string): void => {
+		setQuestion(past);
+		// Focus the input after setting the question
+		setTimeout(() => {
+			const input = document.querySelector('input[type="text"]') as HTMLInputElement;
+			if (input) {
+				input.focus();
+				input.setSelectionRange(0, input.value.length);
+			}
+		}, 0);
+	};
 	const [isLoading, setIsLoading] = useState(false);
 	const [loadingMessage, setLoadingMessage] = useState("Thinking...");
 	const [response, setResponse] = useState<ChatbotResponse | null>(null);
@@ -735,7 +749,15 @@ export default function ChatbotInterface() {
 						</div>
 
 						{/* Show past conversations or example questions based on toggle */}
-						{!showExampleQuestions ? (
+						{!showExampleQuestions && matchday ? (
+							<ConversationStack
+								onPick={reuseQuestion}
+								chats={conversationHistory
+									.slice(-3)
+									.reverse()
+									.map((conv) => ({ id: conv.timestamp, question: conv.question, answer: conv.response.answer, time: new Date(conv.timestamp).toLocaleTimeString() }))}
+							/>
+						) : !showExampleQuestions ? (
 							<div 
 								className='space-y-2 md:space-y-3 overflow-y-auto max-h-48 md:max-h-60 pr-2 flex flex-col items-center'
 								style={{ WebkitOverflowScrolling: 'touch' }}>
@@ -749,17 +771,7 @@ export default function ChatbotInterface() {
 											animate={{ opacity: 1, x: 0 }}
 											transition={{ delay: index * 0.1 }}
 											className='rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors w-full'
-											onClick={() => {
-												setQuestion(conv.question);
-												// Focus the input after setting the question
-												setTimeout(() => {
-													const input = document.querySelector('input[type="text"]') as HTMLInputElement;
-													if (input) {
-														input.focus();
-														input.setSelectionRange(0, input.value.length);
-													}
-												}, 0);
-											}}>
+											onClick={() => reuseQuestion(conv.question)}>
 											<div className='flex items-start justify-between mb-2'>
 												<p className='font-medium text-white text-xs md:text-sm'>Q: {conv.question}</p>
 												<span className='text-xs text-yellow-300'>{new Date(conv.timestamp).toLocaleTimeString()}</span>

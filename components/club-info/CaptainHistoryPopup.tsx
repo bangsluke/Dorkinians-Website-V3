@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { HistoryPopupSkeleton } from "@/components/skeletons";
 import ModalWrapper from "@/components/modals/ModalWrapper";
+import { CareerTimeline } from "@/components/motion/scenes/clubinfo";
+import { useMatchday } from "@/lib/motion/preference";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
 
 interface CaptainHistory {
@@ -18,6 +20,7 @@ interface CaptainHistoryPopupProps {
 }
 
 export default function CaptainHistoryPopup({ playerName, onClose }: CaptainHistoryPopupProps) {
+	const matchday = useMatchday();
 	const [history, setHistory] = useState<CaptainHistory[]>([]);
 	const [totalCaptaincies, setTotalCaptaincies] = useState<number>(0);
 	const [loading, setLoading] = useState(true);
@@ -91,7 +94,11 @@ export default function CaptainHistoryPopup({ playerName, onClose }: CaptainHist
 						<HistoryPopupSkeleton />
 					)}
 
-					{!loading && history.length > 0 && (
+					{!loading && history.length > 0 && matchday ? (
+						<CareerTimeline playKey={`captain:${playerName}`} items={history.map((item) => ({ season: item.season, title: `${item.team} captain` }))} />
+					) : null}
+
+					{!loading && history.length > 0 && !matchday && (
 						<div className="overflow-x-auto">
 							<table className="w-full text-white">
 								<thead>

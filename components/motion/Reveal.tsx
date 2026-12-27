@@ -64,6 +64,10 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 		}
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let obs: IntersectionObserver | undefined;
+		const finish = (): void => {
+			clearTimeout(timer);
+			go("done");
+		};
 		const play = (): void => {
 			obs?.disconnect();
 			if (!claimEntrance(playKey)) {
@@ -72,6 +76,8 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 			}
 			go("play");
 			timer = setTimeout(() => go("done"), length);
+			// A tap anywhere in the section finishes it.
+			el.addEventListener("click", finish, { once: true });
 		};
 		const r = el.getBoundingClientRect();
 		if (r.top < window.innerHeight * 0.92 && r.bottom > 0 && r.height > 0) {
@@ -83,6 +89,7 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 		}
 		return () => {
 			clearTimeout(timer);
+			el.removeEventListener("click", finish);
 			obs?.disconnect();
 		};
 	}, [controller, length, motionOn, playKey]);

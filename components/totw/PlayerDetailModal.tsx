@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
+import { PlayerReceipt, type ReceiptGame } from "@/components/motion/scenes/week";
+import { useMatchday } from "@/lib/motion/preference";
 import { matchRatingCircleClass } from "@/lib/utils/matchRatingDisplay";
 
 interface FTPBreakdown {
@@ -56,6 +58,7 @@ interface PlayerDetailModalProps {
 }
 
 export default function PlayerDetailModal({ playerName, matchDetails, aggregatedStats, totwAppearances, onClose }: PlayerDetailModalProps) {
+	const matchday = useMatchday();
 	// Calculate FTP breakdown for a single match
 	const calculateFTPBreakdown = (match: MatchDetailWithSummary): FTPBreakdown[] => {
 		const playerClass = match.class;
@@ -257,6 +260,34 @@ export default function PlayerDetailModal({ playerName, matchDetails, aggregated
 		: (matchDetails ? matchDetails.length : 0);
 	const isAggregatedMode = !!aggregatedStats;
 
+	const receipt: ReceiptGame[] = !matchday
+		? []
+		: aggregatedStats
+			? [
+					{
+						lines: aggregatedStats.ftpBreakdown
+							.filter((s) => s.show && s.stat !== "Penalties Conceded")
+							.map((s) => ({ stat: s.stat, value: typeof s.value === "number" ? s.value.toLocaleString() : s.value, points: s.points })),
+					},
+				]
+			: (matchDetails ?? []).map((match) => {
+					const breakdown = calculateFTPBreakdown(match);
+					const { teamOpposition, resultScore } = getMatchSummary(match);
+					return {
+						title: teamOpposition,
+						score: resultScore,
+						rating:
+							match.matchRating != null && !Number.isNaN(Number(match.matchRating)) ? (
+								<p className='text-dorkinians-yellow text-xs md:text-sm mt-1'>
+									Match rating:{" "}
+									<span className={`inline-block px-1.5 py-0.5 rounded text-[0.65rem] font-semibold ${matchRatingCircleClass(Number(match.matchRating))}`}>{Number(match.matchRating).toFixed(1)}</span>
+								</p>
+							) : null,
+						lines: breakdown.filter((s) => s.show).map((s) => ({ stat: s.stat, value: s.value, points: s.points })),
+						total: (matchDetails?.length ?? 0) > 1 ? breakdown.reduce((sum, s) => sum + s.points, 0) : undefined,
+					};
+				});
+
 	// Handle SSR
 	if (typeof window === 'undefined') {
 		return null;
@@ -291,7 +322,7 @@ export default function PlayerDetailModal({ playerName, matchDetails, aggregated
 								paddingBottom: '1rem'
 							}}
 						>
-							<PlayerPhoto playerName={playerName} size={112} className='mx-auto mb-4' />
+							{matchday ? null : <PlayerPhoto playerName={playerName} size={112} className='mx-auto mb-4' />}
 
 							{/* Season Context for Aggregated Stats */}
 							{isAggregatedMode && aggregatedStats && (
@@ -320,8 +351,10 @@ export default function PlayerDetailModal({ playerName, matchDetails, aggregated
 								</div>
 							)}
 
+							{matchday && receipt.length > 0 ? <PlayerReceipt name={playerName} games={receipt} total={totalFTP} /> : null}
+
 							{/* Aggregated Stats Display */}
-							{isAggregatedMode && aggregatedStats ? (
+							{matchday && receipt.length > 0 ? null : isAggregatedMode && aggregatedStats ? (
 								<div className='mb-6'>
 									{/* Statistics Table */}
 									<div className='overflow-x-auto'>
@@ -426,7 +459,7 @@ export default function PlayerDetailModal({ playerName, matchDetails, aggregated
 							)}
 
 							{/* Total Points */}
-							{(isAggregatedMode || (matchDetails && matchDetails.length > 0)) && (
+							{!matchday && (isAggregatedMode || (matchDetails && matchDetails.length > 0)) && (
 								<div className='mt-4 pt-4 pb-4 border-t-2 border-white'>
 									<table className='w-full text-white'>
 										<tbody>

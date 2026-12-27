@@ -20,6 +20,9 @@ import { log } from "@/lib/utils/logger";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { settle, useWeekChange } from "@/components/motion/scenes/week";
+import { useMatchday } from "@/lib/motion/preference";
 
 interface MatchDetailWithSummary extends MatchDetail {
 	matchSummary?: string | null;
@@ -787,6 +790,8 @@ export default function TeamOfTheWeek() {
 	const playersInFormation = getPlayersInFormation();
 	const formation = totwData?.bestFormation || "";
 	const pitchContainerRef = useRef<HTMLDivElement>(null);
+	const matchday = useMatchday();
+	useWeekChange(pitchContainerRef, loading || !totwData ? "" : `${selectedSeason}:${selectedWeek}:${playersInFormation.map((p) => p.name).join("|")}`);
 	const shareCaptureRef = useRef<HTMLDivElement>(null);
 	const previousTenWeeks = useMemo(() => {
 		if (!weeks || weeks.length === 0 || selectedWeek <= 0) return [] as Week[];
@@ -803,6 +808,7 @@ export default function TeamOfTheWeek() {
 		if (!shareCaptureRef.current || !totwData || isSharingTOTW) return;
 		setIsSharingTOTW(true);
 		try {
+			await settle(shareCaptureRef.current);
 			const blob = await toBlob(shareCaptureRef.current, {
 				pixelRatio: 2,
 				backgroundColor: "#0f0f0f",
@@ -1153,7 +1159,8 @@ export default function TeamOfTheWeek() {
 
 
 			{/* Summary Statistics and Pitch Visualization */}
-			{(loading || !totwData || appConfig.forceSkeletonView) ? (
+			{/* With the new look the old XI stays on the pitch until the next one is ready to come on */}
+			{((loading && !matchday) || !totwData || appConfig.forceSkeletonView) ? (
 				<div data-testid="loading-skeleton">
 					<div className='lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(220px,320px)] lg:gap-6 lg:items-start'>
 						<div className='min-w-0'>
@@ -1186,7 +1193,7 @@ export default function TeamOfTheWeek() {
 							: ""
 					}>
 					<div className='min-w-0'>
-					<div ref={shareCaptureRef} data-testid='totw-share-capture'>
+					<div ref={shareCaptureRef} data-testid='totw-share-capture' aria-busy={loading} className={loading ? "pointer-events-none" : undefined}>
 						{/* Summary Statistics */}
 						<div className='flex flex-row flex-nowrap gap-8 md:gap-20 mb-6 justify-center'>
 							<div className='text-center flex flex-col md:w-auto'>
@@ -1194,7 +1201,7 @@ export default function TeamOfTheWeek() {
 									<p className='text-gray-300 font-bold text-xs md:text-sm'>TOTW TOTAL POINTS</p>
 								</div>
 								<div className='flex-1 md:flex-none flex items-end md:items-center justify-center'>
-									<p className='text-7xl md:text-8xl font-bold text-gray-300 leading-none'>{Math.round(totwData?.totwScore || 0)}</p>
+									<p className='text-7xl md:text-8xl font-bold text-gray-300 leading-none'><RollingNumber value={Math.round(totwData?.totwScore || 0)} /></p>
 								</div>
 								<p className='text-gray-300 mt-2 text-[0.65rem] md:text-xs whitespace-nowrap'>Number Players Played: {totwData?.playerCount || 0}</p>
 							</div>
@@ -1330,7 +1337,7 @@ export default function TeamOfTheWeek() {
 												})()}
 											</div>
 											<div className='font-bold mt-0.5 text-xs md:text-sm'>
-												{!loading && totwData && Math.round(player.ftp)}
+												{(!loading || matchday) && totwData && Math.round(player.ftp)}
 											</div>
 										</div>
 									</div>

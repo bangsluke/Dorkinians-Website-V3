@@ -1,6 +1,8 @@
 "use client";
 
 import StatTiles from "@/components/motion/StatTiles";
+import { HeadCount, HomeAwayMeet, PairsLink, PitchZones, TenureSteps, uniquePlayerRows } from "@/components/motion/scenes/club";
+import { Trio } from "@/components/motion/scenes/player";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -453,6 +455,7 @@ export default function ClubStats() {
 
 	// Player tenure state
 	const [playerTenureData, setPlayerTenureData] = useState<number[]>([]);
+	const [tenureByPlayer, setTenureByPlayer] = useState<{ [playerName: string]: number }>({});
 	const [isLoadingPlayerTenure, setIsLoadingPlayerTenure] = useState(false);
 
 	// Position stats state
@@ -989,6 +992,7 @@ export default function ClubStats() {
 					setCachedPageData,
 				});
 				setPlayerTenureData(data.tenures || []);
+				setTenureByPlayer(data.byPlayer || {});
 			} catch (error) {
 				log("error", "Error fetching player tenure:", error);
 				setPlayerTenureData([]);
@@ -1899,6 +1903,27 @@ export default function ClubStats() {
 									<div id='club-game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
 										
+										{matchday ? (
+											<>
+												<HomeAwayMeet
+													home={{ label: "Home", games: gameDetails.homeGames || 0, wins: gameDetails.homeWins || 0, color: "" }}
+													away={{ label: "Away", games: gameDetails.awayGames || 0, wins: gameDetails.awayWins || 0, color: "" }}
+													types={[
+														{ label: "League", games: gameDetails.leagueGames || 0, wins: gameDetails.leagueWins || 0, color: "#5b9dff" },
+														{ label: "Cup", games: gameDetails.cupGames || 0, wins: gameDetails.cupWins || 0, color: "#b98bff" },
+														{ label: "Friendly", games: gameDetails.friendlyGames || 0, wins: gameDetails.friendlyWins || 0, color: "#48c95f" },
+													]}
+												/>
+												<Trio
+													playKey='club-game-details'
+													totals={[
+														{ label: "Opponents", value: gameDetails.uniqueOpponents || 0 },
+														{ label: "Competitions", value: gameDetails.uniqueCompetitions || 0 },
+													]}
+												/>
+											</>
+										) : (
+											<>
 										{/* CompType Table */}
 										<div className='mb-6'>
 											<table className='w-full text-white text-sm'>
@@ -2005,6 +2030,8 @@ export default function ClubStats() {
 												<span className='font-mono font-bold'>{gameDetails.uniqueCompetitions || 0}</span>
 											</p>
 										</div>
+											</>
+										)}
 									</div>
 								)}
 
@@ -2557,6 +2584,10 @@ export default function ClubStats() {
 						<div id='club-player-tenure' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Player Tenure</h3>
+											{matchday ? (
+												<TenureSteps bars={tenureHistogramData.map((b) => b.players)} mine={(selectedPlayer && tenureByPlayer[selectedPlayer]) || null} name={selectedPlayer || ""} />
+											) : (
+												<>
 											<div className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={300}>
 													<BarChart data={tenureHistogramData} layout="vertical" margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
@@ -2568,6 +2599,8 @@ export default function ClubStats() {
 													</BarChart>
 												</ResponsiveContainer>
 											</div>
+												</>
+											)}
 										</div>
 									</div>
 								))}
@@ -2614,8 +2647,10 @@ export default function ClubStats() {
 												</Listbox>
 											</div>
 										</div>
-										{isLoadingPositionStats ? (
+										{isLoadingPositionStats && !(matchday && positionStatsData.length > 0) ? (
 											<ChartSkeleton />
+										) : matchday && positionStatsData.length > 0 ? (
+											<PitchZones stats={positionStatsData} />
 										) : positionStatsData.length > 0 ? (
 											<Reveal playKey='club-distribution-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={300}>
@@ -2694,6 +2729,16 @@ export default function ClubStats() {
 												<p className='text-white/60 text-xs'>
 													No partnerships with at least five shared games for the current filters.
 												</p>
+											) : matchday ? (
+												<PairsLink
+													pairs={clubPartnershipsDisplay}
+													playKey={clubPartnershipSortMode}
+													onPick={(name) => {
+														selectPlayer(name, "picker");
+														setMainPage("stats");
+														setStatsSubPage("player-stats");
+													}}
+												/>
 											) : (
 												<ul className='space-y-2'>
 													{clubPartnershipsDisplay.map((p, index) => (
@@ -2765,6 +2810,10 @@ export default function ClubStats() {
 										<p className='text-white text-sm md:text-base mb-3'>
 											Unique players for the Club: <span className='font-bold'>{toNumber(teamData.numberOfPlayers).toLocaleString()}</span>
 										</p>
+										{matchday ? (
+											<HeadCount playKey="club" rows={uniquePlayerRows(toNumber(teamData.numberOfPlayers), uniquePlayerStats)} />
+										) : (
+											<>
 										<div className='overflow-x-auto'>
 											<table className='w-full text-white text-sm'>
 												<thead>
@@ -2843,6 +2892,8 @@ export default function ClubStats() {
 												</tbody>
 											</table>
 										</div>
+											</>
+										)}
 									</div>
 								)}
 

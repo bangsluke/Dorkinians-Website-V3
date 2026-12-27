@@ -23,7 +23,7 @@ export type ReleaseNote = {
 export const RELEASE_NOTES: ReleaseNote[] = [
 	{
 		version: "3.7.2",
-		notes: "The stats come to life: a new opening, animated charts and numbers across the site, every Wrapped slide with its own moment, pull down to refresh, and see what has changed since your last visit. Animations can be turned off in Settings",
+		notes: "The stats come to life: a new opening, animated charts and numbers across the site, a season replay for past league tables, every Wrapped slide with its own moment, pull down to refresh, and see what has changed since your last visit. Animations can be turned off in Settings",
 	},
 	{
 		version: "3.7.1",

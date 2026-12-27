@@ -6,6 +6,8 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { LoadingState, ErrorState, EmptyState } from "@/components/ui/StateComponents";
 import { useToast } from "@/lib/hooks/useToast";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
+import { SquadDeal } from "@/components/motion/scenes/clubinfo";
+import { useMatchday } from "@/lib/motion/preference";
 import ModalWrapper from "@/components/modals/ModalWrapper";
 
 export type SquadAchievementType = "league" | "cup";
@@ -54,6 +56,7 @@ export default function SquadPlayersModal({
 	achievementType = "league",
 	competition,
 }: SquadPlayersModalProps) {
+	const matchday = useMatchday();
 	const [players, setPlayers] = useState<PlayerWithAppearances[]>([]);
 	const [captains, setCaptains] = useState<string[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -112,7 +115,7 @@ export default function SquadPlayersModal({
 
 	const subtitle =
 		achievementType === "cup" && competition
-			? `${competition} — cup squad (${formatSeason(season)})`
+			? `${competition} - cup squad (${formatSeason(season)})`
 			: division
 				? `${division} Champions`
 				: null;
@@ -163,7 +166,18 @@ export default function SquadPlayersModal({
 						/>
 					)}
 
-					{!loading && !error && players.length > 0 && (
+					{!loading && !error && players.length > 0 && matchday ? (
+						<>
+							{captains.some((c) => !players.some((p) => p.playerName === c)) ? (
+								<p className="text-center text-sm text-white">
+									<b className="text-dorkinians-yellow">Captains:</b> {captains.join(", ")}
+								</p>
+							) : null}
+							<SquadDeal players={players} captains={captains} playKey={`${teamKey}:${season}:${competition ?? "league"}`} />
+						</>
+					) : null}
+
+					{!loading && !error && players.length > 0 && !matchday && (
 						<>
 							{captains.length > 0 && (
 								<div className="bg-gray-800/50 rounded-lg p-4 border border-white/10">

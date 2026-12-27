@@ -10,6 +10,9 @@ import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import LineRace from "@/components/motion/LineRace";
 import Reveal from "@/components/motion/Reveal";
 import { useMatchday } from "@/lib/motion/preference";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { BroadcastScore, DealtTable, SeasonReplay } from "@/components/motion/scenes/league";
+import { step } from "@/components/motion/scenes/shared";
 import LeagueResultsModal from "./LeagueResultsModal";
 import FullTimeLeagueTable from "./FullTimeLeagueTable";
 import { getFullTimeLeagueEmbedCode, getFullTimeLeagueTeamKeys } from "@/lib/config/fullTimeLeagueEmbeds";
@@ -690,7 +693,7 @@ export default function LeagueInformation() {
 			};
 			const patterns = matchPatterns[teamKey];
 			if (patterns) {
-				return patterns.some((pattern) => entryTeamLower.includes(pattern));
+				return patterns.some((pattern) => entryTeamLower.split(/\s+/).includes(pattern));
 			}
 
 			return false;
@@ -1040,7 +1043,7 @@ export default function LeagueInformation() {
 							const patterns = matchPatterns[teamKey];
 							if (patterns) {
 								// Check if entry contains any of the matching patterns
-								return patterns.some((pattern) => entryTeamLower.includes(pattern));
+								return patterns.some((pattern) => entryTeamLower.split(/\s+/).includes(pattern));
 							}
 
 							return false;
@@ -1069,7 +1072,7 @@ export default function LeagueInformation() {
 									)}
 
 									{hasTableData ? (
-										<div className='overflow-x-auto -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6'>
+										<DealtTable playKey={`${season}:${teamKey}`} className='overflow-x-auto -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6'>
 											<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 												<thead className='sticky top-0 z-10'>
 													<tr className='bg-white/20'>
@@ -1091,8 +1094,9 @@ export default function LeagueInformation() {
 														return (
 															<tr
 																key={index}
+																style={step(teamData.table.length - 1 - index, { "--rows": teamData.table.length })}
 																className={`border-b border-white/10 transition-colors ${
-																	isThisDorkiniansTeam ? "bg-dorkinians-yellow/20 font-semibold" : index % 2 === 0 ? "bg-gray-800/30" : ""
+																	isThisDorkiniansTeam ? (matchday ? "sc-ours font-semibold" : "bg-dorkinians-yellow/20 font-semibold") : index % 2 === 0 ? "bg-gray-800/30" : ""
 																} hover:bg-white/5`}>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-white text-xs md:text-sm'>{entry.position}</td>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-white text-xs md:text-sm'>{entry.team}</td>
@@ -1104,17 +1108,20 @@ export default function LeagueInformation() {
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center text-white text-xs md:text-sm'>{entry.goalsAgainst}</td>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center text-white text-xs md:text-sm'>{entry.goalDifference}</td>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'>
-																	{entry.points}
+																	<RollingNumber value={entry.points} index={(teamData.table.length - 1 - index) * 2} />
 																</td>
 															</tr>
 														);
 													})}
 												</tbody>
 											</table>
-										</div>
+										</DealtTable>
 									) : (
 										<div className='text-center text-gray-300 py-4 mb-4'>No table data available. Team was removed from the league.</div>
 									)}
+									{matchday && hasTableData && !currentSeason ? (
+										<SeasonReplay table={teamData.table} us={teamData.table.findIndex((e) => matchesThisTeam(e.team))} teamKey={teamKey} season={season} />
+									) : null}
 									{/* League Table Link and Show Results */}
 									{((teamData.url && teamData.url.trim() !== "") || season) && (
 										<div className='mt-4 text-center'>
@@ -1728,7 +1735,7 @@ export default function LeagueInformation() {
 									const patterns = matchPatterns[teamKey];
 									if (patterns) {
 										// Check if entry contains any of the matching patterns
-										return patterns.some((pattern) => entryTeamLower.includes(pattern));
+										return patterns.some((pattern) => entryTeamLower.split(/\s+/).includes(pattern));
 									}
 
 									return false;
@@ -1773,6 +1780,18 @@ export default function LeagueInformation() {
 														</span>
 													</div>
 												</div>
+												{matchday && latestFixture.result ? (
+													<BroadcastScore
+														playKey={`${selectedSeason}:${teamKey}:${latestFixture.fixtureId}`}
+														team={teamKey}
+														opposition={latestFixture.opposition || "Unknown"}
+														ours={latestFixture.dorkiniansGoals}
+														theirs={latestFixture.conceded}
+														result={latestFixture.result}
+														scorers={goalscorersText}
+													/>
+												) : (
+													<>
 												<div className='text-lg font-semibold text-white'>
 													{formatFixtureResult(latestFixture)}{" "}
 													<span className='text-base font-normal'>
@@ -1785,6 +1804,8 @@ export default function LeagueInformation() {
 														{goalscorersText}
 													</div>
 												) : null}
+													</>
+												)}
 												{latestFixture.momPlayerName ? (
 													<div className='text-sm text-gray-300'>
 														<span className='text-gray-400'>MoM: </span>
@@ -1834,7 +1855,7 @@ export default function LeagueInformation() {
 																{dorkiniansEntry.position === 1 ? "st" : dorkiniansEntry.position === 2 ? "nd" : dorkiniansEntry.position === 3 ? "rd" : "th"}
 															</div>
 														)}
-														<div className='overflow-x-auto -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6 lg:mx-0 lg:px-0'>
+														<DealtTable playKey={`${selectedSeason}:${teamKey}`} className='overflow-x-auto -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6 lg:mx-0 lg:px-0'>
 															<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 																<thead className='sticky top-0 z-10'>
 																	<tr className='bg-white/20'>
@@ -1857,8 +1878,9 @@ export default function LeagueInformation() {
 																		return (
 																			<tr
 																				key={index}
+																				style={step(teamData.table.length - 1 - index, { "--rows": teamData.table.length })}
 																				className={`border-b border-white/10 transition-colors ${
-																					isThisDorkiniansTeam ? "bg-dorkinians-yellow/20 font-semibold" : index % 2 === 0 ? "bg-gray-800/30" : ""
+																					isThisDorkiniansTeam ? (matchday ? "sc-ours font-semibold" : "bg-dorkinians-yellow/20 font-semibold") : index % 2 === 0 ? "bg-gray-800/30" : ""
 																				} hover:bg-white/5`}>
 																				<td className='px-1.5 py-2 text-white text-[10px] md:text-xs'>{entry.position}</td>
 																				<td className='px-2 py-2 text-white text-xs md:text-sm'>{entry.team}</td>
@@ -1869,15 +1891,18 @@ export default function LeagueInformation() {
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalsFor}</td>
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalsAgainst}</td>
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalDifference}</td>
-																				<td className='px-2 py-2 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'>{entry.points}</td>
+																				<td className='px-2 py-2 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'><RollingNumber value={entry.points} index={(teamData.table.length - 1 - index) * 2} /></td>
 																			</tr>
 																		);
 																	})}
 																</tbody>
 															</table>
-														</div>
+														</DealtTable>
 															</>
 														)}
+														{matchday && hasTableData && !viewingLiveSeason && selectedSeason ? (
+															<SeasonReplay key={`${selectedSeason}:${teamKey}`} table={teamData.table} us={teamData.table.findIndex((e) => matchesThisTeam(e.team))} teamKey={teamKey} season={selectedSeason} />
+														) : null}
 														{/* League Table Link and Show Results - under table column only */}
 														{((teamData.url && teamData.url.trim() !== "") || selectedSeason) && (
 															<div className='mt-4 text-center'>

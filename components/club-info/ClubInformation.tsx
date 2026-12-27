@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Reveal from "@/components/motion/Reveal";
 import MilestoneRoads from "@/components/motion/MilestoneRoads";
+import { CornerFlag } from "@/components/motion/scenes/clubinfo";
 import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
 import { Listbox } from "@headlessui/react";
@@ -343,8 +344,17 @@ export default function ClubInformation() {
 			<div className='lg:grid lg:grid-cols-2 lg:items-start lg:gap-6'>
 				<div data-testid='club-information-left-column' className='min-w-0 space-y-8'>
 					{/* Info Section */}
-					<div>
+					<div data-depth>
 						<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4 text-center lg:text-left'>Club Details</h3>
+						{matchday ? (
+							<CornerFlag
+								facts={[
+									["Founded", "1930"],
+									["Ground", "Pixham Lane"],
+									["Town", "Dorking, RH4 1PQ"],
+								]}
+							/>
+						) : null}
 						<p className='text-sm md:text-base text-white mb-4 text-center lg:text-left'>
 							Formed in 1930, Dorkinian F.C. is the greatest football club in the world, dominating Surrey football from youth to senior level.
 						</p>
@@ -361,7 +371,7 @@ export default function ClubInformation() {
 					</div>
 
 					{/* Club Achievements Section */}
-					<div>
+					<div data-depth>
 						<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Club Achievements</h3>
 				{achievementsLoading ? (
 					<div className='flex overflow-x-auto gap-1 pb-2'>

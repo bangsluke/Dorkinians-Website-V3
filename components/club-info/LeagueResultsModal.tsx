@@ -6,6 +6,8 @@ import { XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { FixturesListSkeleton } from "@/components/skeletons";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
+import { SeasonTiles } from "@/components/motion/scenes/league";
+import { isMotionOn, useMatchday } from "@/lib/motion/preference";
 import FixtureExpandedDetails, { type FixtureLineupPlayer } from "./FixtureExpandedDetails";
 import VeoWatchMatchButtons from "./VeoWatchMatchButtons";
 
@@ -40,6 +42,7 @@ interface Fixture {
 }
 
 export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDisplayName, season }: LeagueResultsModalProps) {
+	const matchday = useMatchday();
 	const [fixtures, setFixtures] = useState<Fixture[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -197,6 +200,16 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 
 					{!loading && !error && fixtures.length > 0 && (
 						<div className='space-y-4'>
+							{matchday ? (
+								<SeasonTiles
+									games={fixtures}
+									playKey={`${teamKey}:${season}`}
+									onPick={(id) => {
+										if (expandedFixtureId !== id) toggleFixture(id);
+										document.getElementById(`league-result-${id}`)?.scrollIntoView({ block: "start", behavior: isMotionOn() ? "smooth" : "auto" });
+									}}
+								/>
+							) : null}
 							{fixtures.map((fixture, index) => {
 								const fixtureId = fixture.fixtureId ?? "";
 								const isExpanded = expandedFixtureId === fixtureId;
@@ -204,7 +217,7 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 								const lineupLoading = fixtureId ? lineupLoadingByFixtureId[fixtureId] : false;
 								const goalscorersText = formatGoalscorers(fixture.goalscorers, fixture.oppoOwnGoals || 0);
 								return (
-									<div key={fixtureId || index} className='bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden'>
+									<div key={fixtureId || index} id={fixtureId ? `league-result-${fixtureId}` : undefined} className='bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden'>
 										<button
 											type='button'
 											onClick={() => fixtureId && toggleFixture(fixtureId)}

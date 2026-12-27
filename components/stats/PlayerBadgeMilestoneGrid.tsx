@@ -14,6 +14,10 @@ import {
 import { tierRank } from "@/lib/badges/evaluate";
 import BadgeUnlock from "@/components/motion/BadgeUnlock";
 import BadgeDot from "@/components/stats/BadgeDot";
+import Reveal from "@/components/motion/Reveal";
+import { BadgeRing } from "@/components/motion/scenes/home";
+import { Burst, step } from "@/components/motion/scenes/shared";
+import { useMatchday } from "@/lib/motion/preference";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 
 export type EarnedBadgeRow = {
@@ -152,6 +156,7 @@ export default function PlayerBadgeMilestoneGrid({
 	milestoneValuesByBadgeKey?: Record<string, number>;
 	milestoneLeadersByBadgeKey?: Record<string, { playerName: string; value: number }>;
 }) {
+	const matchday = useMatchday();
 	const earnedByKey = mergeEarnedByKey(earned);
 	const achieverCounts = achieverCountsByBadgeKey ?? {};
 	const tiers = tierCountsByBadgeKey ?? {};
@@ -358,7 +363,7 @@ export default function PlayerBadgeMilestoneGrid({
 					.map(([k]) => k);
 				if (!keys.length) return null;
 				return (
-					<div key={category} className='rounded-xl border border-white/10 bg-black/15 p-3'>
+					<Reveal key={category} playKey={`rings:${category}`} length={2600} className='rounded-xl border border-white/10 bg-black/15 p-3'>
 						<p className='text-white/90 text-sm font-semibold mb-3'>{getCategoryHeading(category)}</p>
 						<div className='grid grid-cols-3 md:grid-cols-4 gap-3'>
 							{keys
@@ -375,7 +380,7 @@ export default function PlayerBadgeMilestoneGrid({
 									}
 									return defA.name.localeCompare(defB.name);
 								})
-								.map((badgeKey) => {
+								.map((badgeKey, place) => {
 								const def = BADGE_DEFINITIONS[badgeKey];
 								if (!def) return null;
 								const got = earnedByKey.get(badgeKey);
@@ -393,6 +398,8 @@ export default function PlayerBadgeMilestoneGrid({
 										className={`flex flex-col items-center text-center gap-1.5 p-2 rounded-lg ${
 											got ? "bg-white/5 border border-white/10" : "border border-dashed border-white/25 bg-transparent"
 										} ${isSmallScreen ? "" : "cursor-help"}`}>
+										<div className={matchday ? "sc-ring-wrap" : "contents"} style={step(place)}>
+											{matchday ? <BadgeRing index={place} progress={prog ? prog.progressPercent / 100 : got ? 1 : 0} tier={prog ? prog.nextTier : (got?.tier ?? "bronze")} /> : null}
 										{got ? (
 											<BadgeDot tier={got.tier} title='' aria-label={aria} size='md' innerLabel={innerValue} />
 										) : (
@@ -403,6 +410,8 @@ export default function PlayerBadgeMilestoneGrid({
 												</span>
 											</div>
 										)}
+											{matchday && !prog && got ? <Burst at={place * 100 + 1000} count={30} speed={360} /> : null}
+										</div>
 										<span className={`text-white ${achievementNameTextClass(def.name)}`}>{def.name}</span>
 										{got ? (
 											<span className='text-[10px] text-dorkinians-yellow capitalize font-semibold'>{got.tier}</span>
@@ -419,7 +428,7 @@ export default function PlayerBadgeMilestoneGrid({
 								);
 							})}
 						</div>
-					</div>
+					</Reveal>
 				);
 			})}
 		</div>

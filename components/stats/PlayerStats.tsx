@@ -7,6 +7,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import DistanceDrive from "@/components/motion/DistanceDrive";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
 import StreakCircle from "@/components/motion/Streaks";
+import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
@@ -946,6 +947,7 @@ function FantasyPointsSection({
 	fantasyBreakdown: any; 
 	isLoading: boolean;
 }) {
+	const matchday = useMatchday();
 	const [isMonthExpanded, setIsMonthExpanded] = useState(false);
 
 	if (isLoading) {
@@ -1109,7 +1111,9 @@ function FantasyPointsSection({
 			</div>
 
 			{/* Breakdown Table */}
-			{breakdownEntries.length > 0 && (
+			{breakdownEntries.length > 0 && matchday ? (
+				<FantasyReceipt entries={breakdownEntries} total={Math.round(fantasyBreakdown.totalFantasyPoints || 0)} />
+			) : breakdownEntries.length > 0 && (
 				<div className='mb-6'>
 					<h4 className='text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
 					<div className='overflow-x-auto'>
@@ -1380,12 +1384,38 @@ function DefensiveRecordSection({
 	concededPerApp: number;
 	gkCleanSheets: number;
 }) {
+	const matchday = useMatchday();
 	// Calculate derived statistics
 	const avgGoalsConcededPerGame = appearances > 0 ? (conceded / appearances) : 0;
 	const gamesPerCleanSheet = cleanSheets > 0 ? (appearances / cleanSheets) : 0;
 	
 	// Dynamic height: increase when GK stats are shown
 	const sectionHeight = gk > 0 ? '360px' : '260px';
+
+	if (matchday) {
+		return (
+			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Defensive Record</h3>
+				<DefenceShutter
+					cleanSheets={cleanSheets}
+					tiles={[
+						{ label: "Clean Sheets", value: cleanSheets },
+						{ label: "Goals Conceded", value: conceded },
+						{ label: "Avg Goals Conceded / Game", value: avgGoalsConcededPerGame.toFixed(2) },
+						{ label: "Games per Clean Sheet", value: gamesPerCleanSheet > 0 ? gamesPerCleanSheet.toFixed(1) : "N/A" },
+						{ label: "Own Goals", value: ownGoals },
+						...(gk > 0
+							? [
+									{ label: "GK Appearances", value: gk },
+									{ label: "GK Clean Sheets", value: gkCleanSheets },
+									{ label: "Saves", value: saves },
+								]
+							: []),
+					]}
+				/>
+			</div>
+		);
+	}
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
@@ -1490,6 +1520,7 @@ function MinutesPerStatsSection({
 	gkMinutes?: number;
 	saves?: number;
 }) {
+	const matchday = useMatchday();
 	// Calculate minutes per stat
 	const minutesPerGoal = allGoalsScored > 0 ? (minutes / allGoalsScored) : 0;
 	const minutesPerAssist = assists > 0 ? (minutes / assists) : 0;
@@ -1503,6 +1534,25 @@ function MinutesPerStatsSection({
 		if (value <= 0) return 'N/A';
 		return value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 	};
+
+	if (matchday) {
+		return (
+			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Minutes per Stats</h3>
+				<StopwatchMinutes
+					format={formatMinutesPerStat}
+					stats={[
+						{ label: "Minutes per Goal", short: "goal", minutes: minutesPerGoal },
+						{ label: "Minutes per Assist", short: "assist", minutes: minutesPerAssist },
+						{ label: "Minutes per MoM", short: "MoM", minutes: minutesPerMoM },
+						{ label: "Minutes per Conceded", short: "conceded", minutes: minutesPerConceded },
+						{ label: "Minutes per Clean Sheet", short: "clean sheet", minutes: minutesPerCleanSheet },
+						...(gk && saves ? [{ label: "Minutes per Save", short: "save", minutes: minutesPerSave }] : []),
+					]}
+				/>
+			</div>
+		);
+	}
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
@@ -1585,6 +1635,7 @@ function MinutesPerStatsSection({
 
 // Positional Stats Visualization Component
 function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinutes, defMinutes, midMinutes, fwdMinutes }: { gk: number; def: number; mid: number; fwd: number; appearances: number; gkMinutes: number; defMinutes: number; midMinutes: number; fwdMinutes: number }) {
+	const matchday = useMatchday();
 	// SVG dimensions: 127x87 (width x height)
 	const svgWidth = 127;
 	const svgHeight = 87;
@@ -1606,6 +1657,10 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Positional Stats</h3>
+			{matchday ? (
+				<PositionHeat gk={gk} def={def} mid={mid} fwd={fwd} appearances={appearances} />
+			) : (
+				<>
 			{/* lg+: keep the pitch graphic a fixed size instead of stretching with the card (P4). */}
 			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '200px', overflow: 'hidden' }}>
 				{/* Background SVG - horizontal pitch */}
@@ -1724,6 +1779,8 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 					</text>
 				</svg>
 			</div>
+				</>
+			)}
 			{/* Stats Table */}
 			<div className='mt-4'>
 				<table className='w-full text-white text-sm'>
@@ -1847,6 +1904,7 @@ export default function PlayerStats() {
 
 	// State for award history data
 	const [awardHistory, setAwardHistory] = useState<Array<{ season: string; awardName: string }>>([]);
+	const honours = useMemo(() => honoursOf(captainHistory, awardHistory), [captainHistory, awardHistory]);
 	const [totalAwards, setTotalAwards] = useState<number>(0);
 	const [isLoadingAwardHistory, setIsLoadingAwardHistory] = useState(false);
 
@@ -3750,6 +3808,25 @@ export default function PlayerStats() {
 				<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
 					
+					{matchday ? (
+						<GameTypes
+							types={[
+								{ label: "League", games: gameDetails.leagueGames || 0, wins: gameDetails.leagueWins || 0, color: "#5b9dff" },
+								{ label: "Cup", games: gameDetails.cupGames || 0, wins: gameDetails.cupWins || 0, color: "#b98bff" },
+								{ label: "Friendly", games: gameDetails.friendlyGames || 0, wins: gameDetails.friendlyWins || 0, color: "#48c95f" },
+							]}
+							places={[
+								{ label: "Home", games: gameDetails.homeGames || 0, wins: gameDetails.homeWins || 0, color: "#f9ed32" },
+								{ label: "Away", games: gameDetails.awayGames || 0, wins: gameDetails.awayWins || 0, color: "#aab8b0" },
+							]}
+							totals={[
+								{ label: "Opponents", value: gameDetails.uniqueOpponents || 0 },
+								{ label: "Competitions", value: gameDetails.uniqueCompetitions || 0 },
+								{ label: "Teammates", value: gameDetails.uniqueTeammates || 0 },
+							]}
+						/>
+					) : (
+						<>
 					{/* CompType Table */}
 					<div className='mb-6'>
 						<table className='w-full text-white text-sm'>
@@ -3860,6 +3937,8 @@ export default function PlayerStats() {
 							<span className='font-mono font-bold'>{gameDetails.uniqueTeammates || 0}</span>
 						</p>
 					</div>
+						</>
+					)}
 				</div>
 			)}
 
@@ -4022,6 +4101,14 @@ export default function PlayerStats() {
 								);
 							})()}
 						</p>
+						{matchday && playerData.impactWinRateWith != null ? (
+							<ImpactGap
+								name={selectedPlayer || ""}
+								withPlayer={playerData.impactWinRateWith}
+								without={playerData.impactWinRateWithout ?? Math.max(0, playerData.impactWinRateWith - playerData.impactDelta)}
+								delta={Math.abs(Math.round(playerData.impactDelta * 10) / 10)}
+							/>
+						) : null}
 						{playerData.impactRatesDisplay ? (
 							<p className='text-white/70 text-xs md:text-sm mb-2'>{playerData.impactRatesDisplay}</p>
 						) : null}
@@ -4120,6 +4207,10 @@ export default function PlayerStats() {
 			{(toNumber(validPlayerData.yellowCards) > 0 || toNumber(validPlayerData.redCards) > 0) && (
 				<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 					<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Card Stats</h3>
+					{matchday ? (
+						<CardsDealt yellow={toNumber(validPlayerData.yellowCards)} red={toNumber(validPlayerData.redCards)} appearances={toNumber(validPlayerData.appearances)} />
+					) : (
+						<>
 					<div className='w-full' style={{ height: '108px' }}>
 						<svg width='100%' height='100%' viewBox='0 0 400 108' preserveAspectRatio='xMidYMid meet' className='relative z-10'>
 							{(() => {
@@ -4214,6 +4305,8 @@ export default function PlayerStats() {
 							})()}
 						</svg>
 					</div>
+						</>
+					)}
 					<div className='text-white text-sm md:text-base mt-2 text-center'>
 						Total Cards Cost: £
 						{calculateCardFineTotal(
@@ -4463,6 +4556,19 @@ export default function PlayerStats() {
 					<AwardsListSkeleton />
 				) : (
 					<div className='space-y-4'>
+						{matchday ? (
+							honours.length > 0 ? (
+								<HonoursBoard
+									lines={honours}
+									summary={
+										<>
+											Captaincies {totalCaptaincies} - Awards {totalAwards}
+										</>
+									}
+								/>
+							) : null
+						) : (
+							<>
 						{/* Captains Section */}
 						<div>
 							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>
@@ -4516,11 +4622,32 @@ export default function PlayerStats() {
 								</div>
 							)}
 						</div>
+							</>
+						)}
 
 						{/* Achievements Section */}
 						<div className='pt-2 border-t border-white/10'>
 							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>Achievements</h4>
 							
+							{matchday ? (
+								<StatTiles playKey={`achievements:${selectedPlayer}`} className='sc-tiles mb-3'>
+									{[
+										["Team of the Week", awardsData?.totwCount],
+										["Star Man", awardsData?.starManCount],
+										["Top 5 Players of the Month", awardsData?.playerOfMonthCount],
+										["Player of the Month", awardsData?.playerOfMonthFirstCount],
+										["Team of the Season", awardsData?.totsCount],
+									].map(([label, count]) => (
+										<div key={String(label)}>
+											<small>{label}</small>
+											<b className='text-dorkinians-yellow'>
+												<RollingNumber value={Number(count) || 0} />
+											</b>
+										</div>
+									))}
+								</StatTiles>
+							) : (
+								<>
 							{/* TOTW Count */}
 							<div>
 								<p className='text-white text-xs md:text-sm'>
@@ -4560,6 +4687,8 @@ export default function PlayerStats() {
 									<span className='font-bold text-dorkinians-yellow'>{awardsData?.totsCount || 0}</span>
 								</p>
 							</div>
+								</>
+							)}
 
 							{badgePayload && featureFlags.achievementBadges && (
 								<div className='pt-2 border-t border-white/10'>

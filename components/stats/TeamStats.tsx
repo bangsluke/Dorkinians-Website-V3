@@ -1,6 +1,7 @@
 "use client";
 
 import StatTiles from "@/components/motion/StatTiles";
+import { FormationDots, HeadCount, MaybeFinishStamp, SeasonClimb, uniquePlayerRows, type SeasonFinish } from "@/components/motion/scenes/club";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -472,7 +473,9 @@ export default function TeamStats() {
 		}>;
 		captains: string[];
 		teamKey?: string;
+		history?: SeasonFinish[];
 	} | null>(null);
+	const finishRow = bestSeasonFinishData?.table ? findDorkiniansRow(bestSeasonFinishData.table, bestSeasonFinishData.teamKey || selectedTeam || "") : undefined;
 	const [isLoadingBestSeasonFinish, setIsLoadingBestSeasonFinish] = useState(false);
 	const [bestSeasonFinishError, setBestSeasonFinishError] = useState<string | null>(null);
 
@@ -1533,6 +1536,10 @@ export default function TeamStats() {
 													i
 												</FloatingTooltipTrigger>
 											</div>
+											{matchday ? (
+												<FormationDots formations={standardFormationBreakdown} />
+											) : (
+												<>
 											<div className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={280}>
 													<BarChart
@@ -1591,6 +1598,8 @@ export default function TeamStats() {
 													</BarChart>
 												</ResponsiveContainer>
 											</div>
+												</>
+											)}
 											{formationRecommendation ? (
 												<div
 													data-testid='formation-recommendation'
@@ -1975,6 +1984,10 @@ export default function TeamStats() {
 										<p className='text-white text-sm md:text-base mb-3'>
 											Unique players for the {selectedTeam || "2s"}: <span className='font-bold'>{toNumber(teamData.numberOfPlayers).toLocaleString()}</span>
 										</p>
+										{matchday ? (
+											<HeadCount playKey="team" rows={uniquePlayerRows(toNumber(teamData.numberOfPlayers), uniquePlayerStats)} />
+										) : (
+											<>
 										<div className='overflow-x-auto'>
 											<table className='w-full text-white text-sm'>
 												<thead>
@@ -2053,6 +2066,8 @@ export default function TeamStats() {
 												</tbody>
 											</table>
 										</div>
+											</>
+										)}
 									</div>
 								)}
 
@@ -2320,6 +2335,8 @@ export default function TeamStats() {
 													</div>
 												) : bestSeasonFinishData ? (
 													<>
+														{matchday && finishRow ? null : (
+														<>
 														{/* League name and season */}
 														<div className='text-center mb-4'>
 															<div className='text-lg md:text-xl font-bold text-white mb-1'>
@@ -2331,6 +2348,9 @@ export default function TeamStats() {
 																</h4>
 															)}
 														</div>
+
+														</>
+														)}
 
 														{/* Captains */}
 														{bestSeasonFinishData.captains && bestSeasonFinishData.captains.length > 0 && (
@@ -2344,6 +2364,11 @@ export default function TeamStats() {
 
 														{/* League Table */}
 														{bestSeasonFinishData.table && bestSeasonFinishData.table.length > 0 ? (
+															<MaybeFinishStamp
+																on={matchday}
+																position={finishRow?.position}
+																playKey={`${selectedTeam}:${bestSeasonFinishData.season}`}
+																title={<p className='text-sm text-white/75'>{[bestSeasonFinishData.season, bestSeasonFinishData.division].filter(Boolean).join(", ")}</p>}>
 															<div className='overflow-x-auto -mx-3 md:-mx-6 px-3 md:px-6'>
 																<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden text-[10px] md:text-xs'>
 																	<thead className='sticky top-0 z-10'>
@@ -2366,6 +2391,7 @@ export default function TeamStats() {
 																			return (
 																				<tr
 																					key={index}
+																					data-me={isSpecificTeam ? "" : undefined}
 																					className={`border-b border-white/10 transition-colors ${
 																						isSpecificTeam
 																							? "bg-dorkinians-yellow/20 font-semibold"
@@ -2396,11 +2422,13 @@ export default function TeamStats() {
 																	</tbody>
 																</table>
 															</div>
+															</MaybeFinishStamp>
 														) : (
 															<div className='text-center text-gray-300 py-4'>
 																No table data available.
 															</div>
 														)}
+														{matchday && !isSeasonFilter ? <SeasonClimb finishes={bestSeasonFinishData.history ?? []} team={selectedTeam} /> : null}
 													</>
 												) : null}
 											</div>
