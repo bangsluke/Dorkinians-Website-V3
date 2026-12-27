@@ -1,6 +1,6 @@
 // [id, name, what happens, when it plays, effort S/M/L, starter pick]
 export const GROUPS=[
-['open','Opening','Four options for the first few seconds. Pick one long opener and keep the stamp for return visits.',[
+['open','Opening','Four options for the first few seconds, plus the mix of 1 and 2 you asked for. Pick one long opener and keep the stamp for return visits.',[
 ['open-centre-spot','Centre spot','A ball drops from the floodlights onto the centre spot. The impact throws sparks and the centre circle turns into the crest, then a cockerel-patterned wipe opens the site.','First visit of the day. Tap skips.','L',1],
 ['open-top-corner','Top corner','A shot bends in, bulges the net, and the crest bursts out of it.','First visit of the day. Tap skips.','L'],
 ['open-forge','Crest forge','Sparks weld the ring of the crest, then each feather slams into place. No 3D, so the lightest full opener.','First visit of the day. Tap skips.','M'],
@@ -77,18 +77,18 @@ export const GROUPS=[
 ['links-kickoff','Useful links','Tap a link and the ball is played off the end of it.','On tap.','S']]],
 ['wrap','Wrapped, slide by slide','Today all twelve slides are still text with the same quick fade. Here each one gets its own moment, inside the frame you already have. Everything lands in the first four seconds of the 15 second timer.',[
 ['w-full','All twelve, back to back','The full run, with each card thrown in and swept away in the direction you are going.','Every time Wrapped is played.','L',1],
-['w01-overview','1. Overview','Your match count winds up and slams home. The rest falls in underneath.','On arriving at the slide.','S'],
-['w02-percentile','2. Versus the squad','A hundred players take their places, and the ones you beat light up row by row until it reaches you.','On arriving at the slide.','M'],
-['w03-best-month','3. Best month','Calendar pages flick past and stop on your month.','On arriving at the slide.','S'],
-['w04-teammate','4. Teammate','You trade passes, counting every game together, then meet in the middle.','On arriving at the slide.','M'],
-['w05-home-away','5. Home vs away','Two halves crash together, then the stronger one shoves the line across.','On arriving at the slide.','S'],
-['w06-player-type','6. Player type','A reel spins through the player types and locks on yours. Each type can have its own little machine.','On arriving at the slide.','M'],
-['w07-peak-match','7. Peak match','The rating dial sweeps round, then the scoreline plays out.','On arriving at the slide.','S'],
-['w08-team-season','8. Team season','Every win and draw drops in and adds to the points, then your team takes its place in the table.','On arriving at the slide.','M'],
-['w09-veo','9. Match videos','The screen switches on, a goal goes in, and your recordings line up below.','On arriving at the slide.','M'],
-['w10-streak','10. Streak','One ball per game, each landing harder, and the fire climbs with them.','On arriving at the slide.','M'],
-['w11-distance','11. On the road','The team bus drives past the road signs as the miles add up.','On arriving at the slide.','M'],
-['w12-thats-a-wrap',"12. That's a wrap",'Every number from the story flies together and becomes your season card, ready to share.','On arriving at the slide.','M'],
+['w01-overview','Slide 1: Overview','Your match count winds up and slams home. The rest falls in underneath.','On arriving at the slide.','S'],
+['w02-percentile','Slide 2: Versus the squad','A hundred players take their places, and the ones you beat light up row by row until it reaches you.','On arriving at the slide.','M'],
+['w03-best-month','Slide 3: Best month','Calendar pages flick past and stop on your month.','On arriving at the slide.','S'],
+['w04-teammate','Slide 4: Teammate','You trade passes, counting every game together, then meet in the middle.','On arriving at the slide.','M'],
+['w05-home-away','Slide 5: Home vs away','Two halves crash together, then the stronger one shoves the line across.','On arriving at the slide.','S'],
+['w06-player-type','Slide 6: Player type','A reel spins through the player types and locks on yours. Each type can have its own little machine.','On arriving at the slide.','M'],
+['w07-peak-match','Slide 7: Peak match','The rating dial sweeps round, then the scoreline plays out.','On arriving at the slide.','S'],
+['w08-team-season','Slide 8: Team season','Every win and draw drops in and adds to the points, then your team takes its place in the table.','On arriving at the slide.','M'],
+['w09-veo','Slide 9: Match videos','The screen switches on, a goal goes in, and your recordings line up below.','On arriving at the slide.','M'],
+['w10-streak','Slide 10: Streak','One ball per game, each landing harder, and the fire climbs with them.','On arriving at the slide.','M'],
+['w11-distance','Slide 11: On the road','The team bus drives past the road signs as the miles add up.','On arriving at the slide.','M'],
+['w12-thats-a-wrap',"Slide 12: That's a wrap",'Every number from the story flies together and becomes your season card, ready to share.','On arriving at the slide.','M'],
 ['wrapped-opener','Extra: title slide','A new first slide before Overview.','Start of Wrapped.','S'],
 ['wrapped-slides','Extra: full-screen version','A bolder alternative that drops the frame and fills the screen with colour.','Instead of the framed slides.','L'],
 ['wrapped-finale','Extra: full-screen ending','The same ending for the full-screen version.','Instead of slide 12.','M']]],
@@ -99,4 +99,9 @@ export const GROUPS=[
 ['badge-shelf','Badge shelf','Badges spin in and a shine runs across the shelf.','Once per visit.','S'],
 ['settings-switches','Settings','Ball-shaped switches, including one to turn animation down or off.','On tap.','S'],
 ['admin-pipeline','Admin seeding','A ball is passed along each stage as the database job runs.','While a job runs.','M']]]
+];
+
+// Combined demos, made from requests. Kept apart so ideas 1 to 90 never change number. [group, idea, numbers it is made from]
+export const MIXES=[
+['open',['open-volley','Floodlit volley','The ball drops out of the night sky with the floodlights behind it, is volleyed first time, and flies straight into the top corner. The net is now real rope with depth, a roof and sides, and it stretches round the ball before the crest bursts out in sparks.','First visit of the day. Tap skips.','L'],[1,2]]
 ];

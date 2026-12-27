@@ -22,6 +22,7 @@ Stills go to `stills/`, clips to `out/`. With any static server running in this 
 - `scenes/` - the scenes, grouped by page. `wrapped.js` has one per Wrapped slide (`w01` to `w12`).
 - `scenes/lib.js`, `rig.js`, `three-kit.js` - shared page mock-ups, sparks, confetti and the 3D crest.
 - `gallery/ideas.js` - every idea: what happens, when it plays, how big a job it is, and which to start with.
+- `scenes/volley.js` - "Mix 1", the combined opener. Combined demos go in `MIXES` in `gallery/ideas.js`, so ideas 1 to 90 keep their numbers.
 - `gallery/build.mjs`, `pack.py` - build the gallery page from finished clips. `w-full` is `w01` to `w12` joined with ffmpeg.
 
 ## Before building any of these in the site
