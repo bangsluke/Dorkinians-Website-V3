@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect } from "react";
+import { rememberPress } from "@/lib/motion/flight";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+
+const PRESSABLE = "button, [role='button'], [role='option'], [role='tab'], [data-press]";
+
+/**
+ * Site-wide switches for the matchday look: flags on <html> for app/motion.css, and the give in every button.
+ * The press is one listener on the document, so no button has to know about it.
+ */
+export default function MotionRoot() {
+	const released = useMatchday();
+	const motionOn = useMotionOn();
+
+	useEffect(() => {
+		const root = document.documentElement;
+		if (released) root.dataset.matchday = "true";
+		else delete root.dataset.matchday;
+		if (motionOn) root.dataset.motion = "full";
+		else delete root.dataset.motion;
+	}, [released, motionOn]);
+
+	useEffect(() => {
+		if (!motionOn) return;
+		let held: { el: HTMLElement; anim: Animation; depth: number } | null = null;
+		const release = (): void => {
+			if (!held) return;
+			const { el, anim, depth } = held;
+			held = null;
+			anim.cancel();
+			el.animate([{ scale: depth }, { scale: 1 + (1 - depth) * 0.6, offset: 0.45 }, { scale: 1 }], { duration: 320, easing: "ease-out" });
+		};
+		const press = (e: PointerEvent): void => {
+			rememberPress(e.clientX, e.clientY);
+			release();
+			const el = e.target instanceof Element ? e.target.closest<HTMLElement>(PRESSABLE) : null;
+			if (!el || typeof el.animate !== "function" || el.matches(":disabled, [data-no-press]")) return;
+			// A wide row gives by the same few pixels as a small button.
+			const depth = Math.max(0.88, 1 - 9 / Math.max(el.offsetWidth, 40));
+			held = { el, depth, anim: el.animate([{ scale: 1 }, { scale: depth }], { duration: 80, easing: "ease-out", fill: "forwards" }) };
+		};
+		document.addEventListener("pointerdown", press, { passive: true, capture: true });
+		document.addEventListener("pointerup", release, { passive: true, capture: true });
+		document.addEventListener("pointercancel", release, { passive: true, capture: true });
+		return () => {
+			release();
+			document.removeEventListener("pointerdown", press, true);
+			document.removeEventListener("pointerup", release, true);
+			document.removeEventListener("pointercancel", release, true);
+		};
+	}, [motionOn]);
+
+	return null;
+}

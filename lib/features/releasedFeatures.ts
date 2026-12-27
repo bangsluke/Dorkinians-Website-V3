@@ -26,6 +26,8 @@ export const RELEASED_FEATURES = {
 	wrappedFriendliesToggle: "3.6.2",
 	/** "Share stats" button and picture cards on Player Stats, the stats menu and Profile (components/stats/share). */
 	shareStatsCard: "3.7.1",
+	/** Animations across the site, and the switch for them in Settings (components/motion, lib/motion, app/motion.css). */
+	matchdayMotion: "3.7.2",
 } as const satisfies Record<string, string>;
 
 export type ReleasedFeatureKey = keyof typeof RELEASED_FEATURES;
