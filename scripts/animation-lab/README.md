@@ -24,6 +24,7 @@ Stills go to `stills/`, clips to `out/`. With any static server running in this 
 - `gallery/ideas.js` - every idea: what happens, when it plays, how big a job it is, and which to start with.
 - `scenes/volley.js` - "Mix 1", the combined opener. Combined demos go in `MIXES` in `gallery/ideas.js`, so ideas 1 to 90 keep their numbers.
 - `gallery/build.mjs`, `pack.py` - build the gallery page from finished clips. `w-full` is `w01` to `w12` joined with ffmpeg.
+- `scenes/more1.js`, `more2.js`, `gallery/ideas-more.js` - the second gallery, ideas 101 onwards, for sections that did not move yet. `cd gallery && node collect-more.mjs` gathers the clips and builds it into `gallery2/`.
 
 ## Before building any of these in the site
 
