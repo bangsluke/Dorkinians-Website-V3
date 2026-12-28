@@ -317,7 +317,7 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 /* ---------- Waiting to be scrolled to ---------- */
 [data-mo="armed"], [data-mo="armed"] *, [data-mo="armed"] *::before, [data-mo="armed"] *::after { animation-play-state: paused !important; }
 /* These are moved by JavaScript once their section arrives. */
-[data-mo="armed"] :is(.mo-num, .sc-climb-line, .sc-climb-crest, .sc-climb-dot, .sc-steps-face, .sc-watch-digits, .sc-watch-ring, [data-stat], tr[data-me]) { opacity: 0; }
+[data-mo="armed"] :is(.mo-num, .sc-climb-line, .sc-climb-crest, .sc-climb-dot, .sc-steps-face, .sc-watch-digits, .sc-watch-ring, [data-stat], .sc-flap > span, .sc-fuse-line b, .sc-huddle-face, .sc-radar-pull, tr[data-me]) { opacity: 0; }
 
 /* ---------- Any group of numbers: a short yellow line sweeps under each one as it counts ---------- */
 html[data-matchday="true"] .mo-kpis .mo-num::after {

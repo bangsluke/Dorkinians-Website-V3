@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
+import RadarShape from "@/components/motion/RadarShape";
+import Reveal from "@/components/motion/Reveal";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import { PencilIcon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -487,8 +489,7 @@ function ComparisonStatRow({
 
 export default function Comparison() {
 	const matchday = useMatchday();
-	const motionOn = useMotionOn();
-	const radarMotion = matchday ? { isAnimationActive: motionOn, animationDuration: 650, animationEasing: "ease-out" as const } : {};
+	const radarOf = (order: number) => (matchday ? { isAnimationActive: false, shape: <RadarShape entrance='pull' order={order} count={2} /> } : {});
 	const { selectedPlayer, enterEditMode, setMainPage, playerFilters, filterData, currentStatsSubPage, cachedPlayerData, getCachedPageData, setCachedPageData, hasUnsavedFilters, isFilterSidebarOpen } = useNavigationStore();
 	
 	const [secondPlayer, setSecondPlayer] = useState<string | null>(null);
@@ -691,8 +692,9 @@ export default function Comparison() {
 			
 			return {
 				category: statMapping.displayName,
-				player1: normalizedPlayer1,
-				player2: normalizedPlayer2,
+				// A stat with no value yet sits in the middle rather than breaking the whole chart.
+				player1: Number.isFinite(normalizedPlayer1) ? normalizedPlayer1 : 0,
+				player2: Number.isFinite(normalizedPlayer2) ? normalizedPlayer2 : 0,
 				player1Raw: player1,
 				player2Raw: player2
 			};
@@ -1062,7 +1064,7 @@ export default function Comparison() {
 
 									{/* Radar Chart */}
 									{radarChartData.length > 0 ? (
-										<div className='chart-container -my-2' style={{ touchAction: 'pan-y' }}>
+										<Reveal playKey={`radar:${selectedPlayer}:${secondPlayer}:${selectedStatCategory}`} length={3600} className='chart-container -my-2' style={{ touchAction: 'pan-y' }} data-testid='comparison-radar'>
 											<ResponsiveContainer width='100%' height={300}>
 												<RadarChart 
 													data={radarChartData}
@@ -1071,7 +1073,7 @@ export default function Comparison() {
 													<PolarGrid />
 													<PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} />
 													<Radar
-														{...radarMotion}
+														{...radarOf(0)}
 														name={selectedPlayer || "Player 1"}
 														dataKey="player1"
 														stroke="#1C8841"
@@ -1079,7 +1081,7 @@ export default function Comparison() {
 														fillOpacity={0.3}
 													/>
 													<Radar
-														{...radarMotion}
+														{...radarOf(1)}
 														name={secondPlayer || "Player 2"}
 														dataKey="player2"
 														stroke="#F9ED32"
@@ -1146,7 +1148,7 @@ export default function Comparison() {
 													<Tooltip content={radarTooltip} />
 												</RadarChart>
 											</ResponsiveContainer>
-										</div>
+										</Reveal>
 									) : (
 										<div className='flex items-center justify-center h-64'>
 											<p className='text-white text-sm'>No data available for comparison</p>

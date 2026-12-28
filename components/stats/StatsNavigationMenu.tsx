@@ -6,6 +6,8 @@ import ShareStatsButton from "./share/ShareStatsButton";
 import { preloadStatsSubPages } from "./statsSubPages";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
 import { useState, useEffect, useMemo } from "react";
+import { SectionIcon } from "@/components/motion/scenes/panels";
+import { useMatchday } from "@/lib/motion/preference";
 import Button from "@/components/ui/Button";
 import { featureFlags } from "@/config-and-release/config";
 
@@ -143,6 +145,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 			return page;
 		});
 	}, [cachedPlayerData?.playerData?.impactDelta]);
+	const matchday = useMatchday();
 	// Initialize with only the current page expanded
 	const [expandedPages, setExpandedPages] = useState<Record<string, boolean>>(() => {
 		const initial: Record<string, boolean> = {
@@ -447,7 +450,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 																className='w-full p-3 bg-[var(--color-border-subtle)] hover:bg-[var(--color-surface-elevated)] text-left rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'>
 																<div className='flex items-center justify-between'>
 																	<div className='flex items-center space-x-3'>
-																		<div className='w-2 h-2 rounded-full bg-dorkinians-yellow flex-shrink-0'></div>
+																		{matchday ? <SectionIcon section={section.id} index={index} /> : <div className='w-2 h-2 rounded-full bg-dorkinians-yellow flex-shrink-0'></div>}
 																		<span className='text-sm text-[var(--color-text-primary)]'>{section.label}</span>
 																	</div>
 																	<div className='text-dorkinians-yellow-text flex-shrink-0'>

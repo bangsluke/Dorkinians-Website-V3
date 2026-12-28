@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
+import PlayerFigure from "@/components/motion/PlayerFigure";
 import { useOnReveal, useRevealState } from "@/components/motion/Reveal";
 import { CREST_FEATHERS, CREST_TEXT, CREST_YEAR } from "@/lib/motion/crestPaths";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
@@ -58,18 +59,13 @@ export function Crest({ size, className, color = "#f9ed32" }: { size: number; cl
 	);
 }
 
-/** A round player photo, or a figure in club colours when there is no photo. */
+/** A round player photo, or the floodlit figure when there is no photo. */
 export function Face({ name, size = 44, ring = "#f9ed32", className = "" }: { name: string | null | undefined; size?: number; ring?: string; className?: string }) {
 	return (
 		<span className={`sc-face ${className}`} style={{ width: size, height: size, borderColor: ring }}>
-			<svg viewBox='0 0 40 40' aria-hidden='true'>
-				<rect width='40' height='40' fill='#1c8841' />
-				<path d='M0 40 28 0H40V14L22 40Z' fill='#2ea457' opacity='.55' />
-				<path d='M8 40c0-8 5-12 12-12s12 4 12 12Z' fill='#f9ed32' />
-				<circle cx='20' cy='17' r='7.5' fill='#0d1f12' />
-			</svg>
+			<PlayerFigure name={name} crest={size >= 90} />
 			<span className='sc-face-photo'>
-				<PlayerPhoto playerName={name} size={size} className='!rounded-full !bg-transparent' />
+				<PlayerPhoto playerName={name} size={size} fallback={false} className='!rounded-full !bg-transparent' />
 			</span>
 		</span>
 	);
@@ -114,4 +110,35 @@ export function StepCount({ value, steps, start, gap, className }: { value: stri
 /** Children only while the section is arriving (balls, trails and other props that leave at the end). */
 export function WhilePlaying({ children }: { children: ReactNode }) {
 	return useRevealState() === "play" ? <>{children}</> : null;
+}
+
+/** A whole number that counts up from nothing once, `at` ms after the section arrives. Rests on `value`. */
+export function CountUp({ value, at, length = 700, className }: { value: number; at: number; length?: number; className?: string }) {
+	const ref = useRef<HTMLSpanElement>(null);
+	const latest = useRef(value);
+	useEffect(() => {
+		latest.current = value;
+	});
+	useOnReveal(() => {
+		const text = ref.current?.firstChild;
+		if (!text) return;
+		const began = performance.now() + at;
+		let raf = 0;
+		const frame = (now: number): void => {
+			const k = Math.min(1, Math.max(0, (now - began) / length));
+			text.nodeValue = Math.round(latest.current * k).toLocaleString();
+			if (k < 1) raf = requestAnimationFrame(frame);
+		};
+		text.nodeValue = "0";
+		raf = requestAnimationFrame(frame);
+		return () => {
+			cancelAnimationFrame(raf);
+			text.nodeValue = latest.current.toLocaleString();
+		};
+	});
+	return (
+		<span ref={ref} className={`tabular-nums ${className ?? ""}`}>
+			{value.toLocaleString()}
+		</span>
+	);
 }

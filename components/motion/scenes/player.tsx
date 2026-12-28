@@ -5,6 +5,8 @@ import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
 import StatTiles from "@/components/motion/StatTiles";
 import { BallShape } from "@/components/motion/Ball";
+import { finishOn } from "@/lib/motion/statFocus";
+import { fireSparks } from "@/lib/motion/particles";
 import { Burst, Crest, Face, gapFor, percent, step, StepCount } from "@/components/motion/scenes/shared";
 
 const ROW = 46;
@@ -102,11 +104,11 @@ export function DefenceShutter({ cleanSheets, tiles }: { cleanSheets: number; ti
 type MinuteStat = { label: string; short: string; minutes: number };
 const LAP = 2 * Math.PI * 86;
 
-function Watch({ stats, format }: { stats: MinuteStat[]; format: (n: number) => string }) {
+function Watch({ stats, format, finish }: { stats: MinuteStat[]; format: (n: number) => string; finish: string }) {
 	const root = useRef<HTMLDivElement>(null);
-	const known = stats.filter((s) => s.minutes > 0);
+	const known = finishOn(stats, finish);
 	const most = Math.max(...known.map((s) => s.minutes), 1);
-	const rest = known[0];
+	const rest = known[known.length - 1];
 	useOnReveal(() => {
 		const el = root.current;
 		const hand = el?.querySelector<SVGGElement>(".sc-watch-hand");
@@ -128,6 +130,8 @@ function Watch({ stats, format }: { stats: MinuteStat[]; format: (n: number) => 
 			tiles.forEach((t) => t?.removeAttribute("data-waiting"));
 			show(rest, 1);
 			hand.style.transform = "";
+			root.current?.querySelector(".sc-watch-result")?.animate?.([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: 480, easing: "ease-out" });
+			fireSparks(el.querySelector(".sc-watch-digits"), { count: 40, speed: 380 });
 		};
 		const began = performance.now() + 250;
 		let at = -1;
@@ -173,12 +177,14 @@ function Watch({ stats, format }: { stats: MinuteStat[]; format: (n: number) => 
 					<path d='M120 152 117 138 120 64 123 138Z' fill='#ff5a4f' />
 				</g>
 				<circle cx='120' cy='138' r='7' fill='#fff' />
-				<text x='120' y='186' textAnchor='middle' className='sc-watch-digits'>
-					{rest ? `${Math.round(rest.minutes).toLocaleString()}'` : "-"}
-				</text>
-				<text x='120' y='204' textAnchor='middle' className='sc-watch-label'>
-					{rest ? `per ${rest.short}` : "no minutes yet"}
-				</text>
+				<g className='sc-watch-result'>
+					<text x='120' y='186' textAnchor='middle' className='sc-watch-digits'>
+						{rest ? `${Math.round(rest.minutes).toLocaleString()}'` : "-"}
+					</text>
+					<text x='120' y='204' textAnchor='middle' className='sc-watch-label'>
+						{rest ? `per ${rest.short}` : "no minutes yet"}
+					</text>
+				</g>
 			</svg>
 			<div className='sc-tiles sc-tiles-centre mt-3'>
 				{stats.map((s) => (
@@ -192,11 +198,11 @@ function Watch({ stats, format }: { stats: MinuteStat[]; format: (n: number) => 
 	);
 }
 
-/** The watch times each stat in turn and drops the answer into its tile. */
-export function StopwatchMinutes({ stats, format }: { stats: MinuteStat[]; format: (n: number) => string }) {
+/** The watch times each stat in turn, drops the answer into its tile and finishes on the one named by `finish`. */
+export function StopwatchMinutes({ stats, format, finish }: { stats: MinuteStat[]; format: (n: number) => string; finish: string }) {
 	return (
 		<Reveal playKey={`watch:${stats.map((s) => Math.round(s.minutes)).join("/")}`} length={4000}>
-			<Watch stats={stats} format={format} />
+			<Watch stats={stats} format={format} finish={finish} />
 		</Reveal>
 	);
 }

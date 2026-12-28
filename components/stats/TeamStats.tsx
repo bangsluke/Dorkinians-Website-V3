@@ -3,6 +3,7 @@
 import StatTiles from "@/components/motion/StatTiles";
 import { FormationDots, HeadCount, MaybeFinishStamp, SeasonClimb, uniquePlayerRows, type SeasonFinish } from "@/components/motion/scenes/club";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
+import { StreakFuses } from "@/components/motion/scenes/honours";
 import Reveal from "@/components/motion/Reveal";
 import StatTable from "@/components/motion/StatTable";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -2237,6 +2238,22 @@ export default function TeamStats() {
 															i
 														</FloatingTooltipTrigger>
 													</div>
+													{matchday ? (
+														<StreakFuses
+															playKey={`team-streaks-now:${teamData.gamesPlayed}`}
+															rows={teamData.streakLeaders}
+															run='Active run'
+															range={formatStreakRange}
+															tips={{
+																wins: "Consecutive player appearances in this XI where the result is a win.",
+																unbeaten: "Consecutive player appearances in this XI without a loss (wins or draws).",
+																goalsScored: "Consecutive player appearances in this XI where that player scores at least one goal or penalty.",
+																cleanSheets: "Consecutive player appearances in this XI where the team concedes zero.",
+																noCards: "Consecutive player appearances in this XI where the player receives no yellow/red card.",
+															}}
+															tip="Current active run for this streak category."
+														/>
+													) : (
 													<StatTiles playKey={`team-streaks-now:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
 														{teamData.streakLeaders.map((row) => {
 															const tipByCategory: Record<string, string> = {
@@ -2271,6 +2288,7 @@ export default function TeamStats() {
 															);
 														})}
 													</StatTiles>
+													)}
 												</>
 											)}
 											{teamData.streakLeadersAllTime && teamData.streakLeadersAllTime.length > 0 && (
@@ -2288,6 +2306,22 @@ export default function TeamStats() {
 															i
 														</FloatingTooltipTrigger>
 													</div>
+													{matchday ? (
+														<StreakFuses
+															playKey={`team-streaks-ever:${teamData.gamesPlayed}`}
+															rows={teamData.streakLeadersAllTime}
+															run='All-time run'
+															range={formatStreakRange}
+															tips={{
+																wins: "Longest historical run of consecutive player appearances in this XI where the result is a win.",
+																unbeaten: "Longest historical run of consecutive player appearances in this XI without a loss (wins or draws).",
+																goalsScored: "Longest historical run of consecutive player appearances in this XI where that player scores at least one goal or penalty.",
+																cleanSheets: "Longest historical run of consecutive player appearances in this XI where the team concedes zero.",
+																noCards: "Longest historical run of consecutive player appearances in this XI where the player receives no yellow/red card.",
+															}}
+															tip="Longest all-time run for this streak category."
+														/>
+													) : (
 													<StatTiles playKey={`team-streaks-ever:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
 														{teamData.streakLeadersAllTime.map((row) => {
 															const tipByCategory: Record<string, string> = {
@@ -2322,6 +2356,7 @@ export default function TeamStats() {
 															);
 														})}
 													</StatTiles>
+													)}
 												</>
 											)}
 										</div>

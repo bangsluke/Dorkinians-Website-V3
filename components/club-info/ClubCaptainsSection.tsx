@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Ripple from "@/components/motion/Ripple";
+import { CaptainHuddle } from "@/components/motion/scenes/honours";
+import { useMatchday } from "@/lib/motion/preference";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import CaptainHistoryPopup from "./CaptainHistoryPopup";
@@ -23,6 +25,7 @@ const CAPTAINS_SELECTED_SEASON_KEY = "dorkinians-captains-selected-season";
 
 export default function ClubCaptainsSection({ embedded = false }: { embedded?: boolean }) {
 	const { getCachedPageData, setCachedPageData } = useNavigationStore();
+	const matchday = useMatchday();
 	const [seasons, setSeasons] = useState<string[]>([]);
 	const [selectedSeason, setSelectedSeason] = useState<string>("");
 	const [captainsData, setCaptainsData] = useState<CaptainData[]>([]);
@@ -189,7 +192,13 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 					<CaptainsTableSkeleton />
 				)}
 
-				{!loading && !appConfig.forceSkeletonView && captainsData.filter((item) => item.captain).length > 0 && (
+				{!loading && !appConfig.forceSkeletonView && captainsData.filter((item) => item.captain).length > 0 && (matchday ? (
+					<CaptainHuddle
+						playKey={selectedSeason}
+						teams={captainsData.map((item) => ({ team: item.team, captains: parseCaptains(item.captain) })).filter((t) => t.captains.length > 0)}
+						onPick={handleCaptainClick}
+					/>
+				) : (
 					<Ripple playKey={`captains:${selectedSeason}`} className='overflow-x-auto'>
 						<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 							<thead className='sticky top-0 z-10'>
@@ -232,7 +241,7 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 							</tbody>
 						</table>
 					</Ripple>
-				)}
+				))}
 
 				{!loading && !appConfig.forceSkeletonView && captainsData.length === 0 && selectedSeason && (
 					<div className='text-center mt-8'>

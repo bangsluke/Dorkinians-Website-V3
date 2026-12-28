@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import Reveal from "@/components/motion/Reveal";
+import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import { Burst, Face, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
 import { isMotionOn } from "@/lib/motion/preference";
 
@@ -154,4 +154,40 @@ export function MonthPodium({ top, playKey }: { top: { playerName: string; score
 			})}
 		</Reveal>
 	);
+}
+
+/* ---------- Previous ten weeks: the scores flap over ---------- */
+
+/** A score that flaps through a few others like an old scoreboard before it stops on its own. */
+export function FlapScore({ value, index }: { value: number; index: number }) {
+	const ref = useRef<HTMLSpanElement>(null);
+	useOnReveal(() => {
+		const el = ref.current;
+		const text = el?.firstChild;
+		if (!el || !text) return;
+		const flips = 5 + index;
+		const timers = Array.from({ length: flips }, (_, k) =>
+			setTimeout(() => {
+				text.nodeValue = String(k === flips - 1 ? value : Math.max(0, value - 30 + ((index * 17 + k * 23) % 61)));
+				el.style.opacity = "1";
+				el.animate?.([{ transform: "perspective(200px) rotateX(-80deg)" }, { transform: "perspective(200px) rotateX(0)" }], { duration: 95 });
+			}, 250 + index * 90 + k * 110),
+		);
+		el.style.opacity = "0";
+		return () => {
+			timers.forEach(clearTimeout);
+			text.nodeValue = String(value);
+			el.style.opacity = "";
+		};
+	});
+	return (
+		<span className='sc-flap'>
+			<span ref={ref}>{value}</span>
+		</span>
+	);
+}
+
+/** When the last of `count` scores has stopped, in ms. */
+export function flapEnd(count: number): number {
+	return 250 + Math.max(0, count - 1) * 90 + (4 + Math.max(0, count - 1)) * 110;
 }

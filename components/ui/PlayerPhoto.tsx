@@ -5,7 +5,9 @@ import { usePlayerPhoto } from "@/lib/hooks/usePlayerPhotos";
 import { getPlayerPhotoUrls } from "@/lib/utils/playerPhoto";
 import { cn } from "@/lib/utils/cn";
 import PlayerPhotoLightbox from "@/components/ui/PlayerPhotoLightbox";
+import PlayerFigure from "@/components/motion/PlayerFigure";
 import { landFlight } from "@/lib/motion/flight";
+import { useMatchday } from "@/lib/motion/preference";
 
 interface PlayerPhotoProps {
 	playerName: string | null | undefined;
@@ -16,14 +18,17 @@ interface PlayerPhotoProps {
 	priority?: boolean;
 	/** Called when a photo carried over from the last screen has landed here (see lib/motion/flight.ts). */
 	onLand?: () => void;
+	/** Show the floodlit figure when there is no photo. Off where the caller draws its own. */
+	fallback?: boolean;
 }
 
 /**
  * Square, rounded player photo that opens a full-screen lightbox when clicked.
- * Renders nothing when the player has no hosted photo (or while the manifest loads).
+ * A player with no hosted photo gets the floodlit figure instead (nothing on versions without it, or while the manifest loads).
  */
-export default function PlayerPhoto({ playerName, size = 96, className, priority = false, onLand }: PlayerPhotoProps) {
+export default function PlayerPhoto({ playerName, size = 96, className, priority = false, onLand, fallback = true }: PlayerPhotoProps) {
 	const photo = usePlayerPhoto(playerName);
+	const matchday = useMatchday();
 	const [open, setOpen] = useState(false);
 	// Track which thumbnail has loaded (not a boolean) so switching player re-runs the fade-in.
 	const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -55,7 +60,14 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ready, playerName]);
 
-	if (photo.status !== "ready" || !urls || !playerName || failedSrc === urls.thumb) return null;
+	if (photo.status !== "ready" || !urls || !playerName || failedSrc === urls.thumb) {
+		if (!matchday || !fallback || !playerName || photo.status === "loading") return null;
+		return (
+			<div data-testid='player-figure' className={cn("sc-figure block shrink-0 overflow-hidden rounded-xl", className)} style={{ width: size, height: size }}>
+				<PlayerFigure name={playerName} crest={size >= 90} />
+			</div>
+		);
+	}
 
 	return (
 		<>
@@ -100,6 +112,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 					thumbSrc={urls.thumb}
 					fullSrc={urls.full}
 					credit={photo.entry.credit}
+					fromRef={triggerRef}
 					onClose={close}
 				/>
 			)}

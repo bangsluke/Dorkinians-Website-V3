@@ -7,6 +7,8 @@ import { APP_VERSION } from "@/lib/config/appVersion";
 import Input, { Textarea } from "@/components/ui/Input";
 import FullscreenModalContent from "./FullscreenModalContent";
 import ModalWrapper from "./ModalWrapper";
+import { InThePost } from "@/components/motion/scenes/panels";
+import { isMotionOn, useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
@@ -20,6 +22,7 @@ type FeedbackType = "bug" | "feature";
 
 export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 	const { selectedPlayer } = useNavigationStore();
+	const matchday = useMatchday();
 	
 	// Get selectedPlayer from store or localStorage as fallback
 	const getSelectedPlayer = (): string | null => {
@@ -95,7 +98,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 					setMessage("");
 					setFeedbackType("bug");
 					setSubmitStatus("idle");
-				}, 2000);
+				}, isMotionOn() ? 4200 : 2000);
 			} else {
 				trackEvent(UmamiEvents.FeedbackSubmitted, { type: feedbackType, status: "error" });
 				setSubmitStatus("error");
@@ -157,6 +160,9 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 				</div>
 
 				{/* Scrollable content */}
+				{matchday && submitStatus === "success" ? (
+					<InThePost message={`Thank you! Your ${feedbackType === "bug" ? "bug report" : "feature request"} has been sent.`} />
+				) : (
 				<div className='flex-1 overflow-y-auto min-h-0 px-6 pt-4' style={{ WebkitOverflowScrolling: 'touch' }}>
 					{/* Type Toggle */}
 					<div className='mb-6'>
@@ -250,6 +256,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 						)}
 					</form>
 				</div>
+				)}
 
 				{/* Close Button at Bottom */}
 				<div className='flex-shrink-0 flex justify-center p-4 border-t border-[var(--color-border)]'>

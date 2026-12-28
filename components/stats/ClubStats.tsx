@@ -4,6 +4,9 @@ import StatTiles from "@/components/motion/StatTiles";
 import { HeadCount, HomeAwayMeet, PairsLink, PitchZones, TenureSteps, uniquePlayerRows } from "@/components/motion/scenes/club";
 import { Trio } from "@/components/motion/scenes/player";
 import { useNavigationStore, type TeamData } from "@/lib/stores/navigation";
+import RadarShape from "@/components/motion/RadarShape";
+import { StreakFuses } from "@/components/motion/scenes/honours";
+import { step } from "@/components/motion/scenes/shared";
 import Reveal from "@/components/motion/Reveal";
 import StatTable from "@/components/motion/StatTable";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -12,7 +15,7 @@ import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
 import { nextReplay } from "@/lib/motion/seen";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
-import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import { useMatchday } from "@/lib/motion/preference";
 import SankeyStream from "@/components/motion/SankeyStream";
 import TitleCards from "@/components/motion/TitleCards";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
@@ -1069,7 +1072,6 @@ export default function ClubStats() {
 	const matchday = useMatchday();
 	/** New filters: the numbers stay up (dimmed) and move to their new values, rather than starting the page again. */
 	const refreshing = matchday && isLoadingTeamData && teamData != null;
-	const motionOn = useMotionOn();
 	const seasonalSpringBars = useSpringBars(seasonalChartData, { tag: bestTag(seasonalSelectedStat) });
 	const distributionSpringBars = useSpringBars(positionStatsData);
 	const goalsData = useMemo(() => {
@@ -1629,7 +1631,7 @@ export default function ClubStats() {
 						<RadarChartSkeleton />
 					) : teamComparisonData.length > 0 && (
 						<div id='club-team-comparison' className='md:break-inside-avoid md:mb-4'>
-							<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+							<Reveal playKey={`teams-spin:${teamComparisonData.length}:${teamData.gamesPlayed}`} length={4600} className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 								<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Team Comparison</h3>
 								{/* Team visibility checkboxes */}
 								<div className='mb-3 flex flex-wrap gap-3 justify-center bg-white/25 rounded-lg p-2'>
@@ -1647,7 +1649,7 @@ export default function ClubStats() {
 										const color = teamColors[index % teamColors.length];
 										const isVisible = visibleTeams.has(team);
 										return (
-											<label key={team} className='flex items-center gap-2 cursor-pointer'>
+											<label key={team} className='sc-radar-team flex items-center gap-2 cursor-pointer' style={step(index, { "--gap": `${Math.min(620, 2800 / teamComparisonData.length)}ms` })}>
 												<input
 													type='checkbox'
 													checked={isVisible}
@@ -1699,8 +1701,8 @@ export default function ClubStats() {
 													const originalIndex = teamComparisonData.findIndex((t: any) => t.team === team);
 													return (
 														<Radar
-															key={matchday ? index : team}
-															{...(matchday ? { isAnimationActive: motionOn, animationDuration: 650, animationEasing: "ease-out" as const } : {})}
+															key={team}
+															{...(matchday ? { isAnimationActive: false, shape: <RadarShape entrance='spin' order={originalIndex} count={teamComparisonData.length} /> } : {})}
 															name={teamKey}
 															dataKey={teamKey}
 															stroke={teamColors[originalIndex % teamColors.length]}
@@ -1740,7 +1742,7 @@ export default function ClubStats() {
 										</RadarChart>
 									</ResponsiveContainer>
 								</div>
-							</div>
+							</Reveal>
 						</div>
 									))}
 
@@ -2946,6 +2948,22 @@ export default function ClubStats() {
 																i
 															</FloatingTooltipTrigger>
 														</div>
+														{matchday ? (
+															<StreakFuses
+																playKey={`club-streaks-now:${teamData.gamesPlayed}`}
+																rows={teamData.streakLeaders}
+																run='Active run'
+																range={formatStreakRange}
+																tips={{
+																	wins: "Consecutive games won by the player while playing for the club.",
+																	unbeaten: "Consecutive games without a loss while the player is on the pitch (wins or draws).",
+																	goalsScored: "Consecutive games where the player scores at least once (goal or penalty).",
+																	cleanSheets: "Consecutive clean sheets while the player plays.",
+																	noCards: "Consecutive games with no yellow or red card while the player plays.",
+																}}
+																tip="Current active run for this streak category."
+															/>
+														) : (
 														<StatTiles playKey={`club-streaks-now:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
 															{teamData.streakLeaders.map((row) => {
 																const tipByCategory: Record<string, string> = {
@@ -2980,6 +2998,7 @@ export default function ClubStats() {
 																);
 															})}
 														</StatTiles>
+														)}
 													</>
 												)}
 												{teamData.streakLeadersAllTime && teamData.streakLeadersAllTime.length > 0 && (
@@ -2997,6 +3016,22 @@ export default function ClubStats() {
 																i
 															</FloatingTooltipTrigger>
 														</div>
+														{matchday ? (
+															<StreakFuses
+																playKey={`club-streaks-ever:${teamData.gamesPlayed}`}
+																rows={teamData.streakLeadersAllTime}
+																run='All-time run'
+																range={formatStreakRange}
+																tips={{
+																	wins: "Longest historical run of games won by the player while playing for the club.",
+																	unbeaten: "Longest historical run of games without a loss while the player is on the pitch (wins or draws).",
+																	goalsScored: "Longest historical run of games where the player scores at least once (goal or penalty).",
+																	cleanSheets: "Longest historical run of clean sheets while the player plays.",
+																	noCards: "Longest historical run of games with no yellow or red card while the player plays.",
+																}}
+																tip="Longest all-time run for this streak category."
+															/>
+														) : (
 														<StatTiles playKey={`club-streaks-ever:${teamData.gamesPlayed}`} className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
 															{teamData.streakLeadersAllTime.map((row) => {
 																const tipByCategory: Record<string, string> = {
@@ -3031,6 +3066,7 @@ export default function ClubStats() {
 																);
 															})}
 														</StatTiles>
+														)}
 													</>
 												)}
 											</div>

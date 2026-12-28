@@ -222,6 +222,7 @@ export default function ChatbotInterface() {
 			return;
 		}
 
+		setQuestion(questionToSubmit); // An example question shows in the box while it is being answered
 		setIsLoading(true);
 		setError(null);
 		setResponse(null);
@@ -708,7 +709,7 @@ export default function ChatbotInterface() {
 									initial={{ opacity: 0, x: -20 }}
 									animate={{ opacity: 1, x: 0 }}
 									transition={{ delay: index * 0.1 }}
-									className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05]`}
+									className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05] active:bg-none active:bg-black`}
 									onClick={(e) => {
 										const ask = () => void submitQuestion(q.question, { submissionSource: "example" });
 										scrollToTop();
@@ -772,7 +773,7 @@ export default function ChatbotInterface() {
 											initial={{ opacity: 0, x: -20 }}
 											animate={{ opacity: 1, x: 0 }}
 											transition={{ delay: index * 0.1 }}
-											className='rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors w-full'
+											className='rounded-lg p-3 md:p-4 cursor-pointer bg-black border border-white/20 hover:border-yellow-400/60 transition-colors w-full'
 											onClick={() => reuseQuestion(conv.question)}>
 											<div className='flex items-start justify-between mb-2'>
 												<p className='font-medium text-white text-xs md:text-sm'>Q: {conv.question}</p>
@@ -791,7 +792,7 @@ export default function ChatbotInterface() {
 										initial={{ opacity: 0, x: -20 }}
 										animate={{ opacity: 1, x: 0 }}
 										transition={{ delay: index * 0.1 }}
-										className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05]`}
+										className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05] active:bg-none active:bg-black`}
 										onClick={(e) => {
 											const ask = () => void submitQuestion(q.question, { submissionSource: "example" });
 											scrollToTop();

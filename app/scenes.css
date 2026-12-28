@@ -350,7 +350,7 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 
 /* ---------- Home: previous conversations ---------- */
 .sc-chats { position: relative; display: grid; gap: 12px; }
-.sc-chats > button { position: relative; display: grid; justify-items: start; gap: 9px; width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; background: #1d3325; color: #fff; font-size: 15px; line-height: 1.4; text-align: left; }
+.sc-chats > button { position: relative; display: grid; justify-items: start; gap: 9px; width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; background: #000; color: #fff; font-size: 15px; line-height: 1.4; text-align: left; }
 .sc-chat-q { padding: 9px 12px; border-radius: 12px 12px 12px 3px; background: #f9ed32; color: #111; font-weight: 700; }
 .sc-chats time { justify-self: end; color: rgba(255, 255, 255, 0.7); font-size: 12px; }
 
@@ -515,11 +515,11 @@ html[data-motion="full"] .mo-sort-arrow { transition: rotate 0.3s, opacity 0.2s;
 
 /* ---------- Profile header: a ring round the photo ---------- */
 .sc-halo { position: relative; padding: 11px; }
-.sc-halo button, .sc-halo img { border-radius: 50% !important; }
+.sc-halo button, .sc-halo img, .sc-halo .sc-figure { border-radius: 50% !important; }
 .sc-halo > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; pointer-events: none; }
-.sc-halo:not(:has(img)) { display: none; }
+.sc-halo:not(:has(img, .sc-figure)) { display: none; }
 .sc-halo circle { fill: none; stroke: #f9ed32; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; }
-:is([data-mo="play"], [data-mo="armed"]).sc-halo button { animation: mo-pop 0.5s var(--mo-spring) 0.1s backwards; }
+:is([data-mo="play"], [data-mo="armed"]).sc-halo :is(button, .sc-figure) { animation: mo-pop 0.5s var(--mo-spring) 0.1s backwards; }
 :is([data-mo="play"], [data-mo="armed"]).sc-halo circle { animation: mo-draw 0.9s ease-in-out 0.45s backwards; }
 
 /* ---------- Settings: a peek at each screen ---------- */
@@ -538,7 +538,7 @@ html[data-motion="full"] .sc-peek { transition: translate 0.35s var(--mo-spring)
 @keyframes sc-peek { from { translate: 0 92px; rotate: -8deg; } }
 
 /* ---------- Asking a suggested question ---------- */
-.mo-ask { position: fixed; z-index: 10030; display: flex; align-items: center; padding: 0 16px; border: 2px solid #f9ed32; border-radius: 8px; background: #125c2b; color: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
+.mo-ask { position: fixed; z-index: 10030; display: flex; align-items: center; padding: 0 16px; border: 2px solid #f9ed32; border-radius: 8px; background: #000; color: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
 
 /* ---------- Sharing: the graphic becomes a paper plane ---------- */
 .sp { position: fixed; z-index: 110; inset: 0; display: grid; place-content: center; justify-items: center; background: rgba(8, 16, 10, 0.82); pointer-events: none; animation: mo-fade 0.2s backwards, sp-out 0.3s ease-in 3.4s forwards; }
@@ -626,3 +626,161 @@ html[data-motion="full"] .sc-peek { transition: translate 0.35s var(--mo-spring)
 .sc-week li[data-down] b { color: #fca5a5; }
 :is([data-mo="play"], [data-mo="armed"]).sc-week li { animation: sc-part-in 0.36s var(--mo-out) calc(var(--start) + var(--i) * var(--gap) - 260ms) backwards; }
 @keyframes sc-part-in { from { opacity: 0; translate: 0 -46px; scale: 1.5; } }
+
+/* ---------- Player: penalties against a keeper ---------- */
+.sc-pen { max-width: 420px; margin: 0 auto; color: #fff; }
+.sc-pen-stage { display: block; width: 100%; border-radius: 10px; }
+.sc-pen-keeper { transform-box: fill-box; transform-origin: 50% 80%; }
+.sc-pen-ball { opacity: 0; animation: sc-pen-shot 1.05s linear var(--at); }
+.sc-pen-placed { animation-name: sc-pen-place; }
+.sc-pen-badge { font-size: 46px; font-weight: 900; font-style: italic; fill: #fff; stroke-width: 9px; paint-order: stroke; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; animation: mo-pop 0.45s var(--mo-spring) var(--at) backwards, sc-out 0.3s ease-in var(--out) forwards; }
+.sc-pen-caption { font-size: 15px; font-weight: 700; fill: #fff; }
+.sc-pen-caption-act { opacity: 0; animation: sc-pen-hold var(--hold) linear var(--at); }
+@keyframes sc-out { to { opacity: 0; } }
+@keyframes sc-pen-hold { 0%, 100% { opacity: 0; } 8%, 88% { opacity: 1; } }
+@keyframes sc-pen-shot {
+	0% { opacity: 1; transform: translate(160px, 196px) scale(1.25); }
+	20% { transform: translate(var(--mx), var(--my)) scale(1.02); }
+	40% { transform: translate(var(--x), var(--y)) scale(0.8) rotate(500deg); }
+	75% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(0.8) rotate(620deg); }
+	100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.8) rotate(620deg); }
+}
+@keyframes sc-pen-place { 0% { opacity: 0; transform: translate(160px, 40px); } 40% { opacity: 1; transform: translate(160px, 172px); } 55% { transform: translate(160px, 160px); } 70%, 90% { opacity: 1; transform: translate(160px, 172px); } 100% { opacity: 0; transform: translate(160px, 172px); } }
+.sc-pen-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+.sc-pen-tiles > div { padding: 7px 3px 8px; border-top: 4px solid; border-radius: 8px; background: rgba(255, 255, 255, 0.08); text-align: center; }
+.sc-pen-tiles span { display: block; font-size: 25px; line-height: 1.15; font-weight: 800; }
+.sc-pen-tiles small { font-size: 12px; color: rgba(255, 255, 255, 0.8); }
+.sc-pen-outs { margin-top: 10px; padding: 11px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+.sc-pen-bar { display: block; height: 100%; border-radius: 9px; transform-origin: 0 50%; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-pen-bar { animation: sc-grow-x 0.7s var(--mo-out) var(--at) backwards; }
+.sc-pen-gap { margin-top: 9px; font-size: 13px; text-align: center; }
+.sc-pen-gap b { color: #f9ed32; font-size: 17px; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-pen-gap { animation: mo-pop 0.45s var(--mo-spring) var(--at) backwards; }
+
+/* ---------- Player: the best opposition ---------- */
+.sc-opp-ring { fill: none; stroke: #f9ed32; stroke-width: 2.5; }
+.sc-opp-dim { opacity: 0.22; transition: opacity 0.3s; }
+.sc-opp-card { position: absolute; z-index: 5; top: 12px; left: 62px; right: 22px; max-width: 290px; margin: 0 auto; padding: 10px 12px 11px; border: 2px solid #f9ed32; border-radius: 12px; background: rgba(9, 28, 15, 0.95); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); color: #fff; text-align: center; }
+.sc-opp-card-low { top: auto; bottom: 58px; }
+.sc-opp-card small { font-size: 12px; color: rgba(255, 255, 255, 0.8); }
+.sc-opp-card h4 { font-size: 18px; line-height: 1.2; font-weight: 800; color: #f9ed32; overflow-wrap: anywhere; }
+.sc-opp-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 5px 0 4px; }
+.sc-opp-card dd { font-size: 19px; font-weight: 800; line-height: 1.2; }
+.sc-opp-card dt { font-size: 11px; color: rgba(255, 255, 255, 0.75); }
+.sc-opp-card button { min-height: 32px; padding: 3px 12px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-opp-dim { animation: sc-opp-dim 0.4s ease-out 1.5s backwards; }
+@keyframes sc-opp-dim { from { opacity: 0.9; } }
+:is([data-mo="play"], [data-mo="armed"]) .sc-opp-ring { animation: mo-pop 0.4s var(--mo-spring) 1.5s backwards; transform-box: fill-box; transform-origin: center; }
+html[data-motion="full"] [data-mo="done"] .sc-opp-ring { animation: sc-opp-pulse 1.2s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes sc-opp-pulse { 50% { scale: 1.35; opacity: 0.35; } }
+:is([data-mo="play"], [data-mo="armed"]) .sc-opp-card { animation: mo-pop 0.5s var(--mo-spring) 1.75s backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-opp-card dl > div { animation: mo-rise 0.4s var(--mo-out) calc(var(--i) * 110ms + 2.1s) backwards; }
+html[data-motion="full"] [data-mo="done"] .sc-opp-card-again { animation: mo-pop 0.4s var(--mo-spring); }
+
+/* ---------- Radar charts ---------- */
+:is([data-mo="play"], [data-mo="armed"]) .sc-radar-spin { animation: sc-radar-spin 0.75s var(--mo-spring) calc(var(--i) * var(--gap) + 200ms) backwards, sc-radar-dim var(--dim) linear calc((var(--i) + 1) * var(--gap) + 200ms); }
+@keyframes sc-radar-spin { from { opacity: 0; rotate: -120deg; scale: 0.1; } }
+@keyframes sc-radar-dim { 12%, 80% { opacity: 0.35; } }
+:is([data-mo="play"], [data-mo="armed"]) .sc-radar-team { animation: sc-radar-team 0.5s ease-out calc(var(--i) * var(--gap) + 200ms) backwards; }
+@keyframes sc-radar-team { from { opacity: 0.3; } 45% { opacity: 1; scale: 1.25; } }
+
+/* ---------- Team of the Week: previous ten weeks ---------- */
+.sc-flap { display: inline-block; }
+.sc-flap > span { display: inline-block; font-variant-numeric: tabular-nums; }
+button.sc-week-best.sc-week-best { border-color: #f9ed32; background: rgba(249, 237, 50, 0.16); box-shadow: 0 0 0 1px #f9ed32; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-week-best { animation: sc-week-best 0.55s var(--mo-spring) var(--at) backwards; }
+@keyframes sc-week-best { from { border-color: rgba(255, 255, 255, 0.2); box-shadow: none; background: rgba(255, 255, 255, 0.05); } 45% { scale: 1.14; } }
+
+/* ---------- Club captains: the huddle ---------- */
+.sc-huddle { position: relative; overflow: hidden; display: grid; gap: 4px; max-width: 34rem; margin: 0 auto; padding: 12px; border-radius: 12px; background: repeating-linear-gradient(#1a7a3a 0 46px, #177034 46px 92px); }
+.sc-huddle-row { display: flex; align-items: center; gap: 13px; min-height: 60px; }
+.sc-huddle-faces { display: flex; flex: 0 0 auto; }
+.sc-huddle-faces > * + * { margin-left: -14px; }
+.sc-huddle-face { position: relative; z-index: 1; }
+.sc-huddle small { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+
+/* ---------- Longest streaks: the fuse ---------- */
+.sc-fuses { display: grid; gap: 4px; }
+@media (min-width: 640px) { .sc-fuses { grid-template-columns: 1fr 1fr; column-gap: 20px; } }
+.sc-fuse { padding: 5px 4px; }
+.sc-fuse-line { position: relative; height: 40px; margin-right: 34px; }
+.sc-fuse-line::before { content: ""; position: absolute; inset: 24px -30px auto 0; border-top: 3px dashed rgba(255, 255, 255, 0.18); }
+.sc-fuse-line > i { position: absolute; left: 0; top: 21px; width: var(--w); height: 8px; border-radius: 4px; background: linear-gradient(90deg, #7a3012, #e2571c 70%, #f9ed32); transform-origin: 0 50%; }
+.sc-fuse-line > span { position: absolute; left: var(--w); top: -1px; width: 33px; margin-left: -4px; }
+.sc-fuse-line svg { display: block; width: 33px; height: 41px; }
+.sc-fuse-line b { position: absolute; inset: 15px 0 auto; text-align: center; font-weight: 900; color: #111; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-fuse-line > i { animation: sc-grow-x var(--for) linear var(--at) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-fuse-line > span { animation: sc-fuse-run var(--for) linear var(--at) backwards; }
+@keyframes sc-fuse-run { from { left: 0; } }
+
+/* ---------- Achievements: medals ---------- */
+.sc-medals { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 8px; padding: 2px 0 12px; }
+.sc-medal { flex: 0 0 calc(33.33% - 8px); max-width: 120px; text-align: center; }
+.sc-medal-swing { position: relative; width: 62px; height: 118px; margin: 0 auto; transform-origin: 50% 0; }
+.sc-medal-swing > svg { position: absolute; left: 6px; top: 0; }
+.sc-medal-disc { position: absolute; left: 1px; top: 57px; display: grid; place-items: center; overflow: hidden; width: 60px; height: 60px; border: 3px solid rgba(0, 0, 0, 0.18); border-radius: 50%; color: #17120a; font-size: 24px; font-weight: 900; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35); }
+.sc-medal small { display: block; margin-top: 7px; font-size: 13px; line-height: 1.25; color: #fff; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-medal-swing { animation: sc-medal 1.25s var(--mo-out) calc(var(--i) * 180ms + 100ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-medal small { animation: mo-rise 0.4s var(--mo-out) calc(var(--i) * 180ms + 600ms) backwards; }
+@keyframes sc-medal { 0% { opacity: 0; translate: 0 -130px; rotate: 0deg; } 30% { opacity: 1; translate: 0 0; rotate: 20deg; } 50% { rotate: -14deg; } 68% { rotate: 9deg; } 84% { rotate: -5deg; } }
+
+/* ---------- Match details: the line-up runs out ---------- */
+.sc-lineup { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; min-height: 380px; padding: 16px 6px 20px; }
+.sc-lineup-pitch { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; }
+.sc-lineup-row { position: relative; display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 10px 2px; }
+.sc-lineup-player { position: relative; flex: 0 1 18.5%; min-width: 3.3rem; max-width: 6rem; }
+.sc-lineup-player > button { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.sc-lineup-shirt { width: 46px; height: 44px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
+.sc-lineup-rating { position: absolute; top: 12px; left: 50%; translate: -50% 0; min-width: 29px; padding: 0 4px; border: 1.5px solid; border-radius: 9px; font-size: 12px; line-height: 17px; font-weight: 800; text-align: center; }
+.sc-lineup-name { max-width: calc(100% + 8px); margin: 3px -4px 0; padding: 0 3px; border-radius: 5px; background: rgba(5, 22, 11, 0.78); color: #fff; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.sc-lineup-goals { position: absolute; top: -7px; left: calc(50% + 11px); display: flex; }
+.sc-lineup-ball { display: block; }
+.sc-lineup-ball + .sc-lineup-ball { margin-left: -9px; }
+.sc-lineup-assist { position: absolute; top: -6px; right: calc(50% + 12px); min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; background: #fff; color: #111; font-size: 12px; line-height: 19px; font-weight: 800; }
+:is([data-mo="play"], [data-mo="armed"]).sc-lineup { overflow: hidden; border-radius: 10px; }
+[data-mo="armed"].sc-lineup [data-shirt] { opacity: 0; }
+:is([data-mo="play"], [data-mo="armed"]) .sc-lineup-ball { animation: sc-lineup-ball 0.42s linear var(--at) backwards; }
+@keyframes sc-lineup-ball { 0% { opacity: 0; translate: 0 -120px; animation-timing-function: ease-in; } 15% { opacity: 1; } 50% { translate: 0 0; animation-timing-function: ease-out; } 75% { translate: 0 -11px; animation-timing-function: ease-in; } }
+
+/* ---------- Stats menu icons ---------- */
+.sc-menu-icon { flex: 0 0 auto; width: 24px; height: 24px; fill: none; stroke: #f9ed32; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-motion="full"] .sc-menu-icon path { stroke-dasharray: 1; animation: mo-draw 0.7s ease-in-out calc(min(var(--i), 14) * 55ms + 180ms) backwards, sc-undash 0s linear calc(min(var(--i), 14) * 55ms + 900ms) forwards; }
+@keyframes sc-undash { to { stroke-dasharray: none; } }
+html[data-motion="full"] button:active .sc-menu-icon { scale: 1.3; }
+.sc-menu-icon { transition: scale 0.18s var(--mo-spring); }
+
+/* ---------- Photo steps forward ---------- */
+.sc-frame { position: absolute; inset: 0; pointer-events: none; }
+.sc-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-frame rect { width: calc(100% - 6px); height: calc(100% - 6px); fill: none; stroke: #f9ed32; stroke-width: 6; }
+.sc-frame p { position: absolute; left: 0; right: 0; bottom: 0; padding: 46px 20px 26px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.78)); color: #fff; font-size: 24px; line-height: 1.15; font-weight: 800; }
+.sc-frame i { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.45) 50%, transparent 60%) no-repeat; opacity: 0; }
+.sc-frame-in rect { stroke-dasharray: 1; animation: mo-draw 0.7s ease-in-out 0.4s backwards; }
+.sc-frame-in p { animation: mo-rise 0.45s var(--mo-out) 0.65s backwards; }
+.sc-frame-in i { animation: sc-frame-shine 0.8s ease-in-out 1s; }
+@keyframes sc-frame-shine { from { opacity: 1; translate: -80% 0; } to { opacity: 1; translate: 80% 0; } }
+
+/* ---------- Feedback: in the post ---------- */
+.sc-post { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 56px; padding-top: 24px; color: #fff; text-align: center; }
+.sc-post-words { padding: 0 24px; }
+.sc-post-words b { display: block; font-size: 27px; line-height: 1.2; color: #f9ed32; }
+.sc-post-words p { margin-top: 6px; font-size: 15px; }
+.sc-post-box { position: relative; width: 170px; height: 330px; flex: 0 1 auto; }
+.sc-post-body { position: absolute; left: 0; right: 0; bottom: 0; height: 215px; display: grid; justify-items: center; align-content: start; gap: 22px; padding-top: 26px; border-radius: 85px 85px 0 0; background: linear-gradient(90deg, #135c2c, #1c8841 45%, #135c2c); }
+.sc-post-body > span { width: 124px; height: 13px; border-radius: 7px; background: #04100a; box-shadow: 0 0 0 4px #f9ed32; }
+.sc-post-letter { position: absolute; left: 25px; top: 135px; width: 120px; visibility: hidden; }
+.sc-post-flag { position: absolute; right: -13px; bottom: 90px; width: 8px; height: 62px; border-radius: 4px; background: #f9ed32; transform-origin: 50% 100%; }
+.sc-post-flag::after { content: ""; position: absolute; left: 0; top: 0; width: 34px; height: 22px; border-radius: 0 5px 5px 0; background: #f9ed32; }
+html[data-motion="full"] .sc-post-letter { z-index: 1; animation: sc-post-letter 1.5s linear; clip-path: inset(0 0 0 0); }
+html[data-motion="full"] .sc-post-flag { animation: sc-post-flag 0.5s var(--mo-spring) 1.5s backwards; }
+html[data-motion="full"] .sc-post-body { animation: sc-post-gulp 0.4s ease-out 1.3s; transform-origin: 50% 100%; }
+html[data-motion="full"] .sc-post-words { animation: mo-rise 0.5s var(--mo-out) 1.75s backwards; }
+@keyframes sc-post-letter {
+	0% { visibility: visible; translate: 0 -140px; scale: 2.2 2.6; opacity: 0; clip-path: inset(0 0 0 0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+	12% { opacity: 1; }
+	50% { visibility: visible; translate: 0 -70px; scale: 1 1; rotate: -5deg; clip-path: inset(0 0 0 0); animation-timing-function: ease-in; }
+	68% { translate: 0 -62px; rotate: 0deg; clip-path: inset(0 0 0 0); }
+	100% { visibility: visible; translate: 0 16px; clip-path: inset(0 0 100% 0); }
+}
+@keyframes sc-post-flag { from { rotate: 90deg; } }
+@keyframes sc-post-gulp { 40% { scale: 1.05 0.96; } 75% { scale: 0.98 1.02; } }

@@ -3,7 +3,7 @@ import { navigateToMainPage, goToClubInfoSubPage } from "../utils/testHelpers";
 import { usefulLinks } from "../../../config-and-release/config";
 
 // Club Information sub-pages (league, captains, awards, links). Many tests call test.skip when API/data leaves
-// controls hidden; captain table header stability is explicitly treated as flaky on mobile in places below.
+// controls hidden.
 // Typical flow: navigateToMainPage("club-info") for default tab, then goToClubInfoSubPage(...) for other tabs; read test.skip messages for data preconditions.
 
 const VISIBLE_USEFUL_LINK_CATEGORIES = ["official", "social", "other"] as const;
@@ -409,39 +409,36 @@ test.describe("Club Info Page Tests", () => {
 			test.skip(true, "Club Captains navigation did not stabilise in time (likely mobile nav timing).");
 			return;
 		}
-		const rows = page.locator("tbody tr");
+		const rows = page.getByTestId("captain-huddle").locator(".sc-huddle-row");
 		await expect(rows.first()).toBeVisible({ timeout: 30000 });
 		const c = await rows.count();
 		if (c < 3) {
 			test.skip(true, "Fewer than three captain rows - insufficient data for assertion.");
 			return;
 		}
-		expect(c).toBeGreaterThanOrEqual(3);
-		try {
-			await expect(page.getByRole("columnheader", { name: "Team" })).toBeVisible({ timeout: 20000 });
-			await expect(page.getByRole("columnheader", { name: "Captain" })).toBeVisible({ timeout: 20000 });
-		} catch {
-			// Some mobile runs render placeholder/blank headers when the API data hasn't settled.
-			test.skip(true, "Captain table headers not stable (likely mobile/API timing) - skipping.");
+		// Every row names its team and has at least one captain to tap.
+		for (let i = 0; i < c; i++) {
+			await expect(rows.nth(i).locator("small")).not.toBeEmpty();
+			await expect(rows.nth(i).locator(".sc-after button").first()).toBeVisible();
 		}
 	});
 
 	test("5.18. clicking a captain's name should display a modal with the captain's history", async ({ page }) => {
 		await navigateToMainPage(page, "club-info");
 		await goToClubInfoSubPage(page, "club-captains");
-		const tbl = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Captain" }) });
+		const tbl = page.getByTestId("captain-huddle");
 		if (
 			!(await tbl
 				.first()
 				.isVisible({ timeout: 35000 })
 				.catch(() => false))
 		) {
-			test.skip(true, "Captains table not visible - skipping captain history modal.");
+			test.skip(true, "Captains not visible - skipping captain history modal.");
 			return;
 		}
-		const nameBtn = tbl.locator("tbody button").first();
+		const nameBtn = tbl.locator(".sc-after button").first();
 		if (!(await nameBtn.isVisible({ timeout: 5000 }).catch(() => false))) {
-			test.skip(true, "No clickable captain name in table - skipping.");
+			test.skip(true, "No clickable captain name - skipping.");
 			return;
 		}
 		await nameBtn.click({ force: true });
@@ -455,17 +452,17 @@ test.describe("Club Info Page Tests", () => {
 	test("5.19. clicking 'Close' or 'X' should close the captain's history modal", async ({ page }) => {
 		await navigateToMainPage(page, "club-info");
 		await goToClubInfoSubPage(page, "club-captains");
-		const tbl = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Captain" }) });
+		const tbl = page.getByTestId("captain-huddle");
 		if (
 			!(await tbl
 				.first()
 				.isVisible({ timeout: 35000 })
 				.catch(() => false))
 		) {
-			test.skip(true, "Captains table not visible - skipping captain modal close test.");
+			test.skip(true, "Captains not visible - skipping captain modal close test.");
 			return;
 		}
-		const nameBtn = tbl.locator("tbody button").first();
+		const nameBtn = tbl.locator(".sc-after button").first();
 		if (!(await nameBtn.isVisible({ timeout: 5000 }).catch(() => false))) {
 			test.skip(true, "No clickable captain name - skipping.");
 			return;

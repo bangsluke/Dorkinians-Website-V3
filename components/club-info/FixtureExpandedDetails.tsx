@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { buildMatchRatingBreakdown } from "@/lib/utils/matchRatingBreakdown";
 import { matchRatingCircleStyle, playerSurnameOrAfterFirstName } from "@/lib/utils/matchRatingDisplay";
+import { LineupRunsOut } from "@/components/motion/scenes/match";
+import { useMatchday } from "@/lib/motion/preference";
 import VeoWatchMatchButtons from "./VeoWatchMatchButtons";
 import { HoverTooltip, TooltipSurface } from "@/components/ui/Tooltip";
 
@@ -140,6 +142,7 @@ export default function FixtureExpandedDetails({
 	suppressVeoLink = false,
 	testIdPrefix,
 }: FixtureExpandedDetailsProps) {
+	const matchday = useMatchday();
 	const [showLineupTable, setShowLineupTable] = useState(false);
 	const [activeTooltipPlayer, setActiveTooltipPlayer] = useState<string | null>(null);
 
@@ -229,7 +232,56 @@ export default function FixtureExpandedDetails({
 		</div>
 	);
 
-	const formationGraphic = (
+	const togglePlayer = (name: string) => setActiveTooltipPlayer((prev) => (prev === name ? null : name));
+	const ratingTooltip = (player: FixtureLineupPlayer) => {
+		if (activeTooltipPlayer !== player.playerName) return null;
+		const breakdown = breakdownForPlayer(player);
+		return (
+		<TooltipSurface
+			className='absolute left-1/2 top-full z-20 mt-1 w-64 -translate-x-1/2 text-left'
+			data-testid={`${testIdPrefix}-rating-tooltip`}>
+			<p className='font-semibold text-white/90 mb-1'>{player.playerName}</p>
+			<p className='mb-1 text-white/80'>
+				Rating: <span className='font-semibold'>{breakdown.final.toFixed(1)}</span>
+			</p>
+			<p className='mb-1 text-white/70'>Position: {breakdown.position}</p>
+			<ul className='space-y-0.5 max-h-32 overflow-y-auto'>
+				{breakdown.lines.map((line, idx) => (
+					<li key={`${line.label}-${idx}`} className='flex justify-between gap-2'>
+						<span className='text-white/70'>{line.label}</span>
+						<span className='font-medium text-white/90'>
+							{line.delta > 0 ? "+" : ""}
+							{line.delta.toFixed(1)}
+						</span>
+					</li>
+				))}
+			</ul>
+		</TooltipSurface>
+		);
+	};
+
+	const formationGraphic = matchday ? (
+		<LineupRunsOut
+			playKey={testIdPrefix}
+			testId={testIdPrefix}
+			onPick={togglePlayer}
+			renderPick={(name) => {
+				const player = starters.find((p) => p.playerName === name);
+				return player ? ratingTooltip(player) : null;
+			}}
+			rows={FORMATION_ROW_ORDER.map((rowKey) =>
+				formationRows[rowKey].map((player) => ({
+					name: player.playerName,
+					shortName: playerSurnameOrAfterFirstName(player.playerName),
+					goals: player.goals + player.penaltiesScored,
+					assists: player.assists,
+					rating: displayRating(player),
+					ratingStyle: matchRatingCircleStyle(displayRatingValue(player)),
+					keeper: rowKey === "GK",
+				})),
+			).filter((row) => row.length > 0)}
+		/>
+	) : (
 		<div
 			className='mt-2 flex min-h-[160px] w-full flex-col gap-5 rounded-lg bg-emerald-950/25 px-2 py-5 sm:px-4'
 			data-testid={`${testIdPrefix}-formation`}>
@@ -239,8 +291,6 @@ export default function FixtureExpandedDetails({
 				return (
 					<div key={rowKey} className='mx-auto flex w-full flex-wrap items-end justify-center gap-x-1 gap-y-4 sm:gap-x-2'>
 						{rowPlayers.map((player, pi) => {
-							const isActive = activeTooltipPlayer === player.playerName;
-							const breakdown = breakdownForPlayer(player);
 							const ratingText = displayRating(player);
 							const ratingNum = displayRatingValue(player);
 							const circleStyle = matchRatingCircleStyle(ratingNum);
@@ -251,7 +301,7 @@ export default function FixtureExpandedDetails({
 									className='relative flex w-[18%] min-w-[3.1rem] max-w-[5.5rem] flex-shrink-0 flex-col items-center gap-1 sm:min-w-[3.5rem]'>
 									<button
 										type='button'
-										onClick={() => setActiveTooltipPlayer((prev) => (prev === player.playerName ? null : player.playerName))}
+										onClick={() => togglePlayer(player.playerName)}
 										style={circleStyle}
 										className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-solid text-xs font-bold shadow-sm transition-opacity hover:opacity-90'
 										data-testid={`${testIdPrefix}-formation-player`}>
@@ -262,28 +312,7 @@ export default function FixtureExpandedDetails({
 											{shortName}
 										</span>
 									</HoverTooltip>
-									{isActive ? (
-										<TooltipSurface
-											className='absolute left-1/2 top-full z-20 mt-1 w-64 -translate-x-1/2 text-left'
-											data-testid={`${testIdPrefix}-rating-tooltip`}>
-											<p className='font-semibold text-white/90 mb-1'>{player.playerName}</p>
-											<p className='mb-1 text-white/80'>
-												Rating: <span className='font-semibold'>{breakdown.final.toFixed(1)}</span>
-											</p>
-											<p className='mb-1 text-white/70'>Position: {breakdown.position}</p>
-											<ul className='space-y-0.5 max-h-32 overflow-y-auto'>
-												{breakdown.lines.map((line, idx) => (
-													<li key={`${line.label}-${idx}`} className='flex justify-between gap-2'>
-														<span className='text-white/70'>{line.label}</span>
-														<span className='font-medium text-white/90'>
-															{line.delta > 0 ? "+" : ""}
-															{line.delta.toFixed(1)}
-														</span>
-													</li>
-												))}
-											</ul>
-										</TooltipSurface>
-									) : null}
+									{ratingTooltip(player)}
 								</div>
 							);
 						})}

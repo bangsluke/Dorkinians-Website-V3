@@ -23,8 +23,8 @@ import { trackEvent } from "@/lib/utils/trackEvent";
 import RollingNumber from "@/components/motion/RollingNumber";
 import Reveal from "@/components/motion/Reveal";
 import { ChalkLines, StarCover } from "@/components/motion/scenes/picks";
-import { step } from "@/components/motion/scenes/shared";
-import { settle, useWeekChange } from "@/components/motion/scenes/week";
+import { Burst, step } from "@/components/motion/scenes/shared";
+import { flapEnd, FlapScore, settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
 
 interface MatchDetailWithSummary extends MatchDetail {
@@ -804,6 +804,8 @@ export default function TeamOfTheWeek() {
 			.slice(0, 10);
 	}, [weeks, selectedWeek]);
 
+	const bestPreviousWeek = previousTenWeeks.reduce<Week | null>((best, w) => (Number(w.totwScore || 0) > Number(best?.totwScore || 0) ? w : best), null);
+
 	const showPreviousWeeksStrip =
 		!isAllTimeSelected && !isSeasonTOTWSelected && selectedWeek > 0 && previousTenWeeks.length > 0;
 
@@ -1377,8 +1379,12 @@ export default function TeamOfTheWeek() {
 					{showPreviousWeeksStrip && (
 						<div id='totw-previous-weeks-strip' data-testid='totw-previous-weeks-strip' className='mb-6 lg:mb-0 min-w-0 mt-2 lg:mt-0'>
 							<h3 className='text-center lg:text-left text-gray-200 font-semibold text-xs md:text-sm mb-2'>Previous 10 Weeks</h3>
-							<div className='grid grid-cols-5 md:grid-cols-10 lg:grid-cols-2 gap-2'>
-								{previousTenWeeks.map((weekItem) => (
+							<Reveal
+								playKey={`totw-strip:${previousTenWeeks.map((w) => `${w.week}-${w.totwScore}`).join("/")}`}
+								length={flapEnd(previousTenWeeks.length) + 900}
+								className='grid grid-cols-5 md:grid-cols-10 lg:grid-cols-2 gap-2'
+								style={step(0, { "--at": `${flapEnd(previousTenWeeks.length) + 60}ms` })}>
+								{previousTenWeeks.map((weekItem, weekIndex) => (
 									<button
 										key={weekItem.week}
 										type='button'
@@ -1387,16 +1393,22 @@ export default function TeamOfTheWeek() {
 										onClick={() => {
 											setSelectedWeek(weekItem.week);
 										}}
-										className='rounded-md border border-white/20 bg-white/5 hover:bg-white/10 transition-colors px-1 py-1.5 text-center'
+										className={`rounded-md border border-white/20 bg-white/5 hover:bg-white/10 transition-colors px-1 py-1.5 text-center ${matchday && weekItem === bestPreviousWeek ? "sc-week-best" : ""}`}
 										aria-label={`Open Team of the Week for week ${weekItem.week}`}>
 										<p className='text-[10px] md:text-xs lg:text-[10px] text-white/80'>W{weekItem.week}</p>
 										<p className='text-sm md:text-base lg:text-sm font-semibold text-dorkinians-yellow leading-tight'>
-											{Math.round(Number(weekItem.totwScore || 0))}
+											{matchday ? <FlapScore value={Math.round(Number(weekItem.totwScore || 0))} index={weekIndex} /> : Math.round(Number(weekItem.totwScore || 0))}
 										</p>
 										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{weekItem.dateLookup || ""}</p>
+										{matchday && weekItem === bestPreviousWeek ? <Burst at={flapEnd(previousTenWeeks.length) + 120} count={36} speed={420} /> : null}
 									</button>
 								))}
-							</div>
+								{matchday && bestPreviousWeek ? (
+									<p className='sc-after col-span-full text-center text-xs md:text-sm text-gray-200' style={step(0)}>
+										Best: week {bestPreviousWeek.week} with <b className='text-dorkinians-yellow'>{Math.round(Number(bestPreviousWeek.totwScore || 0))}</b>
+									</p>
+								) : null}
+							</Reveal>
 						</div>
 					)}
 				</div>

@@ -12,6 +12,9 @@ import DistanceDrive from "@/components/motion/DistanceDrive";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
 import StreakFlame from "@/components/motion/Streaks";
 import { nextReplay } from "@/lib/motion/seen";
+import { mainMinuteStat } from "@/lib/motion/statFocus";
+import { KeeperDives } from "@/components/motion/scenes/penalty";
+import { MedalsDrop } from "@/components/motion/scenes/honours";
 import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
@@ -1522,7 +1525,8 @@ function MinutesPerStatsSection({
 	cleanSheets,
 	gk,
 	gkMinutes,
-	saves
+	saves,
+	finish
 }: {
 	minutes: number;
 	allGoalsScored: number;
@@ -1533,6 +1537,8 @@ function MinutesPerStatsSection({
 	gk?: number;
 	gkMinutes?: number;
 	saves?: number;
+	/** The stat the graphic finishes on, chosen by position. */
+	finish: string;
 }) {
 	const matchday = useMatchday();
 	// Calculate minutes per stat
@@ -1554,6 +1560,7 @@ function MinutesPerStatsSection({
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Minutes per Stats</h3>
 				<StopwatchMinutes
+					finish={finish}
 					format={formatMinutesPerStat}
 					stats={[
 						{ label: "Minutes per Goal", short: "goal", minutes: minutesPerGoal },
@@ -3549,13 +3556,13 @@ export default function PlayerStats() {
 														{item.name}
 													</div>
 													<div className='text-white font-bold text-xl md:text-2xl'>
-														<RollingNumber value={(item as any).isString ? String(item.value) : (() => {
+														<RollingNumber className={(item as any).isForm ? "whitespace-nowrap" : undefined} value={(item as any).isString ? String(item.value) : (() => {
 															if ((item as any).isForm) {
 																const v = item.value as number | null | undefined;
 																if (v == null) return "-";
 																const trend = formSummary?.formTrend || "stable";
 																const arrow = trend === "rising" ? "↑" : trend === "declining" ? "↓" : "→";
-																return `${v.toFixed(1)} ${arrow}`;
+																return `${v.toFixed(1)}\u00a0${arrow}`;
 															}
 															if ((item as any).isPer90 && toNumber(playerData!.minutes) < 360) {
 																return "Min. 360";
@@ -4369,6 +4376,20 @@ export default function PlayerStats() {
 			{/* Penalty Stats Custom Visualization */}
 			{(toNumber(validPlayerData.penaltiesScored) > 0 || toNumber(validPlayerData.penaltiesMissed) > 0 || toNumber(validPlayerData.penaltiesSaved) > 0 || toNumber(validPlayerData.penaltiesConceded) > 0 || toNumber(validPlayerData.penaltyShootoutPenaltiesScored) > 0 || toNumber(validPlayerData.penaltyShootoutPenaltiesMissed) > 0 || toNumber(validPlayerData.penaltyShootoutPenaltiesSaved) > 0) && (
 				<div id='penalty-stats' className='md:break-inside-avoid md:mb-4'>
+				{matchday ? (
+					<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+						<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Penalty Stats</h3>
+						<KeeperDives
+							scored={toNumber(validPlayerData.penaltiesScored)}
+							missed={toNumber(validPlayerData.penaltiesMissed)}
+							saved={toNumber(validPlayerData.penaltiesSaved)}
+							conceded={toNumber(validPlayerData.penaltiesConceded)}
+							shootoutScored={toNumber(validPlayerData.penaltyShootoutPenaltiesScored)}
+							shootoutMissed={toNumber(validPlayerData.penaltyShootoutPenaltiesMissed)}
+							shootoutSaved={toNumber(validPlayerData.penaltyShootoutPenaltiesSaved)}
+						/>
+					</div>
+				) : (
 				<PenaltyStatsVisualization
 					scored={toNumber(validPlayerData.penaltiesScored)}
 					missed={toNumber(validPlayerData.penaltiesMissed)}
@@ -4378,6 +4399,7 @@ export default function PlayerStats() {
 					penaltyShootoutMissed={toNumber(validPlayerData.penaltyShootoutPenaltiesMissed)}
 					penaltyShootoutSaved={toNumber(validPlayerData.penaltyShootoutPenaltiesSaved)}
 				/>
+				)}
 				</div>
 			)}
 
@@ -4394,6 +4416,7 @@ export default function PlayerStats() {
 					gk={toNumber(validPlayerData.gk || 0)}
 					gkMinutes={toNumber(validPlayerData.gkMinutes || 0)}
 					saves={toNumber(validPlayerData.saves || 0)}
+					finish={mainMinuteStat({ gk: toNumber(validPlayerData.gk), def: toNumber(validPlayerData.def), mid: toNumber(validPlayerData.mid), fwd: toNumber(validPlayerData.fwd) })}
 				/>
 				</div>
 			)}
@@ -4404,6 +4427,7 @@ export default function PlayerStats() {
 					title='Player Recordings'
 					subtitle='Matches you played in that have a recording link, for your current filters.'
 					fixtures={playerRecordings}
+					collapseAfter={15}
 					testIdPrefix='player-recording'
 				/>
 			)}
@@ -4679,22 +4703,16 @@ export default function PlayerStats() {
 							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>Achievements</h4>
 							
 							{matchday ? (
-								<StatTiles playKey={`achievements:${selectedPlayer}`} className='sc-tiles mb-3'>
-									{[
+								<MedalsDrop
+									playKey={selectedPlayer ?? ""}
+									medals={[
 										["Team of the Week", awardsData?.totwCount],
 										["Star Man", awardsData?.starManCount],
 										["Top 5 Players of the Month", awardsData?.playerOfMonthCount],
 										["Player of the Month", awardsData?.playerOfMonthFirstCount],
 										["Team of the Season", awardsData?.totsCount],
-									].map(([label, count]) => (
-										<div key={String(label)}>
-											<small>{label}</small>
-											<b className='text-dorkinians-yellow'>
-												<RollingNumber value={Number(count) || 0} />
-											</b>
-										</div>
-									))}
-								</StatTiles>
+									].map(([label, count]) => ({ label: String(label), count: Number(count) || 0 }))}
+								/>
 							) : (
 								<>
 							{/* TOTW Count */}

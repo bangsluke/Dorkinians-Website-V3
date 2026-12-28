@@ -4,7 +4,9 @@ import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Responsive
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Reveal, { useRevealState } from "@/components/motion/Reveal";
+import { step } from "@/components/motion/scenes/shared";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import { bestOpposition } from "@/lib/motion/statFocus";
 import { ScatterChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 
@@ -22,10 +24,10 @@ interface OppositionPerformanceScatterProps {
 	isLoading?: boolean;
 }
 
-type BurstDotProps = { cx?: number; cy?: number; index?: number; count: number; xAxis?: { x: number; width: number }; yAxis?: { y: number; height: number } };
+type BurstDotProps = { cx?: number; cy?: number; index?: number; count: number; dimmed?: boolean; best?: boolean; xAxis?: { x: number; width: number }; yAxis?: { y: number; height: number } };
 
 /** A bubble that bursts out from the middle of the chart to its place. */
-function BurstDot({ cx = 0, cy = 0, index = 0, count, xAxis, yAxis }: BurstDotProps) {
+function BurstDot({ cx = 0, cy = 0, index = 0, count, dimmed, best, xAxis, yAxis }: BurstDotProps) {
 	const motionOn = useMotionOn();
 	const state = useRevealState();
 	const [settled] = useState(() => state === "done");
@@ -37,8 +39,36 @@ function BurstDot({ cx = 0, cy = 0, index = 0, count, xAxis, yAxis }: BurstDotPr
 			animate={waiting ? middle : { x: 0, y: 0, scale: 1 }}
 			whileTap={motionOn ? { scale: 1.5 } : undefined}
 			transition={motionOn ? { type: "spring", stiffness: 130, damping: 13, delay: (index / Math.max(count, 1)) * 0.6 } : { duration: 0 }}>
-			<circle cx={cx} cy={cy} r={10} fill='#f9ed32' opacity={0.9} stroke='rgba(15, 15, 15, 0.45)' strokeWidth={1} />
+			{best ? <circle className='sc-opp-ring' cx={cx} cy={cy} r={18} /> : null}
+			<circle className={dimmed ? "sc-opp-dim" : best ? "sc-opp-best" : undefined} cx={cx} cy={cy} r={best ? 13 : 10} fill='#f9ed32' opacity={0.9} stroke={best ? "#fff" : "rgba(15, 15, 15, 0.45)"} strokeWidth={best ? 2.5 : 1} />
 		</motion.g>
+	);
+}
+
+/** What makes the best opposition the best, laid over the emptier half of the chart until it is cleared. */
+function BestCard({ best, low, again, onClear }: { best: OppositionPerformanceData; low: boolean; again: boolean; onClear: () => void }) {
+	const facts = [
+		["Games", best.appearances],
+		["Goals", best.goals],
+		["Assists", best.assists],
+		["A game", ((best.goals + best.assists) / best.appearances).toFixed(1)],
+	];
+	return (
+		<div className={`sc-opp-card ${low ? "sc-opp-card-low" : ""} ${again ? "sc-opp-card-again" : ""}`} data-testid='best-opposition' onClick={(e) => e.stopPropagation()}>
+			<small>Best opposition</small>
+			<h4>{best.name}</h4>
+			<dl>
+				{facts.map(([label, value], i) => (
+					<div key={label} style={step(i)}>
+						<dd>{value}</dd>
+						<dt>{label}</dt>
+					</div>
+				))}
+			</dl>
+			<button type='button' onClick={onClear} data-testid='best-opposition-clear'>
+				Clear and explore
+			</button>
+		</div>
 	);
 }
 
@@ -72,6 +102,9 @@ const scatterTooltip = ({ active, payload }: any) => {
 
 export default function OppositionPerformanceScatter({ data, isLoading }: OppositionPerformanceScatterProps) {
 	const matchday = useMatchday();
+	// Which player's best opposition has been cleared, so another player's shows again.
+	const [cleared, setCleared] = useState<string | null>(null);
+	const [again, setAgain] = useState(false);
 	if (isLoading) {
 		return (
 			<ScatterChartSkeleton />
@@ -89,14 +122,37 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 		y: item.assistsPerApp,
 	}));
 
+	const best = matchday ? bestOpposition(scatterData) : null;
+	const bestKey = best ? `${best.name}:${best.appearances}:${best.goals}:${best.assists}` : null;
+	const showBest = best != null && cleared !== bestKey;
+	// Drawn last, so it sits on top of any it shares a spot with.
+	if (best) scatterData.push(...scatterData.splice(scatterData.indexOf(best), 1));
+	const assistRates = data.map((d) => d.assistsPerApp);
+	const lowest = Math.min(...assistRates);
+	const bestIsHigh = best != null && best.assistsPerApp - lowest > (Math.max(...assistRates) - lowest) / 2;
+
 	return (
 		<div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6">
-			<h3 className="text-white font-semibold text-sm md:text-base mb-4">Opposition Performance</h3>
+			<div className='mb-4 flex min-h-7 items-center justify-between gap-3'>
+				<h3 className="text-white font-semibold text-sm md:text-base">Opposition Performance</h3>
+				{best && !showBest ? (
+					<button
+						type='button'
+						className='text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white'
+						onClick={() => {
+							setAgain(true);
+							setCleared(null);
+						}}
+						data-testid='best-opposition-show'>
+						Show the best
+					</button>
+				) : null}
+			</div>
 			{/* Desktop (lg+): a little shorter so the two-column layout is not dominated by this card (P2). */}
-			<Reveal playKey='opposition-scatter' className='chart-container h-[320px] lg:h-[280px]' style={{ touchAction: 'pan-y' }}>
+			<Reveal playKey='opposition-scatter' length={3400} className='chart-container relative h-[320px] lg:h-[280px]' style={{ touchAction: 'pan-y' }} onClick={() => setCleared(bestKey)}>
 				<ResponsiveContainer width='100%' height='100%'>
 					<ScatterChart
-						margin={{ top: 10, right: 20, bottom: 20, left: 0 }}
+						margin={{ top: matchday ? 26 : 10, right: 20, bottom: 20, left: 0 }}
 					>
 						<CartesianGrid strokeDasharray='3 3' stroke='rgba(255, 255, 255, 0.1)' />
 						<XAxis
@@ -127,7 +183,7 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 							{...(matchday ? { isAnimationActive: false } : {})}
 							shape={(props: any) => {
 								const { cx, cy } = props;
-								if (matchday) return <BurstDot {...props} count={scatterData.length} />;
+								if (matchday) return <BurstDot {...props} count={scatterData.length} best={showBest && props.name === best.name} dimmed={showBest && props.name !== best.name} />;
 								return (
 									<circle
 										cx={cx}
@@ -143,6 +199,7 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 						/>
 					</ScatterChart>
 				</ResponsiveContainer>
+				{showBest ? <BestCard best={best} low={bestIsHigh} again={again} onClear={() => setCleared(bestKey)} /> : null}
 			</Reveal>
 		</div>
 	);

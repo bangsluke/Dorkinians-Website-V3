@@ -273,15 +273,16 @@ export default function RecordingsSection({
 					</tbody>
 				</table>
 			</div>
-			{collapsed ? (
+			{collapsed || (expanded && collapseAfter != null && visibleTotal > collapseAfter) ? (
 				<div className='mt-2 flex justify-center'>
 					<button
 						type='button'
 						className='text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white md:text-sm'
-						onClick={() => setExpanded(true)}
+						onClick={() => setExpanded(collapsed)}
+						aria-expanded={!collapsed}
 						data-testid={`${testIdPrefix}-see-all`}
 					>
-						See all ({visibleTotal})
+						{collapsed ? `See all (${visibleTotal})` : "Show fewer"}
 					</button>
 				</div>
 			) : null}
