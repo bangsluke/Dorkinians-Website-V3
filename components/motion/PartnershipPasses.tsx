@@ -9,9 +9,14 @@ type Partner = { name: string; matches: number; winRate: number };
 export type PartnerMeasure = "bestWinRate" | "mostGames";
 const LEG = 0.34;
 
-function surname(name: string): string {
+/** How far along the trail the number sits, from you to them. */
+const VALUE_AT = 0.57;
+
+/** The surname, or only the last part of a long one: "La Trobe Roberts" runs into the next player. */
+export function surname(name: string): string {
 	const parts = name.trim().split(/\s+/);
-	return parts.length > 1 ? parts.slice(1).join(" ") : name;
+	const last = parts.slice(1).join(" ");
+	return last.length > 11 ? parts[parts.length - 1] : last || name;
 }
 
 function initials(name: string): string {
@@ -70,10 +75,26 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 						</text>
 					</motion.g>
 					<text y='-21' fill='#fff' fontSize='10' fontWeight='600' textAnchor='middle' paintOrder='stroke' stroke='#17622f' strokeWidth='3'>
-						{surname(s.name)} · <tspan fill='#f9ed32' fontWeight='800'>{label(s)}</tspan>
+						{surname(s.name)}
 					</text>
 				</g>
 			))}
+			{spots.map((s, i) => {
+				const wide = label(s).length * 6.6 + 11;
+				return (
+					<g key={`v-${s.name}`} transform={`translate(${me.x + (s.x - me.x) * VALUE_AT} ${me.y + (s.y - me.y) * VALUE_AT})`} data-testid='partnership-value'>
+						<motion.g
+							initial={motionOn && state !== "done" ? { scale: 0 } : false}
+							animate={waiting ? { scale: 0 } : { scale: motionOn && state === "play" ? [0, 1.25, 1] : 1 }}
+							transition={motionOn ? { duration: 0.34, delay: 0.2 + i * LEG * 2 + LEG } : { duration: 0 }}>
+							<rect x={-wide / 2} y='-8.5' width={wide} height='17' rx='8.5' fill='#f9ed32' />
+							<text fill='#0f0f0f' fontSize='11' fontWeight='800' textAnchor='middle' dominantBaseline='central'>
+								{label(s)}
+							</text>
+						</motion.g>
+					</g>
+				);
+			})}
 			<circle cx={me.x} cy={me.y} r='19' fill='#f9ed32' stroke='#0f0f0f' strokeWidth='2' />
 			<text x={me.x} y={me.y} fill='#0f0f0f' fontSize='13' fontWeight='800' textAnchor='middle' dominantBaseline='central'>
 				{initials(player)}

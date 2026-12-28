@@ -15,7 +15,7 @@ import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
 import { nextReplay } from "@/lib/motion/seen";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
-import { pourTiles } from "@/lib/motion/pour";
+import { pour } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
 import SankeyStream from "@/components/motion/SankeyStream";
 import TitleCards from "@/components/motion/TitleCards";
@@ -1486,7 +1486,7 @@ export default function ClubStats() {
 						size="sm"
 						onClick={() => {
 							const next = !isDataTableMode;
-							(next ? pourTiles : (go: () => void) => go())(() => setIsDataTableMode(next));
+							pour(next, () => setIsDataTableMode(next));
 						}}
 						className='underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}

@@ -11,7 +11,7 @@
 .sc-big { font-weight: 900; font-style: italic; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; padding-right: 0.08em; }
 .sc-big .mo-num { padding-right: 0.12em; margin-right: -0.12em; }
 .sc-total { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 4px 14px; border-radius: 9px; background: #f9ed32; color: #0f0f0f; font-weight: 900; font-style: italic; font-size: 18px; }
-.sc-total-number { font-size: 38px; line-height: 1; letter-spacing: -0.04em; padding-right: 3px; transform-origin: 100% 50%; }
+.sc-total-number { font-size: 38px; line-height: 1; letter-spacing: -0.04em; padding: 0.06em 0.16em 0.06em 0.06em; margin-right: -0.08em; transform-origin: 100% 50%; }
 .sc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; color: #fff; }
 .sc-tiles > div { padding: 9px 11px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); }
 .sc-tiles small { display: block; font-size: 11px; line-height: 1.25; color: rgba(255, 255, 255, 0.75); }

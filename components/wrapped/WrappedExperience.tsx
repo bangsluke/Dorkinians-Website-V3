@@ -17,6 +17,7 @@ import { useSearchParams } from "next/navigation";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { toBlob } from "html-to-image";
+import { paintSvgs } from "@/lib/motion/still";
 import { getPlayerProfileHref } from "@/lib/profile/slug";
 import { featureFlags } from "@/config-and-release/config";
 import { getPublicSiteRoot } from "@/lib/utils/publicSiteUrl";
@@ -609,6 +610,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 			finishSlide();
 			setIsCapturingShare(true);
 			await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+			const unpaint = paintSvgs(el);
 			const blob = await toBlob(el, {
 				pixelRatio: 2,
 				backgroundColor: "#141a10",
@@ -618,7 +620,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 						node instanceof HTMLElement &&
 						node.dataset.wrappedNoShare === "true"
 					),
-			});
+			}).finally(unpaint);
 			if (!blob) return;
 			const fname = `${formatWrappedShareFilename(data.playerName, data.season, currentSlideId)}.png`;
 			const file = new File([blob], fname, { type: "image/png" });

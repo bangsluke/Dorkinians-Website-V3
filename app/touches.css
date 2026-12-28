@@ -104,10 +104,10 @@ html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(9) { --f: 
 @keyframes mo-flap-down { 0% { opacity: 0; transform: perspective(500px) rotateX(-95deg); } 65% { opacity: 1; transform: perspective(500px) rotateX(14deg); } 100% { transform: perspective(500px) rotateX(0deg); } }
 
 /* ---------- Tiles becoming table rows ---------- */
-.mo-pour { position: fixed; z-index: 10030; display: flex; align-items: center; gap: 14px; padding: 0 14px; overflow: hidden; border-radius: 9px; background: #2b5a3b; color: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); pointer-events: none; }
-.mo-pour > img { width: 30px; height: 30px; flex: 0 0 auto; }
-.mo-pour > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.mo-pour > b { flex: 0 0 auto; font-size: 19px; color: #f9ed32; font-variant-numeric: tabular-nums; }
+.mo-pour { position: fixed; z-index: 10030; overflow: hidden; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); pointer-events: none; white-space: nowrap; }
+.mo-pour > * { position: absolute; max-width: none; }
+.mo-pour > img { object-fit: contain; }
+.mo-pour > span { line-height: 1; translate: 0 -50%; }
 
 /* ---------- Charts: the tapped bar and its box ---------- */
 html[data-matchday="true"] .recharts-tooltip-wrapper [role="tooltip"] { position: relative; border: 2px solid #f9ed32; transform-origin: 50% 100%; }

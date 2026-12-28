@@ -26,6 +26,10 @@ import { ChalkLines, StarCover } from "@/components/motion/scenes/picks";
 import { Burst, step } from "@/components/motion/scenes/shared";
 import { flapEnd, FlapScore, settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
+import { paintSvgs } from "@/lib/motion/still";
+
+/** Room round the shared picture, in pixels. */
+const SHARE_EDGE = 16;
 
 interface MatchDetailWithSummary extends MatchDetail {
 	matchSummary?: string | null;
@@ -812,12 +816,17 @@ export default function TeamOfTheWeek() {
 	const handleShareTOTW = async () => {
 		if (!shareCaptureRef.current || !totwData || isSharingTOTW) return;
 		setIsSharingTOTW(true);
+		const card = shareCaptureRef.current;
 		try {
-			await settle(shareCaptureRef.current);
-			const blob = await toBlob(shareCaptureRef.current, {
+			await settle(card);
+			const unpaint = paintSvgs(card);
+			const size = { width: card.offsetWidth + SHARE_EDGE * 2, height: card.offsetHeight + SHARE_EDGE * 2 };
+			const blob = await toBlob(card, {
+				...size,
 				pixelRatio: 2,
 				backgroundColor: "#0f0f0f",
-			});
+				style: { boxSizing: "border-box", padding: `${SHARE_EDGE}px` },
+			}).finally(unpaint);
 			if (!blob) return;
 
 			const modeLabel = isAllTimeSelected ? "all-time" : isSeasonTOTWSelected ? "season" : `week-${selectedWeek}`;

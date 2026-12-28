@@ -108,6 +108,11 @@ export function bestTag(stat: string, yours = false): string {
 	return yours ? "Your best" : "Best";
 }
 
+/** The highest bar when it says where you did something most, not when you were at your best: one team against another. */
+export function mostTag(stat: string): string {
+	return bestTag(stat) === "Best" ? "Your most" : "Most";
+}
+
 /** Props for a recharts <Bar>: springing bars with the best one lit, or nothing for devices without the release. */
 export function useSpringBars(data: readonly { value: number }[], { spotlight = true, tag }: { spotlight?: boolean; tag?: string } = {}) {
 	const released = useMatchday();
