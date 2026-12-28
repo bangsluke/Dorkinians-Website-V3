@@ -27,6 +27,7 @@ Stills go to `stills/`, clips to `out/`. With any static server running in this 
 - `scenes/more1.js`, `more2.js`, `gallery/ideas-more.js` - the second gallery, ideas 101 onwards, for sections that did not move yet. `cd gallery && node collect-more.mjs` gathers the clips and builds it into `gallery2/`.
 - `scenes/more3.js`, `more4.js`, `gallery/ideas-three.js` - the third gallery, ideas 201 onwards plus the two maybes (101 and 132). `node collect-more.mjs three` builds it into `gallery3/`.
 - `scenes/more5.js`, `more6.js`, `gallery/ideas-four.js` - the fourth gallery, ideas 301 onwards: penalties, the picture for players without a photo, and graphics that still had nothing. `node collect-more.mjs four` builds it into `gallery4/`.
+- `scenes/more7.js`, `more8.js`, `gallery/ideas-five.js` - the fifth gallery, ideas 401 onwards: Top 5, stat icons, records, searching and filtering, empty pages and pop-ups. `node collect-more.mjs five` builds it into `gallery5/`.
 
 ## Before building any of these in the site
 
