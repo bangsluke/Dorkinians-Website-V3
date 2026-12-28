@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
-import { useMotionOn } from "@/lib/motion/preference";
+import Carved from "@/components/motion/Carved";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { changedRecords, readSeen, writeSeen, type SeenRecord } from "@/lib/motion/seen";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
@@ -47,11 +48,61 @@ function formatRecordValueDisplay(rec: ClubRecordDTO): string {
 	return String(rec.recordValue ?? "-");
 }
 
-function RecordRow({ rec, onPlayerClick, beaten }: { rec: ClubRecordDTO; onPlayerClick: (name: string) => void; beaten?: SeenRecord }) {
+function RecordRow({ rec, place, onPlayerClick, beaten }: { rec: ClubRecordDTO; place: number; onPlayerClick: (name: string) => void; beaten?: SeenRecord }) {
 	const rowRef = useRef<HTMLDivElement>(null);
+	const matchday = useMatchday();
 	const hasChallenger = rec.currentChallenger && rec.challengerValue != null;
 	const displayValue = formatRecordValueDisplay(rec);
 	const teamLine = rec.holderTeam ? formatXiTeamLabel(rec.holderTeam) : null;
+
+	if (matchday) {
+		const holder = rec.holderName ?? teamLine;
+		return (
+			<Carved playKey={rec.id} place={place}>
+				<div ref={rowRef}>
+					<p className='mo-stone-what'>{rec.recordName}</p>
+					<div className='mo-stone-row'>
+						<div className='min-w-0'>
+							{rec.holderName ? (
+								<button type='button' data-testid={`record-holder-${rec.id}`} data-carve onClick={() => onPlayerClick(rec.holderName!)} className='mo-stone-name'>
+									{rec.holderName}
+								</button>
+							) : (
+								<span data-carve className='mo-stone-name'>{holder ?? "-"}</span>
+							)}
+							<p className='mo-stone-when'>{[rec.holderName ? teamLine : null, rec.season, rec.additionalContext].filter(Boolean).join(", ")}</p>
+						</div>
+						{beaten ? (
+							<p className='relative text-right font-bold tabular-nums'>
+								<span className='mo-torn text-black/70' aria-hidden='true'>
+									{beaten.holder} {beaten.value}
+								</span>
+								<span
+									className='mo-new-record mo-stone-value inline-block'
+									data-long={displayValue.length > 5 || undefined}
+									onAnimationEnd={() => {
+										fireSparks(rowRef.current, { count: 60, speed: 700 });
+										fireConfetti(rowRef.current, { count: 80 });
+									}}>
+									{displayValue}
+								</span>
+								<span className='block text-[13px] font-semibold'>New record</span>
+							</p>
+						) : (
+							<p className='mo-stone-value tabular-nums' data-stamp data-long={displayValue.length > 5 || undefined}>
+								{displayValue}
+							</p>
+						)}
+					</div>
+					{hasChallenger ? (
+						<p className='mo-stone-threat'>
+							⚠ Under threat - {rec.currentChallenger} on {typeof rec.challengerValue === "number" ? Math.round(rec.challengerValue) : rec.challengerValue}
+						</p>
+					) : null}
+				</div>
+			</Carved>
+		);
+	}
 
 	return (
 		<div ref={rowRef} className={`px-2 py-2.5 md:px-3 md:py-3 ${hasChallenger ? "bg-yellow-400/5" : ""}`}>
@@ -115,6 +166,7 @@ export default function RecordsSection() {
 	const [records, setRecords] = useState<ClubRecordDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const matchday = useMatchday();
 	const motionOn = useMotionOn();
 	const [beaten, setBeaten] = useState<Record<string, SeenRecord>>({});
 	const selectPlayer = useNavigationStore((s) => s.selectPlayer);
@@ -207,9 +259,9 @@ export default function RecordsSection() {
 			{individual.length > 0 ? (
 				<div className='mb-6'>
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Individual Records</h4>
-					<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
-						{individual.map((rec) => (
-							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
+					<div className={matchday ? "mo-stones" : "rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10"}>
+						{individual.map((rec, i) => (
+							<RecordRow key={rec.id} place={i} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
 						))}
 					</div>
 				</div>
@@ -218,9 +270,9 @@ export default function RecordsSection() {
 			{team.length > 0 ? (
 				<div>
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Team Records</h4>
-					<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
-						{team.map((rec) => (
-							<RecordRow key={rec.id} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
+					<div className={matchday ? "mo-stones" : "rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10"}>
+						{team.map((rec, i) => (
+							<RecordRow key={rec.id} place={i} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
 						))}
 					</div>
 				</div>

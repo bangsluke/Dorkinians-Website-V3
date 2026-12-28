@@ -1,0 +1,136 @@
+/* Matchday motion, continued: the small moments between sections. See app/motion.css for how the flags work. */
+
+/* ---------- Top 5: counted down, winner last ---------- */
+.mo-top5 .mo-first-row { background: linear-gradient(100deg, #c9a227, #fff3a6 45%, #d9b53a); color: #1a1500; }
+.mo-top5 .mo-first-row .text-gray-300 { color: #3d3205; }
+.mo-top5 tr[data-place] { --at: calc(120ms + (var(--rows) - 1 - var(--place)) * 430ms); }
+.mo-top5 tr[data-place="0"] { --at: calc(120ms + (var(--rows) - 1) * 430ms + min(var(--rows) - 1, 1) * 330ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-top5 tr[data-place] { animation: mo-top-slam 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) var(--at) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-top5 .mo-first-row { position: relative; z-index: 1; animation-name: mo-top-win; }
+[data-mo="play"].mo-top5 .overflow-x-auto { overflow: visible; }
+@keyframes mo-top-slam { 0% { opacity: 0; scale: 1.4; } 62% { opacity: 1; scale: 0.97; } 100% { scale: 1; } }
+@keyframes mo-top-win { 0% { opacity: 0; scale: 2; } 62% { opacity: 1; scale: 0.96; } 82% { scale: 1.03; } 100% { scale: 1; } }
+.mo-first-place { position: absolute; left: 0; right: 0; display: grid; place-items: center; border: 2px dashed rgba(255, 255, 255, 0.4); border-radius: 9px; color: #fff; font-size: 16px; font-weight: 700; pointer-events: none; }
+
+/* ---------- The full list: your own row ---------- */
+.mo-finding tbody tr { transition: opacity 0.3s; }
+.mo-found tbody tr:not([data-me]) { opacity: 0.45 !important; }
+tr[data-me][data-found] { background: #f9ed32; color: #111; }
+tr[data-me][data-found] .text-gray-300 { color: #333; }
+.mo-you { position: absolute; right: 8px; top: -13px; z-index: 1; padding: 2px 10px; border: 1.5px solid #f9ed32; border-radius: 12px; background: #0c1810; color: #f9ed32; font-size: 13px; line-height: 18px; font-weight: 700; }
+html[data-motion="full"] tr[data-me][data-found] { animation: mo-found 0.45s var(--mo-spring); }
+html[data-motion="full"] .mo-you { animation: mo-pop 0.4s var(--mo-spring) 0.15s backwards; }
+@keyframes mo-found { 0% { scale: 1; } 45% { scale: 1.035; } 100% { scale: 1; } }
+
+/* ---------- Number tiles: each icon does its own job, one after another ---------- */
+.mo-kpis > * { --act: calc(var(--i, 0) * 300ms + 260ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:has(img) { animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards, mo-tile-lit 0.8s ease-out var(--act); }
+@keyframes mo-tile-lit { 0% { box-shadow: inset 0 0 0 2px rgba(249, 237, 50, 0); } 15%, 60% { box-shadow: inset 0 0 0 2px #f9ed32; } 100% { box-shadow: inset 0 0 0 2px rgba(249, 237, 50, 0); } }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img { animation: mo-act-hop 0.7s linear var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="Goals-Icon"], [src*="GoalsPer"], [src*="GoalInv"], [src*="PenaltiesScored"], [src*="PenaltyConversion"]) { animation: mo-act-bounce 0.9s linear var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="Minutes"], [src*="NumberSeasons"]) { animation: mo-spin-once 0.8s ease-in-out var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img[src*="Assists"] { transform-origin: 50% 10%; animation: mo-act-kick 0.7s ease-in-out var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="CleanSheet"], [src*="Saves"], [src*="PenaltiesSaved"], [src*="Conceded"], [src*="GoalDifference"], [src*="Draws"], [src*="Loss"], [src*="OwnGoal"], [src*="Missed"]) { animation: mo-act-stop 0.5s linear calc(var(--act) + 200ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="YellowCard"], [src*="RedCard"]) { animation: mo-act-card 0.8s ease-in-out var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="Win"], [src*="GamesWon"], [src*="MoM"], [src*="FantasyPoints"], [src*="PointsPerGame"], [src*="Competition"], [src*="trophies"]) { animation: mo-act-lift 0.6s ease-in-out var(--act); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img:is([src*="Distance"], [src*="AwayGames"], [src*="HomeGames"], [src*="TeamsPlayed"]) { animation: mo-act-run 0.75s linear var(--act); }
+@keyframes mo-act-hop { 0%, 50%, 100% { translate: 0 0; animation-timing-function: ease-out; } 25% { translate: 0 -11px; animation-timing-function: ease-in; } 72% { translate: 0 -6px; animation-timing-function: ease-in; } }
+@keyframes mo-act-bounce { 0% { translate: 0 0; rotate: 0deg; animation-timing-function: ease-out; } 28% { translate: 0 -24px; animation-timing-function: ease-in; } 58% { translate: 0 0; animation-timing-function: ease-out; } 78% { translate: 0 -9px; animation-timing-function: ease-in; } 100% { translate: 0 0; rotate: 360deg; } }
+@keyframes mo-act-kick { 0%, 100% { rotate: 0deg; } 35% { rotate: 24deg; } 60% { rotate: -34deg; } }
+@keyframes mo-act-stop { 0%, 100% { translate: 0 0; scale: 1; } 20% { translate: -4px 0; } 45% { translate: 4px 0; scale: 1.14; } 70% { translate: -2px 0; } }
+@keyframes mo-act-card { 0%, 100% { translate: 0 0; rotate: 0deg; } 30%, 70% { translate: 0 -17px; rotate: -12deg; } }
+@keyframes mo-act-lift { 0%, 100% { scale: 1; rotate: 0deg; } 35% { scale: 1.35; rotate: -10deg; } 65% { scale: 1.2; rotate: 10deg; } }
+@keyframes mo-act-run { 0% { translate: 0 0; opacity: 1; } 42% { translate: 26px 0; opacity: 0; } 43% { translate: -30px 0; opacity: 0; } 60% { opacity: 1; } 100% { translate: 0 0; opacity: 1; } }
+/* The ball that is kicked away by the boot, or kept out by the glove. */
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:has(img:is([src*="Assists"], [src*="CleanSheet"], [src*="Saves"])) { position: relative; overflow: hidden; }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:has(img:is([src*="Assists"], [src*="CleanSheet"], [src*="Saves"]))::after { content: ""; position: absolute; left: 34px; bottom: 12px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle, #141414 0 28%, #fff 32%); opacity: 0; pointer-events: none; animation: mo-ball-away 0.6s ease-out calc(var(--act) + 330ms); }
+:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:has(img:is([src*="CleanSheet"], [src*="Saves"]))::after { animation: mo-ball-kept 0.7s linear var(--act); }
+@keyframes mo-ball-away { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 80% { opacity: 1; } 100% { opacity: 0; translate: 110px -46px; rotate: 500deg; } }
+@keyframes mo-ball-kept { 0% { opacity: 1; translate: -60px 8px; } 35% { translate: -14px -10px; } 100% { opacity: 0; translate: -54px 34px; } }
+
+/* ---------- Club records: carved in stone ---------- */
+.mo-stones { display: grid; gap: 12px; }
+@media (min-width: 768px) { .mo-stones { grid-template-columns: 1fr 1fr; } }
+.mo-stone { position: relative; overflow: hidden; padding: 13px 16px 14px; border-radius: 10px; background: linear-gradient(135deg, #b8beb9, #8f9791 55%, #a9b0ab); color: #1b231d; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
+.mo-stone-what { font-size: 14px; line-height: 1.3; font-weight: 600; }
+.mo-stone-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.mo-stone-name { display: inline-block; padding: 5px 0; text-align: left; font: 700 23px/1.15 Georgia, "Times New Roman", serif; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); }
+button.mo-stone-name:hover { text-decoration: underline; }
+.mo-stone-when { font-size: 13px; line-height: 1.35; }
+.mo-stone-value { flex: 0 0 auto; font: 700 42px/1 Georgia, "Times New Roman", serif; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+.mo-stone-value[data-long] { font-size: 27px; }
+.mo-stone-threat { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.25); font-size: 13px; font-weight: 600; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-stone-name { animation: mo-carve 0.7s linear calc(var(--late, 0ms) + 0.15s) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-stone-value:not(.mo-new-record) { animation: mo-stone-stamp 0.24s ease-in calc(var(--late, 0ms) + 0.85s) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-stone > div { animation: mo-stone-knock 0.2s linear calc(var(--late, 0ms) + 1.07s); }
+@keyframes mo-carve { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes mo-stone-stamp { from { opacity: 0; scale: 2.4; } }
+@keyframes mo-stone-knock { 50% { translate: 0 4px; } }
+
+/* ---------- Full comparison: push for the line ---------- */
+.mo-push-names { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
+.mo-push-names > span { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.mo-push-names > span::before { content: ""; flex: 0 0 auto; width: 14px; height: 14px; border-radius: 4px; background: #1c8841; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.mo-push-names > span + span { flex-direction: row-reverse; text-align: right; }
+.mo-push-names > span + span::before { background: #f9ed32; }
+.mo-push-row { padding: 9px 0 10px; }
+.mo-push-title { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; color: #fff; font-size: 14px; font-weight: 600; }
+.mo-push { position: relative; height: 34px; border-radius: 9px; background: #f9ed32; }
+.mo-push-first { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px 0 0 9px; background: #1c8841; }
+.mo-push-line { position: absolute; right: -3px; top: -4px; bottom: -4px; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); }
+.mo-push > b { position: absolute; top: 0; left: 10px; line-height: 34px; font-size: 16px; font-variant-numeric: tabular-nums; color: #fff; transform-origin: 0 50%; transition: scale 0.3s var(--mo-spring); }
+.mo-push > b + b { left: auto; right: 10px; color: #111; transform-origin: 100% 50%; }
+.mo-push[data-settled][data-winner="first"] > b:first-of-type, .mo-push[data-settled][data-winner="second"] > b + b { scale: 1.28; }
+.mo-push-level { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 2px 10px; border-radius: 11px; background: #fff; color: #111; font-size: 13px; line-height: 18px; font-weight: 700; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-push-level { animation: mo-pop 0.4s var(--mo-spring) 1.35s backwards; }
+
+/* ---------- Filter panel: how many games are left ---------- */
+.mo-games-left { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 0 0 auto; height: 62px; background: repeating-linear-gradient(90deg, #17753a 0 34px, #1a823f 34px 68px); color: #fff; font-size: 16px; font-weight: 600; }
+.mo-games-left > b { font-size: 42px; line-height: 1; font-weight: 800; font-style: italic; color: #f9ed32; }
+html[data-motion="full"] .mo-games-left > b { animation: mo-count-bump 0.35s ease-out; }
+@keyframes mo-count-bump { 45% { scale: 1.16; } }
+
+/* ---------- Drop-downs: options flap down like a scoreboard ---------- */
+html[data-motion="full"] [role="listbox"] > [role="option"] { transform-origin: 50% 0; animation: mo-flap-down 0.34s ease-out calc(var(--f, 9) * 40ms) backwards; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(1) { --f: 0; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(2) { --f: 1; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(3) { --f: 2; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(4) { --f: 3; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(5) { --f: 4; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(6) { --f: 5; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(7) { --f: 6; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(8) { --f: 7; }
+html[data-motion="full"] [role="listbox"] > [role="option"]:nth-child(9) { --f: 8; }
+@keyframes mo-flap-down { 0% { opacity: 0; transform: perspective(500px) rotateX(-95deg); } 65% { opacity: 1; transform: perspective(500px) rotateX(14deg); } 100% { transform: perspective(500px) rotateX(0deg); } }
+
+/* ---------- Tiles becoming table rows ---------- */
+.mo-pour { position: fixed; z-index: 10030; display: flex; align-items: center; gap: 14px; padding: 0 14px; overflow: hidden; border-radius: 9px; background: #2b5a3b; color: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.mo-pour > img { width: 30px; height: 30px; flex: 0 0 auto; }
+.mo-pour > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.mo-pour > b { flex: 0 0 auto; font-size: 19px; color: #f9ed32; font-variant-numeric: tabular-nums; }
+
+/* ---------- Charts: the tapped bar and its box ---------- */
+html[data-matchday="true"] .recharts-tooltip-wrapper [role="tooltip"] { position: relative; border: 2px solid #f9ed32; transform-origin: 50% 100%; }
+html[data-matchday="true"] .recharts-tooltip-wrapper [role="tooltip"] p:first-child { color: #f9ed32; }
+html[data-motion="full"] .recharts-tooltip-wrapper { transition: none !important; }
+[data-tip-copy] { background: #0a0f0c !important; }
+.mo-bar { transition: opacity 0.2s, fill 0.2s; }
+.recharts-wrapper:has(.recharts-active-bar .mo-bar) .recharts-bar-rectangle:not(:has(.recharts-active-bar)) .mo-bar { opacity: 0.35; }
+.recharts-active-bar .mo-bar { fill: #f9ed32; fill-opacity: 1; transform-box: fill-box; transform-origin: 50% 100%; }
+html[data-motion="full"] .recharts-active-bar .mo-bar { animation: mo-bar-on 0.35s ease-out; }
+@keyframes mo-bar-on { 40% { transform: scaleX(1.18); } }
+
+/* ---------- Pop-ups that grow out of the row tapped ---------- */
+.mo-grow-edge { position: fixed; z-index: 10040; border: 2px solid #f9ed32; border-radius: 12px; pointer-events: none; }
+
+/* ---------- Answers: the ball is passed down the list ---------- */
+.mo-pass-ball { position: absolute; left: 0; top: 0; z-index: 1; opacity: 0; pointer-events: none; }
+:is([data-mo="play"], [data-mo="armed"]).mo-answer .mo-passed tbody tr { animation: none; }
+:is([data-mo="armed"], [data-mo="idle"]).mo-answer .mo-passed tbody tr { opacity: 0; }
+
+/* ---------- The cockerel crows ---------- */
+.mo-crow { position: fixed; inset: 0; z-index: 10045; touch-action: none; }
+.mo-crow-bird { position: absolute; left: 50%; top: 44%; translate: -50% -50%; }
+.mo-crow-bird > svg { display: block; transform-origin: 50% 90%; }
+.mo-crow > i { position: absolute; left: calc(50% + 24px); top: 37%; width: 440px; height: 440px; margin: -220px; border: 6px solid #f9ed32; border-radius: 50%; opacity: 0; animation: mo-crow-ring 0.75s ease-out; }
+@keyframes mo-crow-ring { from { opacity: 0.9; scale: 0.12; } to { opacity: 0; scale: 1; } }

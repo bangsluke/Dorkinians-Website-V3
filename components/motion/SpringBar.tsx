@@ -114,11 +114,10 @@ export function useSpringBars(data: readonly { value: number }[], { spotlight = 
 	const [memory] = useState<BarMemory>(() => new Map());
 	const best = bestIndex(data);
 	if (!released) return {};
-	return {
-		isAnimationActive: false,
-		shape: (props: unknown) => {
-			const p = props as SpringBarProps;
-			return <SpringBar x={p.x} y={p.y} width={p.width} height={p.height} fill={p.fill} index={p.index} background={p.background} count={data.length} best={p.index === best} spotlight={spotlight} tag={tag} memory={memory} />;
-		},
+	const shape = (props: unknown) => {
+		const p = props as SpringBarProps;
+		return <SpringBar x={p.x} y={p.y} width={p.width} height={p.height} fill={p.fill} index={p.index} background={p.background} count={data.length} best={p.index === best} spotlight={spotlight} tag={tag} memory={memory} />;
 	};
+	// The bar being read keeps this shape too; recharts wraps it in .recharts-active-bar, which app/touches.css lights.
+	return { isAnimationActive: false, shape, activeBar: shape };
 }

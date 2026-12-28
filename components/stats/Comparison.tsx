@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
 import RadarShape from "@/components/motion/RadarShape";
 import Reveal from "@/components/motion/Reveal";
-import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import PushBar from "@/components/motion/PushBar";
+import { pushShare } from "@/lib/motion/push";
+import { useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import { PencilIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PenOnPaperIcon from "@/components/icons/PenOnPaperIcon";
@@ -110,14 +112,8 @@ function ComparisonStatRow({
 	const rowRef = useRef<HTMLDivElement>(null);
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
 	const matchday = useMatchday();
-	const motionOn = useMotionOn();
-	const isInView = useInView(rowRef, matchday ? { once: true, amount: 0.9 } : { once: true, margin: "-100px" });
-	// The bars shove each other from the middle, then settle; the winner lands last and hardest.
-	const fight = !matchday
-		? { duration: 0.8, ease: "easeOut" as const }
-		: motionOn
-			? { type: "spring" as const, stiffness: 150, damping: 11 }
-			: { duration: 0 };
+	const isInView = useInView(rowRef, { once: true, margin: "-100px" });
+	const fight = { duration: 0.8, ease: "easeOut" as const };
 
 	// Helper function to convert team name from "1st XI" to "1s" format
 	const formatTeamNameForDisplay = (teamName: string): string => {
@@ -242,6 +238,10 @@ function ComparisonStatRow({
 		player1Width = maxValue > 0 ? (player1Value / maxValue) * 100 : 0;
 		player2Width = maxValue > 0 ? (player2Value / maxValue) * 100 : 0;
 	}
+
+	// A better team settles these two whatever the numbers, so the line only has to land on the right side.
+	const byTeam = statKey === "MostPlayedForTeam" || statKey === "MostScoredForTeam";
+	const pushedTo = !byTeam ? pushShare(player1Value, player2Value, Boolean(statHigherBetter)) : player1IsWinner === player2IsWinner ? 0.5 : player1IsWinner ? 0.64 : 0.36;
 
 	const findScrollContainers = (element: HTMLElement | null): HTMLElement[] => {
 		const containers: HTMLElement[] = [];
@@ -400,12 +400,27 @@ function ComparisonStatRow({
 		<>
 			<div
 				ref={rowRef}
-				className='grid grid-cols-[1fr_auto_1fr] gap-2 md:gap-4 items-center py-2 md:py-3 border-b border-white/10 hover:bg-white/5 transition-colors relative group cursor-help'
+				className={`${matchday ? "" : "grid grid-cols-[1fr_auto_1fr] gap-2 md:gap-4 items-center py-2 md:py-3 "}border-b border-white/10 hover:bg-white/5 transition-colors relative group cursor-help`}
 				onMouseEnter={handleMouseEnter}
 				onMouseLeave={handleMouseLeave}
 				onTouchStart={handleTouchStart}
 				onTouchEnd={handleTouchEnd}
 			>
+				{matchday ? (
+					<Reveal playKey={`push:${player1Name}:${player2Name}:${statKey}`} length={1700} className='mo-push-row'>
+						<p className='mo-push-title'>
+							<Image src={`/stat-icons/${stat.iconName}.svg`} alt='' width={24} height={24} className='h-5 w-5 object-contain' />
+							{stat.displayText}
+						</p>
+						<PushBar
+							share={player1Data && player2Data ? pushedTo : 0.5}
+							first={player1Data ? player1Formatted : "-"}
+							second={player2Data ? player2Formatted : "-"}
+							winner={player1IsWinner === player2IsWinner ? "level" : player1IsWinner ? "first" : "second"}
+						/>
+					</Reveal>
+				) : (
+					<>
 				{/* Player 1 Bar */}
 				<div className='flex items-center justify-end h-8 md:h-10 relative'>
 					{player1Data && player2Data && (
@@ -462,6 +477,8 @@ function ComparisonStatRow({
 						</motion.div>
 					)}
 				</div>
+					</>
+				)}
 			</div>
 			{showTooltip && tooltipPosition && typeof document !== 'undefined' && createPortal(
 				<TooltipSurface
@@ -1164,6 +1181,12 @@ export default function Comparison() {
 									<span className='hidden md:inline'>Click on any stat row to see an explanation of the stat</span>
 								</div>
 							</div>
+							{matchday && selectedPlayer && secondPlayer ? (
+								<div className='mo-push-names' aria-hidden='true'>
+									<span>{selectedPlayer}</span>
+									<span>{secondPlayer}</span>
+								</div>
+							) : null}
 							{filteredStatEntries.map(([key, stat]) => (
 								<ComparisonStatRow
 									key={key}

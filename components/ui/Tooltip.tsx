@@ -1,8 +1,9 @@
 "use client";
 
-import { forwardRef, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { popTip } from "@/lib/motion/tipCount";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -24,9 +25,30 @@ export interface TooltipSurfaceProps extends Omit<HTMLAttributes<HTMLDivElement>
 /** The shared visual shell every tooltip in the app renders inside. */
 export const TooltipSurface = forwardRef<HTMLDivElement, TooltipSurfaceProps>(
 	function TooltipSurface({ children, className, style, ...rest }, ref) {
+		const own = useRef<HTMLDivElement>(null);
+		const popped = useRef<{ text: string; stop: () => void } | null>(null);
+		useImperativeHandle(ref, () => own.current as HTMLDivElement);
+
+		// Over a chart: pop up, counting, each time a different bar or point is picked. Checked after every render, as only the words say which it is.
+		useLayoutEffect(() => {
+			const el = own.current;
+			if (!el?.parentElement?.classList.contains("recharts-tooltip-wrapper")) return;
+			const text = Array.from(el.childNodes).map((n) => (n instanceof HTMLElement && n.dataset.tipCopy ? "" : n.textContent)).join("|");
+			if (popped.current?.text === text) return;
+			popped.current?.stop();
+			popped.current = { text, stop: popTip(el) };
+		});
+		useLayoutEffect(
+			() => () => {
+				popped.current?.stop();
+				popped.current = null;
+			},
+			[],
+		);
+
 		return (
 			<div
-				ref={ref}
+				ref={own}
 				role='tooltip'
 				className={cn(TOOLTIP_SURFACE_CLASS, className)}
 				style={{ ...TOOLTIP_SURFACE_STYLE, ...style }}

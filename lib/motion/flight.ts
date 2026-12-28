@@ -13,8 +13,17 @@ const FLY_MS = 560;
 
 /** Where the screen was last pressed, so a chosen name can leave from under the finger. */
 let lastPress = { x: 0, y: 0 };
-export function rememberPress(x: number, y: number): void {
+let pressed: { from: HTMLElement; rect: DOMRect; at: number } | null = null;
+const FRESH_MS = 1500;
+export function rememberPress(x: number, y: number, target?: EventTarget | null): void {
 	lastPress = { x, y };
+	const from = target instanceof Element ? target.closest<HTMLElement>("button, a, tr, li, [role='button'], [data-press]") : null;
+	pressed = from ? { from, rect: from.getBoundingClientRect(), at: performance.now() } : null;
+}
+
+/** The row or button pressed a moment ago, and where it was. */
+export function lastPressed(): { from: HTMLElement; rect: DOMRect } | null {
+	return pressed && performance.now() - pressed.at < FRESH_MS ? { from: pressed.from, rect: pressed.rect } : null;
 }
 
 function drop(id: FlightId): void {

@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 import "./motion.css";
 import "./scenes.css";
+import "./touches.css";
 import PWAUpdateNotification from "@/components/admin/PWAUpdateNotification";
 import UmamiAnalytics from "../components/admin/UmamiAnalytics";
 import ErrorBoundaryWrapper from "@/components/ErrorBoundaryWrapper";

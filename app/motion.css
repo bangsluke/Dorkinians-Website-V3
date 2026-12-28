@@ -28,7 +28,6 @@
 @keyframes mo-flame { 0%, 100% { transform: scale(1, 1) skewX(0deg); } 30% { transform: scale(0.94, 1.1) skewX(4deg); } 65% { transform: scale(1.05, 0.95) skewX(-4deg); } }
 
 /* ---------- Buttons, pickers ---------- */
-html[data-motion="full"] [role="listbox"],
 html[data-motion="full"] [role="menu"] {
 	animation: mo-picker 0.34s var(--mo-spring);
 	transform-origin: top center;
@@ -302,9 +301,6 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 @keyframes mo-grow { from { scale: 0 1; } }
 @keyframes mo-roll-in { from { left: 18px; rotate: -900deg; } }
 :is([data-mo="play"], [data-mo="armed"]).mo-kpis > * { --i: 0; animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).mo-kpis > * img { animation: mo-nudge 0.6s var(--mo-out) calc(var(--i) * 45ms + 200ms) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3n + 1) img { animation-name: mo-spin-once; }
-:is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3n + 2) img { animation-name: mo-hop; }
 :is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(2) { --i: 1; }
 :is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(3) { --i: 2; }
 :is([data-mo="play"], [data-mo="armed"]).mo-kpis > *:nth-child(4) { --i: 3; }

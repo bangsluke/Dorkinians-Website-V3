@@ -17,6 +17,7 @@ import { KeeperDives } from "@/components/motion/scenes/penalty";
 import ShrinkAway from "@/components/motion/ShrinkAway";
 import { MedalsDrop } from "@/components/motion/scenes/honours";
 import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
+import { pourTiles } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
@@ -2921,7 +2922,7 @@ export default function PlayerStats() {
 						<button
 							onClick={() => {
 								const next = !isDataTableMode;
-								setIsDataTableMode(next);
+								(next ? pourTiles : (go: () => void) => go())(() => setIsDataTableMode(next));
 							}}
 							className='text-white underline hover:text-white/80 text-sm md:text-base cursor-pointer'>
 							{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
@@ -4842,7 +4843,7 @@ export default function PlayerStats() {
 						size="sm"
 						onClick={() => {
 							const next = !isDataTableMode;
-							setIsDataTableMode(next);
+							(next ? pourTiles : (go: () => void) => go())(() => setIsDataTableMode(next));
 						}}
 						className='underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}

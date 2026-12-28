@@ -8,6 +8,9 @@ import ModalWrapper from "@/components/modals/ModalWrapper";
 import TopPlayersTable from "@/components/stats/TopPlayersTable";
 import { TopPlayersTableSkeleton } from "@/components/skeletons";
 import { ErrorState, EmptyState } from "@/components/ui/StateComponents";
+import { glideTo } from "@/lib/motion/glide";
+import { fireSparks } from "@/lib/motion/particles";
+import { useMotionOn } from "@/lib/motion/preference";
 import { cachedFetch, generatePageCacheKey, type CachedPageData } from "@/lib/utils/pageCache";
 import {
 	getStatTypeLabel,
@@ -56,6 +59,9 @@ export default function TopPlayersModal({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [refetchKey, setRefetchKey] = useState(0);
+	const [found, setFound] = useState<TopPlayerWithRank[] | null>(null);
+	const [dimmed, setDimmed] = useState(false);
+	const motionOn = useMotionOn();
 	const highlightRowRef = useRef<HTMLTableRowElement | null>(null);
 
 	useEffect(() => {
@@ -161,11 +167,34 @@ export default function TopPlayersModal({
 
 	useEffect(() => {
 		if (!isOpen || loading) return;
+		if (motionOn) {
+			let stop: (() => void) | undefined;
+			const wait = window.setTimeout(() => {
+				const row = highlightRowRef.current;
+				if (!row) return;
+				stop = glideTo(row, () => {
+					setFound(tablePlayers);
+					setDimmed(true);
+					fireSparks(row, { count: 80, speed: 620 });
+				});
+			}, 350);
+			return () => {
+				window.clearTimeout(wait);
+				stop?.();
+			};
+		}
 		const timer = window.setTimeout(() => {
 			highlightRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 		}, 100);
 		return () => window.clearTimeout(timer);
-	}, [isOpen, loading, tablePlayers.length, highlightPlayerName]);
+	}, [isOpen, loading, tablePlayers, highlightPlayerName, motionOn]);
+
+	// The other rows step back for a moment, then the whole list can be read again.
+	useEffect(() => {
+		if (!dimmed) return;
+		const timer = window.setTimeout(() => setDimmed(false), 1800);
+		return () => window.clearTimeout(timer);
+	}, [dimmed]);
 
 	if (typeof window === "undefined" || !isOpen) {
 		return null;
@@ -212,7 +241,9 @@ export default function TopPlayersModal({
 					)}
 
 					{!loading && !error && tablePlayers.length > 0 && (
+						<div className={`mo-finding ${dimmed ? "mo-found" : ""}`}>
 						<TopPlayersTable
+							found={found === tablePlayers}
 							players={tablePlayers}
 							statType={statType}
 							highlightPlayerName={highlightPlayerName}
@@ -220,6 +251,7 @@ export default function TopPlayersModal({
 							showSeparatorBeforeHighlight={highlightOutsideTopList}
 							highlightRowRef={highlightRowRef}
 						/>
+						</div>
 					)}
 				</div>
 

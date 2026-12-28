@@ -1,8 +1,9 @@
 "use client";
 
 import { FocusTrap } from "@headlessui/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { growFrom, shrinkBack } from "@/lib/motion/grow";
 
 interface ModalWrapperProps {
 	isOpen: boolean;
@@ -27,6 +28,20 @@ export default function ModalWrapper({
 	initialFocusRef,
 }: ModalWrapperProps) {
 	const previousActiveElementRef = useRef<HTMLElement | null>(null);
+
+	const dialogRef = useRef<HTMLDivElement>(null);
+	const backdropRef = useRef<HTMLDivElement>(null);
+
+	// Grows out of whatever was tapped, and goes back into it on the way out.
+	useLayoutEffect(() => {
+		const dialog = dialogRef.current;
+		const backdrop = backdropRef.current;
+		if (!isOpen || !dialog) return;
+		const grown = growFrom(dialog);
+		return () => {
+			if (grown) shrinkBack(dialog, backdrop, grown);
+		};
+	}, [isOpen]);
 
 	// Track the element that had focus before modal opened
 	useEffect(() => {
@@ -69,6 +84,7 @@ export default function ModalWrapper({
 				<>
 					{/* Backdrop */}
 					<motion.div
+						ref={backdropRef}
 						className={backdropClassName}
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
@@ -80,6 +96,7 @@ export default function ModalWrapper({
 					{/* Modal with Focus Trap */}
 					<FocusTrap initialFocus={initialFocusRef}>
 						<motion.div
+							ref={dialogRef}
 							role="dialog"
 							aria-modal="true"
 							aria-label={ariaLabel}

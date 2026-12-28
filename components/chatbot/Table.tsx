@@ -1,15 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Ball from "@/components/motion/Ball";
+import { useOnReveal } from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
+import { passDown, passTimes } from "@/lib/motion/passBall";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 
 interface TableProps {
 	visualization: ChatbotResponse["visualization"];
 }
 
+/** Totals count up. Places, seasons, dates and scores are just there. */
+function isCount(key: string, value: unknown): boolean {
+	return !/rank|^pos|season|date|score$|year/i.test(key) && /^\d[\d,]*(\.\d+)?%?$/.test(String(value));
+}
+
 export default function Table({ visualization }: TableProps) {
 	const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 	const [isExpanded, setIsExpanded] = useState(false);
+	const ballRef = useRef<HTMLSpanElement>(null);
+	const matchday = useMatchday();
+	const motionOn = useMotionOn();
+	useOnReveal(() => {
+		const ball = ballRef.current;
+		if (ball) return passDown(ball, Array.from(ball.parentElement?.querySelectorAll<HTMLElement>("tbody > tr") ?? []));
+	});
 	const [dataEpoch, setDataEpoch] = useState(visualization?.data);
 
 	// Reset expanded state when visualization data changes (adjust during render)
@@ -86,6 +103,8 @@ export default function Table({ visualization }: TableProps) {
 		? allData.slice(0, initialDisplayLimit)
 		: allData;
 
+	const times = passTimes(displayData.length);
+
 	// Helper to check if a team is Dorkinians
 	const isDorkiniansTeam = (teamName: string | unknown): boolean => {
 		if (typeof teamName !== "string") return false;
@@ -93,7 +112,12 @@ export default function Table({ visualization }: TableProps) {
 	};
 
 	return (
-		<div className='mt-2 overflow-x-auto -mx-2 md:-mx-4 px-2 md:px-4'>
+		<div className={`relative mt-2 overflow-x-auto -mx-2 md:-mx-4 px-2 md:px-4 ${isLeagueTable ? "" : "mo-passed"}`}>
+			{motionOn && !isLeagueTable ? (
+				<span ref={ballRef} className='mo-pass-ball'>
+					<Ball size={22} />
+				</span>
+			) : null}
 			<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
 				<thead className='sticky top-0 z-10'>
 					<tr className='bg-white/20'>
@@ -155,7 +179,7 @@ export default function Table({ visualization }: TableProps) {
 											} py-2 md:py-2 text-white ${
 												isPositionColumn ? "text-xs md:text-sm" : "text-xs md:text-sm"
 											} ${isDorkinians && key === "Points" ? "text-dorkinians-yellow font-semibold" : ""}`}>
-											{row[key] ?? "-"}
+											{matchday && !isLeagueTable && isCount(key, row[key]) ? <RollingNumber value={String(row[key] ?? "-")} index={((times[rowIndex] ?? 0) + 120) / 45} /> : (row[key] ?? "-")}
 										</td>
 									);
 								})}

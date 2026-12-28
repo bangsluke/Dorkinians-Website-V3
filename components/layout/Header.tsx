@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
+import { crowThen } from "@/lib/motion/crow";
 import React from "react";
 import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { Cog6ToothIcon, XMarkIcon, FunnelIcon, Bars3Icon, UserCircleIcon } from "@heroicons/react/24/outline";
@@ -246,11 +247,13 @@ export default function Header({
 		setMenuIntroPulseSessionDone(true);
 	};
 
-	const handleLogoClick = () => {
-		setMainPage("home");
-		if (pathname !== "/") {
-			router.push("/");
-		}
+	const handleLogoClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+		crowThen(e.currentTarget.querySelector("img"), () => {
+			setMainPage("home");
+			if (pathname !== "/") {
+				router.push("/");
+			}
+		});
 	};
 
 	const showAnyTooltip = showMenuTooltip || showFilterTooltip || showProfileTooltip;

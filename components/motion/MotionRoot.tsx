@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { startDepth } from "@/lib/motion/depth";
 import { startEncores } from "@/lib/motion/encore";
+import { foldFlaps } from "@/lib/motion/flaps";
 import { rememberPress } from "@/lib/motion/flight";
 import TopRing from "@/components/motion/TopRing";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
@@ -50,7 +51,7 @@ export default function MotionRoot() {
 			el.animate([{ scale: depth }, { scale: 1 + (1 - depth) * 0.6, offset: 0.45 }, { scale: 1 }], { duration: 320, easing: "ease-out" });
 		};
 		const press = (e: PointerEvent): void => {
-			rememberPress(e.clientX, e.clientY);
+			rememberPress(e.clientX, e.clientY, e.target);
 			release();
 			const el = e.target instanceof Element ? e.target.closest<HTMLElement>(PRESSABLE) : null;
 			if (!el || typeof el.animate !== "function" || el.matches(":disabled, [data-no-press]")) return;
@@ -58,11 +59,17 @@ export default function MotionRoot() {
 			const depth = Math.max(0.88, 1 - 9 / Math.max(el.offsetWidth, 40));
 			held = { el, depth, anim: el.animate([{ scale: 1 }, { scale: depth }], { duration: 80, easing: "ease-out", fill: "forwards" }) };
 		};
+		const choose = (e: MouseEvent): void => {
+			const option = e.target instanceof Element ? e.target.closest<HTMLElement>("[role='option']") : null;
+			if (option && option.getAttribute("aria-disabled") !== "true") foldFlaps(option);
+		};
+		document.addEventListener("click", choose, { passive: true, capture: true });
 		document.addEventListener("pointerdown", press, { passive: true, capture: true });
 		document.addEventListener("pointerup", release, { passive: true, capture: true });
 		document.addEventListener("pointercancel", release, { passive: true, capture: true });
 		return () => {
 			release();
+			document.removeEventListener("click", choose, true);
 			document.removeEventListener("pointerdown", press, true);
 			document.removeEventListener("pointerup", release, true);
 			document.removeEventListener("pointercancel", release, true);

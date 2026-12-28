@@ -17,7 +17,8 @@ import { useNavigationStore, type MainPage, type StatsSubPage, type TOTWSubPage,
 import Image from "next/image";
 import { log } from "@/lib/utils/logger";
 import Button from "@/components/ui/Button";
-import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
+import { crowThen } from "@/lib/motion/crow";
 import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { featureFlags } from "@/config-and-release/config";
 import { useProfileNavigation } from "@/lib/hooks/useProfileNavigation";
@@ -410,11 +411,13 @@ export default function SidebarNavigation({
 		setMenuIntroPulseSessionDone(true);
 	};
 
-	const handleLogoClick = () => {
-		setMainPage("home");
-		if (pathname !== "/") {
-			router.push("/");
-		}
+	const handleLogoClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+		crowThen(e.currentTarget.querySelector("img"), () => {
+			setMainPage("home");
+			if (pathname !== "/") {
+				router.push("/");
+			}
+		});
 	};
 
 	const handleSubPageClick = (mainPageId: MainPage, subPageId: string) => {

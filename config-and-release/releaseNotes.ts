@@ -23,7 +23,7 @@ export type ReleaseNote = {
 export const RELEASE_NOTES: ReleaseNote[] = [
 	{
 		version: "3.7.2",
-		notes: "The stats come to life: a new opening, animated charts and numbers across the site, a season replay for past league tables, every Wrapped slide with its own moment, sort the full stats tables by tapping a heading, choose how fast Wrapped plays, tear or cut the ticket to open it, pull down to refresh, and see what has changed since your last visit. Each section waits until you reach it before it moves. Animations can be turned off in Settings",
+		notes: "The stats come to life: a new opening, animated charts and numbers across the site, a season replay for past league tables, every Wrapped slide with its own moment, sort the full stats tables by tapping a heading, choose how fast Wrapped plays, tear or cut the ticket to open it, pull down to refresh, watch the filter panel count the games left as you choose, and see what has changed since your last visit. Each section waits until you reach it before it moves. Animations can be turned off in Settings",
 	},
 	{
 		version: "3.7.1",

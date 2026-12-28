@@ -12,6 +12,7 @@ import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
 import StreakFlame from "@/components/motion/Streaks";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
+import { pourTiles } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
@@ -1163,7 +1164,7 @@ export default function TeamStats() {
 						size="sm"
 						onClick={() => {
 							const next = !isDataTableMode;
-							setIsDataTableMode(next);
+							(next ? pourTiles : (go: () => void) => go())(() => setIsDataTableMode(next));
 						}}
 						className='underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
@@ -1929,6 +1930,7 @@ export default function TeamStats() {
 										) : topPlayers.length > 0 ? (
 											<>
 												<TopPlayersShuffle
+													playKey={`team:${selectedTeam}`}
 													loading={isLoadingTopPlayers}
 													skeleton={<TopPlayersTableSkeleton />}
 													players={topPlayers}

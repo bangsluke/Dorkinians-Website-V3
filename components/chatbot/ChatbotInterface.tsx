@@ -623,7 +623,7 @@ export default function ChatbotInterface() {
 
 						{/* Visualization */}
 						{response.visualization && (
-							<Reveal playKey={`answer:${response.debug?.question ?? ""}:${response.answer}`} className='mo-answer' length={1600}>
+							<Reveal playKey={`answer:${response.debug?.question ?? ""}:${response.answer}`} className='mo-answer' length={response.visualization?.type === "Table" ? 3600 : 1600}>
 								{
 							response.visualization.type === "NumberCard" ? (
 								<NumberCard 

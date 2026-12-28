@@ -12,6 +12,7 @@ import ProgressIndicator from "@/components/ui/ProgressIndicator";
 import ConfirmModal from "@/components/modals/ConfirmModal";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { UmamiEvents } from "@/lib/analytics/events";
+import GamesLeft, { showGamesLabel, useGamesLeft } from "@/components/filters/GamesLeft";
 import { flyChips } from "@/lib/motion/chips";
 import { trackEvent } from "@/lib/utils/trackEvent";
 
@@ -39,6 +40,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		isFilterDataLoaded,
 		loadFilterData,
 		currentStatsSubPage,
+		selectedPlayer,
 	} = useNavigationStore();
 	const { showSuccess } = useToast();
 
@@ -910,6 +912,9 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 		return messages.length > 0 ? messages.join(". ") : null;
 	};
 
+	const gamesLeft = useGamesLeft({ filters: playerFilters, page: currentStatsSubPage, player: selectedPlayer, ready: isOpen && isFilterDataLoaded && isFilterValid() });
+	const showLabel = showGamesLabel(gamesLeft);
+
 	const panelRef = useRef<HTMLDivElement>(null);
 	const handleApply = async () => {
 		const missingSections = validateRequiredFilters();
@@ -1144,6 +1149,8 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 									</HoverTooltip>
 								</div>
 							</div>
+
+							<GamesLeft games={gamesLeft} />
 
 							{/* Filter Content */}
 							<div 
@@ -1918,8 +1925,9 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 											onClick={handleApply}
 											disabled={!hasFilterChanges() || !isFilterValid()}
 											className='w-full whitespace-nowrap'
+											aria-label={showLabel ? `Apply Filters: ${showLabel}` : undefined}
 											title={!isFilterValid() ? getValidationMessage() || "Please fix validation errors" : undefined}>
-											Apply Filters
+											{showLabel ?? "Apply Filters"}
 										</Button>
 										{!isFilterValid() && !hasFilterChanges() && (
 											<p className="text-xs text-red-400 mt-1 text-center">{getValidationMessage()}</p>
