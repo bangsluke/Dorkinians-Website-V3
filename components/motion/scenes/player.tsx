@@ -43,12 +43,12 @@ export function FantasyReceipt({ entries, total }: { entries: { stat: string; po
 
 type Tile = { label: string; value: string | number };
 
-/** A shot comes in, the shutter slams down and the ball bounces off it. */
+/** A shot comes in, the shutter slams down, the ball bounces off it and the total lands on the shutter in sparks. */
 export function DefenceShutter({ cleanSheets, tiles }: { cleanSheets: number; tiles: Tile[] }) {
 	const shut = cleanSheets > 0;
 	return (
 		<>
-			<Reveal playKey={`shutter:${cleanSheets}`} length={2100} className={`sc-shutter ${shut ? "" : "sc-shutter-open"}`}>
+			<Reveal playKey={`shutter:${cleanSheets}`} length={3400} className={`sc-shutter ${shut ? "" : "sc-shutter-open"}`}>
 				<svg viewBox='0 0 320 208' className='block w-full' aria-hidden='true'>
 					<rect width='320' height='208' fill='#0c2314' />
 					<rect y='146' width='320' height='62' fill='#1a7a3a' />
@@ -63,7 +63,7 @@ export function DefenceShutter({ cleanSheets, tiles }: { cleanSheets: number; ti
 								<rect width='252' height='132' fill='#25a04d' />
 								<path d='M0 16H252M0 33H252M0 50H252M0 67H252M0 84H252M0 101H252M0 118H252' stroke='#135c2c' strokeWidth='3' />
 								<text x='126' y='78' textAnchor='middle' className='sc-shutter-word'>
-									CLEAN SHEET
+									CLEAN SHEET{cleanSheets === 1 ? "" : "S"}
 								</text>
 							</g>
 						) : null}
@@ -75,7 +75,15 @@ export function DefenceShutter({ cleanSheets, tiles }: { cleanSheets: number; ti
 						</g>
 					</g>
 				</svg>
-				{shut ? <Burst at={760} count={60} /> : null}
+				{shut ? <Burst at={760} count={40} /> : null}
+				{shut ? (
+					<div className='sc-shutter-count'>
+						<span>
+							{cleanSheets.toLocaleString()}
+							<Burst at={1900} count={110} speed={720} />
+						</span>
+					</div>
+				) : null}
 			</Reveal>
 			<StatTiles playKey={`defence:${tiles.map((t) => t.value).join("/")}`} className='sc-tiles mt-3'>
 				{tiles.map((t) => (

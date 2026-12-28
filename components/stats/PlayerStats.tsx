@@ -4,12 +4,14 @@ import StatTiles from "@/components/motion/StatTiles";
 import { bestTag } from "@/components/motion/SpringBar";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import Reveal from "@/components/motion/Reveal";
-import { MonthPages, StartBoard } from "@/components/motion/scenes/picks";
+import { weekParts } from "@/lib/motion/pickHelpers";
+import { MonthPages, StartBoard, WeekBuild } from "@/components/motion/scenes/picks";
 import StatTable from "@/components/motion/StatTable";
 import RollingNumber from "@/components/motion/RollingNumber";
 import DistanceDrive from "@/components/motion/DistanceDrive";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
-import StreakCircle from "@/components/motion/Streaks";
+import StreakFlame from "@/components/motion/Streaks";
+import { nextReplay } from "@/lib/motion/seen";
 import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
@@ -155,7 +157,7 @@ function StreakStatTile({
 				</>
 			}>
 			{matchday ? (
-				<StreakCircle current={current} best={current > 0 && current >= Number(allTimeBest)} />
+				<StreakFlame current={current} best={current > 0 && current >= Number(allTimeBest)} />
 			) : (
 			<div
 				className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${
@@ -1013,8 +1015,8 @@ function FantasyPointsSection({
 	};
 
 	// Calculate total fantasy points for a match
-	const getMatchPoints = (match: any): number => {
-		const breakdown = calculateFTPBreakdown({
+	const getMatchBreakdown = (match: any) =>
+		calculateFTPBreakdown({
 			class: match.class,
 			min: match.min,
 			mom: match.mom,
@@ -1031,8 +1033,7 @@ function FantasyPointsSection({
 			penaltiesConceded: match.penaltiesConceded,
 			penaltiesSaved: match.penaltiesSaved,
 		});
-		return breakdown.reduce((sum, stat) => sum + stat.points, 0);
-	};
+	const getMatchPoints = (match: any): number => getMatchBreakdown(match).reduce((sum, stat) => sum + stat.points, 0);
 
 	// Get match stats summary with points first
 	const getMatchStatsSummary = (match: any): string => {
@@ -1160,6 +1161,14 @@ function FantasyPointsSection({
 						Highest Scoring Week
 					</h4>
 					<div className='bg-white/5 rounded-lg p-3 md:p-4'>
+						{matchday ? (
+							<WeekBuild
+								week={fantasyBreakdown.highestScoringWeek.weekAdjusted || fantasyBreakdown.highestScoringWeek.week || null}
+								date={fantasyBreakdown.highestScoringWeek.dateLookup || null}
+								points={Math.round(fantasyBreakdown.highestScoringWeek.totalPoints)}
+								parts={weekParts(fantasyBreakdown.highestScoringWeek.matches.map(getMatchBreakdown))}
+							/>
+						) : (
 						<div className='mb-2 flex justify-between items-center'>
 							<p className='text-white text-xs md:text-sm'>
 								{fantasyBreakdown.highestScoringWeek.weekAdjusted || fantasyBreakdown.highestScoringWeek.week ? (
@@ -1177,6 +1186,7 @@ function FantasyPointsSection({
 								{Math.round(fantasyBreakdown.highestScoringWeek.totalPoints)} points
 							</p>
 						</div>
+						)}
 						<div className='mt-3 space-y-1'>
 							{fantasyBreakdown.highestScoringWeek.matches.map((match: any, index: number) => {
 								const summary = getMatchSummary(match);
@@ -1943,6 +1953,7 @@ export default function PlayerStats() {
 	});
 	const [keyPerformanceMode, setKeyPerformanceMode] = useState<PlayerStatsKeyMode>("totals");
 	const [partnershipSortMode, setPartnershipSortMode] = useState<PartnershipSortMode>("bestWinRate");
+	const [partnershipPlay, setPartnershipPlay] = useState(0);
 
 	useEffect(() => {
 		if (!featureFlags.playerStatsDataTablePer90 && tableStatMode === "per90") {
@@ -2910,7 +2921,7 @@ export default function PlayerStats() {
 					</div>
 					<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
 				</div>
-				<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto space-y-4 md:space-y-0 player-stats-masonry'>
+				<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 md:space-y-0 player-stats-masonry'>
 					<div className='player-stats-kpi-form-group flex flex-col gap-4 md:gap-0 md:break-inside-avoid md:mb-4'>
 						<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:mb-4'>
 							<div className='flex items-center justify-between gap-2 mb-3'>
@@ -4038,13 +4049,19 @@ export default function PlayerStats() {
 								<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
 									<button
 										type='button'
-										onClick={() => setPartnershipSortMode("bestWinRate")}
+										onClick={() => {
+											setPartnershipSortMode("bestWinRate");
+											setPartnershipPlay(nextReplay());
+										}}
 										className={`px-2 py-1 text-[10px] md:text-xs whitespace-nowrap ${partnershipSortMode === "bestWinRate" ? "bg-dorkinians-yellow text-black font-semibold" : "bg-transparent text-white"}`}>
 										Best win rate
 									</button>
 									<button
 										type='button'
-										onClick={() => setPartnershipSortMode("mostGames")}
+										onClick={() => {
+											setPartnershipSortMode("mostGames");
+											setPartnershipPlay(nextReplay());
+										}}
 										className={`px-2 py-1 text-[10px] md:text-xs whitespace-nowrap border-l border-white/20 ${partnershipSortMode === "mostGames" ? "bg-dorkinians-yellow text-black font-semibold" : "bg-transparent text-white"}`}>
 										Most games
 									</button>
@@ -4057,8 +4074,9 @@ export default function PlayerStats() {
 							</p>
 						) : (
 							<>
-							{matchday && selectedPlayer ? <PartnershipPasses player={selectedPlayer} partners={partnershipListDisplay} /> : null}
-							<ul className='space-y-2'>
+							{matchday && selectedPlayer ? <PartnershipPasses player={selectedPlayer} partners={partnershipListDisplay} measure={partnershipSortMode} playKey={`${selectedPlayer}:${partnershipPlay}`} /> : null}
+							<Reveal key={`${selectedPlayer}:${partnershipPlay}`} playKey={`partners:${selectedPlayer}:${partnershipPlay}`} length={1800}>
+							<ul className='mo-cards space-y-2'>
 								{partnershipListDisplay.map((p, index) => {
 									const deltaPct = p.lift != null && !Number.isNaN(p.lift) ? Math.round(p.lift * 10) / 10 : null;
 									const deltaClass =
@@ -4066,7 +4084,7 @@ export default function PlayerStats() {
 									const deltaLabel =
 										deltaPct != null ? `${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1)}% vs without them` : null;
 									return (
-										<li key={p.name} className='flex flex-wrap items-baseline justify-between gap-2 bg-white/5 rounded-md px-3 py-2 md:py-1'>
+										<li key={p.name} style={{ "--i": index } as React.CSSProperties} className='flex flex-wrap items-baseline justify-between gap-2 bg-white/5 rounded-md px-3 py-2 md:py-1'>
 											<div className='min-w-0 flex flex-col md:flex-row md:items-baseline md:gap-2'>
 												<div className='flex items-baseline gap-1.5 min-w-0'>
 													<span className='text-white/50 tabular-nums shrink-0 text-xs md:text-sm'>{index + 1}.</span>
@@ -4086,12 +4104,23 @@ export default function PlayerStats() {
 												) : null}
 											</div>
 											<p className='text-white text-xs md:text-sm font-semibold tabular-nums shrink-0'>
-												{Math.round(p.winRate * 10) / 10}% · {Math.round(p.matches)} games
+												{!matchday ? (
+													`${Math.round(p.winRate * 10) / 10}% · ${Math.round(p.matches)} games`
+												) : partnershipSortMode === "bestWinRate" ? (
+													<>
+														<RollingNumber value={`${Math.round(p.winRate * 10) / 10}%`} index={index} className='text-dorkinians-yellow' /> · {Math.round(p.matches)} games
+													</>
+												) : (
+													<>
+														<RollingNumber value={Math.round(p.matches)} index={index} className='text-dorkinians-yellow' /> <span className='text-dorkinians-yellow'>games</span> · {Math.round(p.winRate * 10) / 10}%
+													</>
+												)}
 											</p>
 										</li>
 									);
 								})}
 							</ul>
+							</Reveal>
 							</>
 						)}
 				</div>
@@ -4825,7 +4854,7 @@ export default function PlayerStats() {
 
 			<div 
 				aria-busy={refreshing || undefined}
-				className={`flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto ${refreshing ? "mo-refreshing" : ""}`}
+				className={`flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden ${refreshing ? "mo-refreshing" : ""}`}
 				style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 				{!isDataTableMode && chartContent}
 				{isDataTableMode && (

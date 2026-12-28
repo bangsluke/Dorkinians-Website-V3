@@ -5,7 +5,8 @@ import { BallShape } from "@/components/motion/Ball";
 import Reveal, { useRevealState } from "@/components/motion/Reveal";
 import { useMotionOn } from "@/lib/motion/preference";
 
-type Partner = { name: string; matches: number };
+type Partner = { name: string; matches: number; winRate: number };
+export type PartnerMeasure = "bestWinRate" | "mostGames";
 const LEG = 0.34;
 
 function surname(name: string): string {
@@ -18,22 +19,24 @@ function initials(name: string): string {
 	return `${parts[0]?.[0] ?? ""}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase();
 }
 
-function Pitch({ player, partners }: { player: string; partners: Partner[] }) {
+function Pitch({ player, partners, measure }: { player: string; partners: Partner[]; measure: PartnerMeasure }) {
 	const motionOn = useMotionOn();
 	const state = useRevealState();
 	const waiting = motionOn && (state === "armed" || state === "idle");
 	const n = partners.length;
 	const me = { x: 160, y: 138 };
-	const most = Math.max(...partners.map((p) => p.matches), 1);
+	const amount = (p: Partner): number => (measure === "bestWinRate" ? p.winRate : p.matches);
+	const label = (p: Partner): string => (measure === "bestWinRate" ? `${Math.round(p.winRate)}%` : String(p.matches));
+	const most = Math.max(...partners.map(amount), 1);
 	const spots = partners.map((p, i) => {
 		const a = n === 1 ? -Math.PI / 2 : Math.PI + (Math.PI / 6) + ((Math.PI * 2) / 3) * (i / (n - 1));
-		return { ...p, x: me.x + Math.cos(a) * 132, y: me.y + Math.sin(a) * 100, width: 2 + (p.matches / most) * 9 };
+		return { ...p, x: me.x + Math.cos(a) * 132, y: me.y + Math.sin(a) * 100, width: 2 + (amount(p) / most) * 9 };
 	});
 	const xs = [me.x, ...spots.flatMap((s) => [s.x, me.x])];
 	const ys = [me.y, ...spots.flatMap((s) => [s.y, me.y])];
 
 	return (
-		<svg viewBox='0 0 320 178' className='mb-3 w-full max-w-md mx-auto block' role='img' aria-label={`${player} with ${partners.map((p) => `${p.name}, ${p.matches} games`).join("; ")}`}>
+		<svg viewBox='0 0 320 178' className='mb-3 w-full max-w-md mx-auto block' role='img' aria-label={`${player} with ${partners.map((p) => `${p.name}, ${measure === "bestWinRate" ? `${label(p)} win rate` : `${p.matches} games`}`).join("; ")}`}>
 			<rect x='1' y='1' width='318' height='176' rx='8' fill='#17622f' stroke='rgba(255,255,255,.25)' />
 			{[0, 1, 2, 3].map((i) => (
 				<rect key={i} x={i * 80 + 1} y='1' width='40' height='176' fill='rgba(255,255,255,.035)' />
@@ -67,7 +70,7 @@ function Pitch({ player, partners }: { player: string; partners: Partner[] }) {
 						</text>
 					</motion.g>
 					<text y='-21' fill='#fff' fontSize='10' fontWeight='600' textAnchor='middle' paintOrder='stroke' stroke='#17622f' strokeWidth='3'>
-						{surname(s.name)} · {s.matches}
+						{surname(s.name)} · <tspan fill='#f9ed32' fontWeight='800'>{label(s)}</tspan>
 					</text>
 				</g>
 			))}
@@ -89,13 +92,13 @@ function Pitch({ player, partners }: { player: string; partners: Partner[] }) {
 	);
 }
 
-/** You pass the ball to each teammate in turn. The more games together, the thicker the line. */
-export default function PartnershipPasses({ player, partners }: { player: string; partners: Partner[] }) {
-	const shown = partners.slice(0, 5).map((p) => ({ name: p.name, matches: Math.round(p.matches) }));
+/** You pass the ball to each teammate in turn. The better the win rate (or the more games together), the thicker the line. */
+export default function PartnershipPasses({ player, partners, measure, playKey }: { player: string; partners: Partner[]; measure: PartnerMeasure; playKey: string }) {
+	const shown = partners.slice(0, 5).map((p) => ({ name: p.name, matches: Math.round(p.matches), winRate: p.winRate }));
 	if (shown.length === 0) return null;
 	return (
-		<Reveal playKey={`passes:${player}`} length={400 + shown.length * LEG * 2000} data-testid='partnership-passes'>
-			<Pitch player={player} partners={shown} />
+		<Reveal key={playKey} playKey={`passes:${playKey}`} length={400 + shown.length * LEG * 2000} data-testid='partnership-passes'>
+			<Pitch player={player} partners={shown} measure={measure} />
 		</Reveal>
 	);
 }

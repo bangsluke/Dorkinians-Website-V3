@@ -9,6 +9,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
 import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
+import StreakFlame from "@/components/motion/Streaks";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { useMatchday } from "@/lib/motion/preference";
 import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
@@ -2155,7 +2156,7 @@ export default function TeamStats() {
 													return Number(bVal > 0) - Number(aVal > 0);
 												});
 												return (
-													<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
+													<Reveal playKey={`team-xi-streaks:${selectedTeam}`} className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
 														{orderedCards.map(({ key, label, tip, singular, plural }) => {
 															const metric = teamData.teamStreaks?.[key];
 															if (!metric) return null;
@@ -2192,18 +2193,22 @@ export default function TeamStats() {
 																		</>
 																	}
 																>
+																	{matchday ? (
+																		<StreakFlame current={currentVal} best={currentVal > 0 && currentVal >= allTimeBestVal} />
+																	) : (
 																	<div className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${
 																		lit ? "bg-dorkinians-yellow text-black" : "bg-white/15 text-white/80"
 																	}`}>
 																		{currentVal}
 																	</div>
+																	)}
 																	<p className='text-white/90 text-[11px] md:text-xs leading-tight mt-1'>{label}</p>
 																	<p className='text-white/55 text-[10px] leading-tight'>Season best: {seasonBestVal}</p>
 																	<p className='text-white/55 text-[10px] leading-tight'>All-time best: {allTimeBestVal}</p>
 																</FloatingTooltipTrigger>
 															);
 														})}
-													</div>
+													</Reveal>
 												);
 											})()}
 										</div>

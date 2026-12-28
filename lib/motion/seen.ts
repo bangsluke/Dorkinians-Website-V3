@@ -31,6 +31,14 @@ export function claimEntrance(key: string): boolean {
 	return true;
 }
 
+let replays = 0;
+
+/** A number never used before in this visit. Put it in a play key to make an entrance run again. */
+export function nextReplay(): number {
+	replays += 1;
+	return replays;
+}
+
 export type StatSnapshot = Record<string, number>;
 export type StatGain = { key: string; from: number; to: number; gain: number };
 

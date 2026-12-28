@@ -10,6 +10,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
 import GoalsTug from "@/components/motion/GoalsTug";
 import ResultsRing from "@/components/motion/ResultsRing";
+import { nextReplay } from "@/lib/motion/seen";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import SankeyStream from "@/components/motion/SankeyStream";
@@ -481,6 +482,7 @@ export default function ClubStats() {
 	const [clubPartnerships, setClubPartnerships] = useState<ClubPartnershipPair[]>([]);
 	const [isLoadingClubPartnerships, setIsLoadingClubPartnerships] = useState(false);
 	const [clubPartnershipSortMode, setClubPartnershipSortMode] = useState<PartnershipSortMode>("bestWinRate");
+	const [clubPairsPlay, setClubPairsPlay] = useState(0);
 
 	const [clubRecordings, setClubRecordings] = useState<RecordingFixture[]>([]);
 
@@ -2716,13 +2718,19 @@ export default function ClubStats() {
 													<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
 														<button
 															type='button'
-															onClick={() => setClubPartnershipSortMode("bestWinRate")}
+															onClick={() => {
+																setClubPartnershipSortMode("bestWinRate");
+																setClubPairsPlay(nextReplay());
+															}}
 															className={`px-2 py-1 text-[10px] md:text-xs whitespace-nowrap ${clubPartnershipSortMode === "bestWinRate" ? "bg-dorkinians-yellow text-black font-semibold" : "bg-transparent text-white"}`}>
 															Best win rate
 														</button>
 														<button
 															type='button'
-															onClick={() => setClubPartnershipSortMode("mostGames")}
+															onClick={() => {
+																setClubPartnershipSortMode("mostGames");
+																setClubPairsPlay(nextReplay());
+															}}
 															className={`px-2 py-1 text-[10px] md:text-xs whitespace-nowrap border-l border-white/20 ${clubPartnershipSortMode === "mostGames" ? "bg-dorkinians-yellow text-black font-semibold" : "bg-transparent text-white"}`}>
 															Most games
 														</button>
@@ -2736,7 +2744,8 @@ export default function ClubStats() {
 											) : matchday ? (
 												<PairsLink
 													pairs={clubPartnershipsDisplay}
-													playKey={clubPartnershipSortMode}
+													playKey={`${clubPartnershipSortMode}:${clubPairsPlay}`}
+													measure={clubPartnershipSortMode}
 													onPick={(name) => {
 														selectPlayer(name, "picker");
 														setMainPage("stats");

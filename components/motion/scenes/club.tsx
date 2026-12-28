@@ -372,8 +372,8 @@ export function PitchZones({ stats }: { stats: { position: string; value: number
 
 export type Pair = { player1: string; player2: string; winRate: number; matches: number };
 
-/** Two players roll in, a link joins them and their win rate pops out of it. */
-export function PairsLink({ pairs, playKey, onPick }: { pairs: Pair[]; playKey: string; onPick: (name: string) => void }) {
+/** Two players roll in, a link joins them and their win rate (or games together) pops out of it. */
+export function PairsLink({ pairs, playKey, measure, onPick }: { pairs: Pair[]; playKey: string; measure: "bestWinRate" | "mostGames"; onPick: (name: string) => void }) {
 	const gap = gapFor(pairs.length, 330, 2400);
 	const NameButton = ({ name }: { name: string }) => (
 		<button type='button' onClick={() => onPick(name)} className='text-[#E8C547] text-xs md:text-sm font-medium hover:underline'>
@@ -390,12 +390,12 @@ export function PairsLink({ pairs, playKey, onPick }: { pairs: Pair[]; playKey: 
 							<Face name={p.player1} size={44} className='sc-pair-a' />
 							<i aria-hidden='true' />
 							<b>
-								{Math.round(p.winRate * 10) / 10}%{i < 4 ? <Burst at={i * gap + 780} count={24} speed={320} /> : null}
+								{measure === "bestWinRate" ? `${Math.round(p.winRate * 10) / 10}%` : `${Math.round(p.matches)}`}{i < 4 ? <Burst at={i * gap + 780} count={24} speed={320} /> : null}
 							</b>
 							<Face name={p.player2} size={44} className='sc-pair-b' />
 						</div>
 						<p className='mt-1 text-center text-xs md:text-sm text-white'>
-							<NameButton name={p.player1} /> and <NameButton name={p.player2} />, {Math.round(p.matches)} games
+							<NameButton name={p.player1} /> and <NameButton name={p.player2} />, {measure === "bestWinRate" ? `${Math.round(p.matches)} games` : `${Math.round(p.winRate * 10) / 10}% win rate`}
 						</p>
 					</li>
 				))}

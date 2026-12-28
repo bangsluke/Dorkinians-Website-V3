@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion, PanInfo, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useSideSwipe } from "@/lib/hooks/useSideSwipe";
 import { useNavigationStore, type TOTWSubPage } from "@/lib/stores/navigation";
 import TeamOfTheWeek from "./TeamOfTheWeek";
 import PlayersOfMonth from "./PlayersOfMonth";
@@ -16,22 +17,7 @@ export default function TOTWContainer() {
 
 	const currentIndex = totwSubPages.findIndex((page) => page.id === currentTOTWSubPage);
 
-	const handleDragEnd = (event: any, info: PanInfo) => {
-		const swipeThreshold = 50;
-		const { offset } = info;
-
-		// Only trigger if horizontal movement is significantly greater than vertical
-		// and exceeds threshold
-		if (Math.abs(offset.x) > Math.abs(offset.y) && Math.abs(offset.x) > swipeThreshold) {
-			if (offset.x > 0) {
-				// Swiped right - go to previous page
-				previousTOTWSubPage();
-			} else {
-				// Swiped left - go to next page
-				nextTOTWSubPage();
-			}
-		}
-	};
+	const swipe = useSideSwipe(nextTOTWSubPage, previousTOTWSubPage);
 
 	return (
 		<div className='w-full'>
@@ -58,19 +44,11 @@ export default function TOTWContainer() {
 				<motion.div
 					key={currentTOTWSubPage}
 					initial={{ opacity: 0 }}
-					animate={{ opacity: 1, x: 0 }}
+					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.2 }}
-					drag='x'
-					dragConstraints={{ left: 0, right: 0 }}
-					dragElastic={0.1}
-					onDragEnd={handleDragEnd}
-					style={{ 
-						position: 'relative',
-						touchAction: 'pan-y pinch-zoom',
-						willChange: 'transform'
-					}}
-					className='w-full'>
+					{...swipe}
+					className='side-swipe relative w-full'>
 					{totwSubPages[currentIndex] ? React.createElement(totwSubPages[currentIndex].component) : null}
 				</motion.div>
 			</AnimatePresence>

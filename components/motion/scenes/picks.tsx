@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import Reveal from "@/components/motion/Reveal";
-import { Burst, Crest, Face, step, StepCount } from "@/components/motion/scenes/shared";
+import { Burst, Crest, Face, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
 import { monthsUpTo, startVerdict } from "@/lib/motion/pickHelpers";
 
 /** Calendar pages flip back to the player's best month and stop on it. */
@@ -31,6 +31,34 @@ export function MonthPages({ playKey, month, points }: { playKey: string; month:
 					);
 				})}
 			</div>
+		</Reveal>
+	);
+}
+
+/** The best week adds itself up: each thing you were given points for drops in and the score climbs. */
+export function WeekBuild({ week, date, points, parts }: { week: number | string | null; date: string | null; points: number; parts: { label: string; points: number }[] }) {
+	const start = 450;
+	const gap = gapFor(parts.length, 360, 2600);
+	const end = start + Math.max(0, parts.length - 1) * gap;
+	const running = [0, ...parts.map((_, i) => parts.slice(0, i + 1).reduce((n, p) => n + p.points, 0))];
+	return (
+		<Reveal playKey={`week:${week}:${date}:${points}`} length={end + 1300} className='sc-week' style={step(0, { "--gap": `${gap}ms`, "--start": `${start}ms`, "--end": `${end}ms` })} data-testid='week-build'>
+			<p className='text-center text-xs text-white md:text-sm'>
+				{week != null ? <span className='font-semibold'>Week {week}</span> : null}
+				{date ? <span className='ml-2 text-white/70'>{date}</span> : null}
+			</p>
+			<p className='sc-week-score'>
+				<StepCount className='sc-big' value={points.toLocaleString()} steps={running} start={start} gap={gap} />
+				<span>points</span>
+				<Burst at={end + 80} count={90} speed={640} />
+			</p>
+			<ul>
+				{parts.map((p, i) => (
+					<li key={p.label} style={step(i)} data-down={p.points < 0 || undefined}>
+						{p.label} <b>{p.points > 0 ? `+${p.points}` : p.points}</b>
+					</li>
+				))}
+			</ul>
 		</Reveal>
 	);
 }

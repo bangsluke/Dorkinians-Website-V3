@@ -28,3 +28,11 @@ export function wheelYears(label: string, count = 11): string[] {
 		return `${y}/${long ? y + 1 : String((y + 1) % 100).padStart(2, "0")}`;
 	});
 }
+
+/** What a week's points came from, added up over its games, in the order they were given and without the zeros. */
+export function weekParts(games: readonly { stat: string; points: number }[][]): { label: string; points: number }[] {
+	const sums = new Map<string, number>();
+	for (const line of games.flat()) sums.set(line.stat, (sums.get(line.stat) ?? 0) + line.points);
+	const parts = [...sums].map(([label, points]) => ({ label, points: Math.round(points) })).filter((p) => p.points !== 0);
+	return [...parts.filter((p) => p.points > 0), ...parts.filter((p) => p.points < 0)];
+}

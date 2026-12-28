@@ -315,7 +315,7 @@ export default function Header({
 					</HoverTooltip>
 
 					{/* Right side icons */}
-					<div className='flex items-center gap-1 flex-shrink-0'>
+					<div className='flex items-center gap-0 min-[380px]:gap-1 flex-shrink-0'>
 						{/* Burger Menu Icon - only show on stats pages */}
 						{showMenuIcon && onMenuClick && (
 							<div className='relative'>

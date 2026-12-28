@@ -32,6 +32,10 @@ export function Burst({ at, count = 45, speed = 480, confetti = false }: { at: n
 	useOnReveal(() => {
 		const t = setTimeout(() => {
 			const target = ref.current?.parentElement;
+			const spot = target?.getBoundingClientRect();
+			const view = target?.closest(".overflow-y-auto")?.getBoundingClientRect();
+			// Scrolled away in the meantime: no sparks over the header.
+			if (spot && view && (spot.top + spot.height / 2 < view.top || spot.top + spot.height / 2 > view.bottom)) return;
 			if (confetti) fireConfetti(target, { count, speed });
 			else fireSparks(target, { count, speed });
 		}, at);

@@ -229,10 +229,9 @@ html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-s
 @keyframes mo-ring-lock { from { outline-offset: 34px; outline-color: transparent; } }
 
 /* ---------- Swipe between stats ---------- */
-.mo-swipe { touch-action: pan-y pinch-zoom; }
-/* A vertical scroller would otherwise hand sideways drags back to the browser. */
-.mo-swipe .overflow-y-auto:not(.overflow-x-auto) { touch-action: pan-y pinch-zoom; }
-.mo-swipe-peek { position: absolute; top: 42%; z-index: 5; padding: 14px 8px; writing-mode: vertical-rl; background: #f9ed32; color: #0f0f0f; font-size: 13px; font-weight: 800; pointer-events: none; }
+.side-swipe { touch-action: pan-y pinch-zoom; }
+/* A vertical scroller would otherwise hand sideways movements back to the browser. */
+.side-swipe .overflow-y-auto:not(.overflow-x-auto) { touch-action: pan-y pinch-zoom; }
 
 /* ---------- Player stats ---------- */
 [data-mo="armed"] .mo-lines .recharts-line-curve { opacity: 0; }
@@ -241,32 +240,24 @@ html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-s
 .mo-car-driving { animation: mo-drive 2.2s cubic-bezier(0.45, 0, 0.3, 1); }
 @keyframes mo-drive { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .mo-fire { transform: scale(var(--heat, 1)); transform-origin: 50% 100%; }
-:is([data-mo="play"], [data-mo="armed"]) .mo-fire { animation: mo-pop 0.5s var(--mo-spring) 0.55s backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-fire { animation: mo-pop 0.5s var(--mo-spring) backwards; }
 html[data-motion="full"] .mo-fire path { transform-box: fill-box; transform-origin: 50% 100%; animation: mo-flame 1.1s ease-in-out infinite; }
 html[data-motion="full"] .mo-fire path + path { animation-duration: 0.8s; animation-direction: reverse; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-pb { animation: mo-stamp 0.45s var(--mo-out) 1.1s backwards; }
 
+/* ---------- Match recordings: each game slides in, its labels pop, the score lands and the play button lights up ---------- */
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list > div:first-child img { animation: mo-spin-once 0.7s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr { animation: mo-slide 0.42s var(--mo-out) calc(var(--i) * 85ms + 120ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody td [class*="rounded"] { animation: mo-pop 0.4s var(--mo-spring) calc(var(--i) * 85ms + 380ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody .mo-veo-score { animation: mo-stamp 0.42s var(--mo-out) calc(var(--i) * 85ms + 480ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody .mo-veo-watch { animation: mo-veo-lit 0.7s ease-out calc(var(--i) * 85ms + 700ms); }
+@keyframes mo-veo-lit { 35% { filter: brightness(1.7); scale: 1.1; } }
+
+/* ---------- Partnership cards ---------- */
+:is([data-mo="play"], [data-mo="armed"]).mo-cards > li { transform-origin: 50% 0; animation: mo-card-in 0.46s var(--mo-out) calc(var(--i) * 80ms) backwards; }
+@keyframes mo-card-in { from { opacity: 0; transform: perspective(700px) translateY(22px) rotateX(-55deg); } }
+
 /* A match recording as a small tactical view */
-.mo-veo svg > *, .mo-veo svg g > * { transform-box: view-box; }
-.mo-veo svg[data-playing] .mo-veo-play { animation: mo-veo-hide 2.2s linear; }
-.mo-veo svg[data-playing] .mo-veo-a { animation: mo-veo-a 2.2s ease-in-out; }
-.mo-veo svg[data-playing] .mo-veo-b { animation: mo-veo-b 2.2s ease-in-out; }
-.mo-veo svg[data-playing] .mo-veo-c { animation: mo-veo-c 2.2s ease-in-out; }
-.mo-veo svg[data-playing] .mo-veo-d { animation: mo-veo-d 2.2s ease-in-out; }
-.mo-veo svg[data-playing] .mo-veo-e { animation: mo-veo-e 2.2s ease-in-out; }
-.mo-veo svg[data-playing] .mo-veo-ball { animation: mo-veo-ball 2.2s ease-in-out; }
-html:not([data-motion="full"]) .mo-veo svg * { animation: none !important; }
-@keyframes mo-veo-hide { 0% { opacity: 1; } 8%, 90% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes mo-veo-a { 60%, 85% { transform: translate(14px, -3px); } }
-@keyframes mo-veo-b { 60%, 85% { transform: translate(15px, 5px); } }
-@keyframes mo-veo-c { 60%, 85% { transform: translate(7px, -4px); } }
-@keyframes mo-veo-d { 50%, 85% { transform: translate(5px, 5px); } }
-@keyframes mo-veo-e { 50%, 85% { transform: translate(4px, -4px); } }
-@keyframes mo-veo-ball { 22% { transform: translate(14px, -14px); } 45% { transform: translate(28px, -2px); } 66%, 85% { transform: translate(40px, -6px); } }
-:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr { animation: mo-slide 0.4s var(--mo-out) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(2) { animation-delay: 60ms; }
-:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(3) { animation-delay: 120ms; }
-:is([data-mo="play"], [data-mo="armed"]).mo-veo-list tbody tr:nth-child(4) { animation-delay: 180ms; }
 
 /* ---------- Badge unlocked ---------- */
 .mo-badge-moment { position: fixed; inset: 0; z-index: 10030; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 38%, rgba(35, 70, 42, 0.97), rgba(8, 12, 8, 0.97) 70%); animation: mo-fade 0.2s; }

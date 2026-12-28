@@ -50,7 +50,7 @@ function Ring({ data }: { data: RingSlice[] }) {
 									onClick={() => setPicked(picked === s.index ? null : s.index)}
 									animate={{ x: lifted ? Math.cos(mid) * 10 : 0, y: lifted ? Math.sin(mid) * 10 : 0, opacity: picked == null || picked === s.index ? 1 : 0.45 }}
 									transition={motionOn ? { type: "spring", stiffness: 420, damping: 15 } : { duration: 0 }}>
-									<path d={slicePath(s.from, s.to)} fill={s.color} stroke='rgba(15,15,15,.35)' strokeWidth='1.5' />
+									<path d={slicePath(s.from, s.to)} fill={s.color} />
 									{s.to - s.from > 0.05 ? (
 										<text x={Math.cos(mid) * MID} y={Math.sin(mid) * MID} fill='#fff' fontSize='14' fontWeight='bold' textAnchor='middle' dominantBaseline='central' style={{ pointerEvents: "none" }}>
 											{s.value}

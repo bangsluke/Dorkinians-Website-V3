@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion, PanInfo, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useSideSwipe } from "@/lib/hooks/useSideSwipe";
 import { useNavigationStore, type ClubInfoSubPage } from "@/lib/stores/navigation";
 import ClubInformation from "./ClubInformation";
 import LeagueInformation from "./LeagueInformation";
@@ -22,22 +23,7 @@ export default function ClubInfoContainer() {
 
 	const currentIndex = clubInfoSubPages.findIndex((page) => page.id === effectiveClubInfoSubPage);
 
-	const handleDragEnd = (event: any, info: PanInfo) => {
-		const swipeThreshold = 50;
-		const { offset } = info;
-
-		// Only trigger if horizontal movement is significantly greater than vertical
-		// and exceeds threshold
-		if (Math.abs(offset.x) > Math.abs(offset.y) && Math.abs(offset.x) > swipeThreshold) {
-			if (offset.x > 0) {
-				// Swiped right - go to previous page
-				previousClubInfoSubPage();
-			} else {
-				// Swiped left - go to next page
-				nextClubInfoSubPage();
-			}
-		}
-	};
+	const swipe = useSideSwipe(nextClubInfoSubPage, previousClubInfoSubPage);
 
 	return (
 		<div className='h-full overflow-hidden'>
@@ -47,19 +33,11 @@ export default function ClubInfoContainer() {
 				<motion.div
 					key={effectiveClubInfoSubPage}
 					initial={{ opacity: 0 }}
-					animate={{ opacity: 1, x: 0 }}
+					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.2 }}
-					drag='x'
-					dragConstraints={{ left: 0, right: 0 }}
-					dragElastic={0.1}
-					onDragEnd={handleDragEnd}
-					style={{ 
-						position: 'relative',
-						touchAction: 'pan-y pinch-zoom',
-						WebkitOverflowScrolling: 'touch'
-					}}
-					className='h-full overflow-y-auto'>
+					{...swipe}
+					className='side-swipe relative h-full overflow-y-auto overflow-x-hidden'>
 					{/* Club Info Sub-Page Dot Indicators - Mobile only, scrolls with content */}
 					<div className='md:hidden flex justify-center space-x-3 pt-2.5 pb-0'>
 						{clubInfoSubPages.map((page, index) => (

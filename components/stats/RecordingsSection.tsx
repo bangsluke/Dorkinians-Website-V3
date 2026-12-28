@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import VeoWatchMatchButtons from "@/components/club-info/VeoWatchMatchButtons";
 import Reveal from "@/components/motion/Reveal";
-import VeoTile from "@/components/motion/VeoTile";
-import { useMatchday } from "@/lib/motion/preference";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import type { RecordingFixture } from "@/lib/utils/recordingsDisplay";
@@ -50,7 +48,6 @@ export default function RecordingsSection({
 	enableSeasonFilter = false,
 	testIdPrefix,
 }: RecordingsSectionProps) {
-	const matchday = useMatchday();
 	const [expanded, setExpanded] = useState(false);
 	const seasonOptions = useMemo(
 		() => (enableSeasonFilter ? buildRecordingSeasonFilterOptions(fixtures) : []),
@@ -95,7 +92,7 @@ export default function RecordingsSection({
 	const visibleTotal = seasonFilteredFixtures.length;
 
 	return (
-		<Reveal playKey={`recordings:${id}`} id={id} className='mo-veo-list relative bg-white/10 backdrop-blur-sm rounded-lg p-2 pt-3 md:p-4 md:break-inside-avoid md:mb-4'>
+		<Reveal playKey={`recordings:${id}:${selectedSeason ?? ""}:${expanded}`} length={1400 + Math.min(visibleFixtures.length, 14) * 85} id={id} className='mo-veo-list relative bg-white/10 backdrop-blur-sm rounded-lg p-2 pt-3 md:p-4 md:break-inside-avoid md:mb-4'>
 			<div className='flex items-center justify-between mb-2 gap-2'>
 				<div className='flex items-center gap-2 flex-shrink-0 min-w-0'>
 					{/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from public */}
@@ -198,7 +195,7 @@ export default function RecordingsSection({
 					</thead>
 					<tbody>
 						{visibleFixtures.map((fx, idx) => (
-							<tr key={fx.fixtureId || `${fx.date}-${fx.opposition}-${idx}`} className='border-b border-white/10 align-middle'>
+							<tr key={fx.fixtureId || `${fx.date}-${fx.opposition}-${idx}`} style={{ "--i": Math.min(idx, 14) } as CSSProperties} className='border-b border-white/10 align-middle'>
 								<td
 									className={`whitespace-nowrap py-1.5 pl-1 align-middle tabular-nums sm:py-2 sm:px-2 sm:pr-2 text-[9px] font-normal leading-tight sm:text-xs ${teamColumn ? "pr-1" : "pr-0.5"}`}>
 									<span className='sm:hidden'>{formatRecordingDateMobile(fx.date)}</span>
@@ -250,20 +247,17 @@ export default function RecordingsSection({
 								</td>
 								<td
 									className={`min-w-0 max-w-none py-1.5 align-middle sm:py-2 sm:px-2 ${teamColumn ? "px-0.5 text-[9px] font-normal sm:text-xs" : "px-1"}`}>
-									<div className={matchday ? "flex items-center" : undefined}>
-										{matchday ? <VeoTile index={idx} label={`Play a tactical view, ${fx.opposition || "match"}`} /> : null}
-										<HoverTooltip content={fx.opposition || undefined} className='block min-w-0'>
-											<div className='truncate'>{fx.opposition || "-"}</div>
-										</HoverTooltip>
-									</div>
+									<HoverTooltip content={fx.opposition || undefined} className='block min-w-0'>
+										<div className='truncate'>{fx.opposition || "-"}</div>
+									</HoverTooltip>
 								</td>
 								<td
 									className={`whitespace-nowrap py-1.5 px-0.5 align-middle font-mono tabular-nums sm:py-2 sm:px-2 ${teamColumn ? "max-sm:text-[9px]" : ""}`}>
-									{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded)}
+									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded)}</span>
 								</td>
 								<td
 									className={`whitespace-nowrap py-1 px-0 align-middle sm:w-auto sm:max-w-none sm:py-2 sm:px-1 ${teamColumn ? "w-[3.35rem] max-w-[3.35rem]" : "w-[3.5rem] max-w-[3.5rem]"}`}>
-									<div className='flex justify-center'>
+									<div className='mo-veo-watch flex justify-center'>
 										<VeoWatchMatchButtons
 											veoLink={fx.veoLink}
 											testIdPrefix={`${testIdPrefix}-${fx.fixtureId || idx}`}
