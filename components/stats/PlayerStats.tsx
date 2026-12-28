@@ -14,6 +14,7 @@ import StreakFlame from "@/components/motion/Streaks";
 import { nextReplay } from "@/lib/motion/seen";
 import { mainMinuteStat } from "@/lib/motion/statFocus";
 import { KeeperDives } from "@/components/motion/scenes/penalty";
+import ShrinkAway from "@/components/motion/ShrinkAway";
 import { MedalsDrop } from "@/components/motion/scenes/honours";
 import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
 import { useMatchday } from "@/lib/motion/preference";
@@ -4831,9 +4832,29 @@ export default function PlayerStats() {
 		</div>
 	);
 
+	const photo = <PlayerPhoto playerName={selectedPlayer} size={120} priority />;
+	const underName = (
+		<>
+				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
+				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={() => {
+							const next = !isDataTableMode;
+							setIsDataTableMode(next);
+						}}
+						className='underline'>
+						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
+					</Button>
+				</div>
+				<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
+		</>
+	);
+
 	return (
-		<div className='h-full flex flex-col'>
-			<div className='relative flex-shrink-0 p-2 md:p-4'>
+		<div className='relative h-full flex flex-col'>
+			<div className={`relative flex-shrink-0 p-2 md:p-4 ${matchday ? "!pb-0" : ""}`}>
 				<div className='flex flex-col items-center mb-2 md:mb-4 gap-2'>
 					<div className='flex items-center justify-center space-x-2 md:space-x-3'>
 						<h2
@@ -4852,28 +4873,21 @@ export default function PlayerStats() {
 							</button>
 						</HoverTooltip>
 					</div>
-					<PlayerPhoto playerName={selectedPlayer} size={120} priority />
+					{matchday ? null : photo}
 				</div>
-				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
-				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
-					<Button
-						variant="ghost"
-						size="sm"
-						onClick={() => {
-							const next = !isDataTableMode;
-							setIsDataTableMode(next);
-						}}
-						className='underline'>
-						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
-					</Button>
-				</div>
-				<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
+				{matchday ? null : underName}
 			</div>
 
 			<div 
 				aria-busy={refreshing || undefined}
 				className={`flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden ${refreshing ? "mo-refreshing" : ""}`}
 				style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
+				{matchday ? (
+					<div className='mb-3 pt-1'>
+						<ShrinkAway className='mb-2 flex justify-center'>{photo}</ShrinkAway>
+						{underName}
+					</div>
+				) : null}
 				{!isDataTableMode && chartContent}
 				{isDataTableMode && (
 					keep(isLoadingPlayerData, refreshing) ? (

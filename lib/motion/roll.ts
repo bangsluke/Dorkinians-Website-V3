@@ -36,7 +36,7 @@ export function rollDigits(el: HTMLElement, from: string | null, to: string, { d
 	const overlay = document.createElement("span");
 	overlay.dataset.roll = "true";
 	overlay.setAttribute("aria-hidden", "true");
-	Object.assign(overlay.style, { position: "absolute", left: "0", top: "0", height: `${h}px`, lineHeight: `${h}px`, whiteSpace: "pre", overflow: "hidden", pointerEvents: "none" });
+	Object.assign(overlay.style, { position: "absolute", left: "0", top: "0", height: `${h}px`, lineHeight: `${h}px`, whiteSpace: "pre", overflow: "hidden", paddingRight: "0.15em", pointerEvents: "none" });
 
 	const running: Animation[] = [];
 	planRoll(from, to).forEach((d, i) => {
@@ -45,7 +45,8 @@ export function rollDigits(el: HTMLElement, from: string | null, to: string, { d
 			return;
 		}
 		const win = document.createElement("span");
-		Object.assign(win.style, { display: "inline-block", height: `${h}px`, overflow: "hidden", verticalAlign: "top" });
+		// The spare width keeps the lean of an italic digit from being cut off.
+		Object.assign(win.style, { display: "inline-block", height: `${h}px`, overflow: "hidden", verticalAlign: "top", paddingRight: "0.15em", marginRight: "-0.15em" });
 		const col = document.createElement("span");
 		col.style.display = "block";
 		for (let k = 0; k <= d.steps; k++) {

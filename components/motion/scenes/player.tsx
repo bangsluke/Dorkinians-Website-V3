@@ -114,24 +114,26 @@ function Watch({ stats, format, finish }: { stats: MinuteStat[]; format: (n: num
 		const hand = el?.querySelector<SVGGElement>(".sc-watch-hand");
 		const ring = el?.querySelector<SVGCircleElement>(".sc-watch-ring");
 		const digits = el?.querySelector(".sc-watch-digits")?.firstChild;
+		const pulse = el?.querySelector(".sc-watch-pulse");
 		const label = el?.querySelector(".sc-watch-label")?.firstChild;
 		const button = el?.querySelector(".sc-watch-button");
 		if (!el || !hand || !ring || !digits || !label || known.length === 0) return;
-		const each = Math.min(720, 3300 / known.length);
+		const each = Math.min(720, 4200 / known.length);
 		const tiles = stats.map((s) => el.querySelector<HTMLElement>(`[data-stat="${s.short}"]`));
 		tiles.forEach((t) => t?.setAttribute("data-waiting", ""));
 		const show = (s: MinuteStat, k: number): void => {
 			hand.style.transform = `rotate(${k * 720 * Math.max(0.35, s.minutes / most)}deg)`;
 			ring.style.strokeDashoffset = String(LAP * (1 - (s.minutes / most) * k));
-			digits.nodeValue = `${Math.round(s.minutes * k).toLocaleString()}'`;
+			digits.nodeValue = Math.round(s.minutes * k).toLocaleString();
 			label.nodeValue = `per ${s.short}`;
 		};
 		const settle = (): void => {
 			tiles.forEach((t) => t?.removeAttribute("data-waiting"));
 			show(rest, 1);
 			hand.style.transform = "";
-			root.current?.querySelector(".sc-watch-result")?.animate?.([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: 480, easing: "ease-out" });
-			fireSparks(el.querySelector(".sc-watch-digits"), { count: 40, speed: 380 });
+			// The ring swells, not the digits: some phones leave ghosts of text that is scaled.
+			pulse?.animate?.([{ opacity: 1, strokeWidth: 9 }, { opacity: 0, strokeWidth: 34 }], { duration: 600, easing: "ease-out" });
+			fireSparks(el.querySelector(".sc-watch"), { count: 40, speed: 380 });
 		};
 		const began = performance.now() + 250;
 		let at = -1;
@@ -166,7 +168,9 @@ function Watch({ stats, format, finish }: { stats: MinuteStat[]; format: (n: num
 	});
 	return (
 		<div ref={root}>
+			<div className='sc-watch-face'>
 			<svg viewBox='0 0 240 248' className='sc-watch' aria-hidden='true'>
+				<circle className='sc-watch-pulse' cx='120' cy='138' r='104' fill='none' stroke='#f9ed32' strokeWidth='9' opacity='0' />
 				<rect className='sc-watch-button' x='107' y='2' width='26' height='24' rx='5' fill='#f9ed32' />
 				<circle cx='120' cy='138' r='100' fill='#0e110f' stroke='#f9ed32' strokeWidth='9' />
 				{Array.from({ length: 60 }, (_, i) => (
@@ -177,15 +181,15 @@ function Watch({ stats, format, finish }: { stats: MinuteStat[]; format: (n: num
 					<path d='M120 152 117 138 120 64 123 138Z' fill='#ff5a4f' />
 				</g>
 				<circle cx='120' cy='138' r='7' fill='#fff' />
-				<g className='sc-watch-result'>
-					<text x='120' y='186' textAnchor='middle' className='sc-watch-digits'>
-						{rest ? `${Math.round(rest.minutes).toLocaleString()}'` : "-"}
-					</text>
-					<text x='120' y='204' textAnchor='middle' className='sc-watch-label'>
-						{rest ? `per ${rest.short}` : "no minutes yet"}
-					</text>
-				</g>
 			</svg>
+			<p className='sc-watch-result' aria-hidden='true'>
+				<b>
+					<span className='sc-watch-digits'>{rest ? Math.round(rest.minutes).toLocaleString() : "-"}</span>
+					{rest ? <i>mins</i> : null}
+				</b>
+				<span className='sc-watch-label'>{rest ? `per ${rest.short}` : "no minutes yet"}</span>
+			</p>
+			</div>
 			<div className='sc-tiles sc-tiles-centre mt-3'>
 				{stats.map((s) => (
 					<div key={s.short} data-stat={s.short}>
@@ -198,10 +202,10 @@ function Watch({ stats, format, finish }: { stats: MinuteStat[]; format: (n: num
 	);
 }
 
-/** The watch times each stat in turn, drops the answer into its tile and finishes on the one named by `finish`. */
+/** The watch times each stat in turn, drops the answer into its tile, then times the one named by `finish` again and rests on it. */
 export function StopwatchMinutes({ stats, format, finish }: { stats: MinuteStat[]; format: (n: number) => string; finish: string }) {
 	return (
-		<Reveal playKey={`watch:${stats.map((s) => Math.round(s.minutes)).join("/")}`} length={4000}>
+		<Reveal playKey={`watch:${stats.map((s) => Math.round(s.minutes)).join("/")}`} length={5000}>
 			<Watch stats={stats} format={format} finish={finish} />
 		</Reveal>
 	);

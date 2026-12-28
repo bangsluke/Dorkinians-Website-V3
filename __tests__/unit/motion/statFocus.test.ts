@@ -26,15 +26,16 @@ describe("minutes per stat", () => {
 		{ short: "assist", minutes: 0 },
 		{ short: "clean sheet", minutes: 300 },
 	];
-	it("picks clean sheets for goalkeepers and defenders, goals for the rest", () => {
-		expect(mainMinuteStat({ gk: 10, def: 5, mid: 8, fwd: 2 })).toBe("clean sheet");
+	it("picks goals conceded for goalkeepers and defenders, goals for the rest", () => {
+		expect(mainMinuteStat({ gk: 10, def: 5, mid: 8, fwd: 2 })).toBe("conceded");
 		expect(mainMinuteStat({ gk: 0, def: 5, mid: 8, fwd: 2 })).toBe("goal");
 		expect(mainMinuteStat({ gk: 0, def: 0, mid: 0, fwd: 0 })).toBe("goal");
 	});
-	it("moves the chosen stat to the end and drops stats with no time", () => {
-		expect(finishOn(stats, "goal").map((s) => s.short)).toEqual(["clean sheet", "goal"]);
-		expect(finishOn(stats, "clean sheet").map((s) => s.short)).toEqual(["goal", "clean sheet"]);
-		expect(finishOn(stats, "assist").map((s) => s.short)).toEqual(["clean sheet", "goal"]);
+	it("goes through every stat with a time, then the chosen one again", () => {
+		expect(finishOn(stats, "goal").map((s) => s.short)).toEqual(["goal", "clean sheet", "goal"]);
+		expect(finishOn(stats, "clean sheet").map((s) => s.short)).toEqual(["goal", "clean sheet", "clean sheet"]);
+		expect(finishOn(stats, "conceded").map((s) => s.short)).toEqual(["goal", "clean sheet", "clean sheet"]);
+		expect(finishOn(stats, "assist").map((s) => s.short)).toEqual(["goal", "clean sheet", "goal"]);
 	});
 });
 

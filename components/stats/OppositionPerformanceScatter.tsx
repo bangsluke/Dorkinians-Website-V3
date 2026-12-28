@@ -45,7 +45,7 @@ function BurstDot({ cx = 0, cy = 0, index = 0, count, dimmed, best, xAxis, yAxis
 	);
 }
 
-/** What makes the best opposition the best, laid over the emptier half of the chart until it is cleared. */
+/** What makes the best opposition the best, laid over the emptier half of the chart until the chart is clicked. */
 function BestCard({ best, low, again, onClear }: { best: OppositionPerformanceData; low: boolean; again: boolean; onClear: () => void }) {
 	const facts = [
 		["Games", best.appearances],
@@ -54,7 +54,7 @@ function BestCard({ best, low, again, onClear }: { best: OppositionPerformanceDa
 		["A game", ((best.goals + best.assists) / best.appearances).toFixed(1)],
 	];
 	return (
-		<div className={`sc-opp-card ${low ? "sc-opp-card-low" : ""} ${again ? "sc-opp-card-again" : ""}`} data-testid='best-opposition' onClick={(e) => e.stopPropagation()}>
+		<div className={`sc-opp-card ${low ? "sc-opp-card-low" : ""} ${again ? "sc-opp-card-again" : ""}`} data-testid='best-opposition'>
 			<small>Best opposition</small>
 			<h4>{best.name}</h4>
 			<dl>
@@ -65,8 +65,9 @@ function BestCard({ best, low, again, onClear }: { best: OppositionPerformanceDa
 					</div>
 				))}
 			</dl>
-			<button type='button' onClick={onClear} data-testid='best-opposition-clear'>
-				Clear and explore
+			{/* A click anywhere on the chart closes this; the button is for keyboards and screen readers. */}
+			<button type='button' className='sr-only' onClick={onClear} data-testid='best-opposition-clear'>
+				Close best opposition
 			</button>
 		</div>
 	);

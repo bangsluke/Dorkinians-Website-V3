@@ -9,6 +9,7 @@
 /* ---------- Shared pieces ---------- */
 .sc-row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 6px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 14px; }
 .sc-big { font-weight: 900; font-style: italic; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; padding-right: 0.08em; }
+.sc-big .mo-num { padding-right: 0.12em; margin-right: -0.12em; }
 .sc-total { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 4px 14px; border-radius: 9px; background: #f9ed32; color: #0f0f0f; font-weight: 900; font-style: italic; font-size: 18px; }
 .sc-total-number { font-size: 38px; line-height: 1; letter-spacing: -0.04em; padding-right: 3px; transform-origin: 100% 50%; }
 .sc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; color: #fff; }
@@ -61,10 +62,13 @@
 :is([data-mo="play"], [data-mo="armed"]).sc-shutter .sc-shutter-count > span { animation: sc-count-land 0.5s var(--mo-out) 1.75s backwards; }
 @keyframes sc-count-land { 0% { opacity: 0; scale: 2.6; rotate: -14deg; } 45% { opacity: 1; scale: 0.9; } 70% { scale: 1.06; } 100% { scale: 1; } }
 /* ---------- Minutes per stat: the stopwatch ---------- */
-.sc-watch { display: block; width: min(240px, 72%); margin: 0 auto; overflow: visible; }
+.sc-watch-face { position: relative; width: min(240px, 72%); margin: 0 auto; }
+.sc-watch { display: block; width: 100%; overflow: visible; }
 .sc-watch-hand { transform-origin: 120px 138px; }
-.sc-watch-digits { font-size: 33px; font-weight: 900; font-style: italic; letter-spacing: -0.04em; fill: #fff; }
-.sc-watch-label { font-size: 12px; font-weight: 600; fill: rgba(255, 255, 255, 0.7); }
+.sc-watch-result { position: absolute; left: 14%; right: 14%; top: 63%; text-align: center; color: #fff; }
+.sc-watch-result b { display: block; font-size: 32px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.sc-watch-result i { margin-left: 3px; font-size: 13px; font-style: normal; font-weight: 700; }
+.sc-watch-label { display: block; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
 
 /* ---------- Positions: the heat map ---------- */
 .sc-heat-pitch { display: block; width: min(100%, 300px); margin: 0 auto; border-radius: 9px; }
@@ -660,14 +664,13 @@ html[data-motion="full"] .sc-peek { transition: translate 0.35s var(--mo-spring)
 /* ---------- Player: the best opposition ---------- */
 .sc-opp-ring { fill: none; stroke: #f9ed32; stroke-width: 2.5; }
 .sc-opp-dim { opacity: 0.22; transition: opacity 0.3s; }
-.sc-opp-card { position: absolute; z-index: 5; top: 12px; left: 62px; right: 22px; max-width: 290px; margin: 0 auto; padding: 10px 12px 11px; border: 2px solid #f9ed32; border-radius: 12px; background: rgba(9, 28, 15, 0.95); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); color: #fff; text-align: center; }
+.sc-opp-card { position: absolute; z-index: 5; top: 12px; left: 62px; right: 22px; max-width: 290px; margin: 0 auto; padding: 10px 12px 11px; border: 2px solid #f9ed32; border-radius: 12px; background: rgba(9, 28, 15, 0.95); cursor: pointer; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); color: #fff; text-align: center; }
 .sc-opp-card-low { top: auto; bottom: 58px; }
 .sc-opp-card small { font-size: 12px; color: rgba(255, 255, 255, 0.8); }
 .sc-opp-card h4 { font-size: 18px; line-height: 1.2; font-weight: 800; color: #f9ed32; overflow-wrap: anywhere; }
 .sc-opp-card dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 5px 0 4px; }
 .sc-opp-card dd { font-size: 19px; font-weight: 800; line-height: 1.2; }
 .sc-opp-card dt { font-size: 11px; color: rgba(255, 255, 255, 0.75); }
-.sc-opp-card button { min-height: 32px; padding: 3px 12px; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 :is([data-mo="play"], [data-mo="armed"]) .sc-opp-dim { animation: sc-opp-dim 0.4s ease-out 1.5s backwards; }
 @keyframes sc-opp-dim { from { opacity: 0.9; } }
 :is([data-mo="play"], [data-mo="armed"]) .sc-opp-ring { animation: mo-pop 0.4s var(--mo-spring) 1.5s backwards; transform-box: fill-box; transform-origin: center; }

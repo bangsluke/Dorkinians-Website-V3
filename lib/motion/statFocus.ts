@@ -20,16 +20,17 @@ export function bestOpposition<T extends OppositionRecord>(rows: readonly T[]): 
 		}, null);
 }
 
-/** Goalkeepers and defenders are judged on clean sheets, everyone else on goals. */
-export function mainMinuteStat({ gk, def, mid, fwd }: { gk: number; def: number; mid: number; fwd: number }): "clean sheet" | "goal" {
-	return gk + def > mid + fwd ? "clean sheet" : "goal";
+/** Goalkeepers and defenders are judged on goals conceded, everyone else on goals scored. */
+export function mainMinuteStat({ gk, def, mid, fwd }: { gk: number; def: number; mid: number; fwd: number }): "conceded" | "goal" {
+	return gk + def > mid + fwd ? "conceded" : "goal";
 }
 
-/** The timed stats in order, with the one to finish on moved to the end. Without a time for it, goals, assists or MoMs take its place. */
+/** Every timed stat in order, then the one to finish on once more. Without a time for it, the nearest thing takes its place. */
 export function finishOn<T extends { short: string; minutes: number }>(stats: readonly T[], short: string): T[] {
 	const known = stats.filter((s) => s.minutes > 0);
-	const last = [short, "goal", "assist", "MoM"].map((name) => known.find((s) => s.short === name)).find(Boolean);
-	return last ? [...known.filter((s) => s !== last), last] : known;
+	const instead = short === "conceded" ? ["clean sheet"] : [];
+	const last = [short, ...instead, "goal", "assist", "MoM"].map((name) => known.find((s) => s.short === name)).find(Boolean);
+	return last && known.length > 1 ? [...known, last] : known;
 }
 
 /** Share of penalties scored as a whole percentage, or null when none were taken. */
