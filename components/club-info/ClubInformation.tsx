@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react";
 import Reveal from "@/components/motion/Reveal";
 import MilestoneRoads from "@/components/motion/MilestoneRoads";
-import { CornerFlag } from "@/components/motion/scenes/clubinfo";
+import { CornerFlag, PixhamDrop, TrophyTurn } from "@/components/motion/scenes/clubinfo";
 import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { MilestonesTableSkeleton } from "@/components/skeletons";
 import { appConfig, featureFlags } from "@/config-and-release/config";
 import SquadPlayersModal from "./SquadPlayersModal";
@@ -64,6 +64,8 @@ function formatTeamName(team: string): string {
 	};
 	return teamMap[team] || team;
 }
+
+const PIXHAM = "https://www.google.com/maps?saddr=My+Location&daddr=Pixham+Lane+Sports+Ground,+72+B2038,+Dorking+RH4+1PQ";
 
 function AchievementBox({ achievement, index = 0 }: { achievement: ClubAchievement; index?: number }) {
 	const matchday = useMatchday();
@@ -358,9 +360,12 @@ export default function ClubInformation() {
 						<p className='text-sm md:text-base text-white mb-4 text-center lg:text-left'>
 							Formed in 1930, Dorkinian F.C. is the greatest football club in the world, dominating Surrey football from youth to senior level.
 						</p>
+						{matchday ? (
+							<PixhamDrop href={PIXHAM} />
+						) : (
 						<div className='flex justify-center items-center'>
 							<a
-								href='https://www.google.com/maps?saddr=My+Location&daddr=Pixham+Lane+Sports+Ground,+72+B2038,+Dorking+RH4+1PQ'
+								href={PIXHAM}
 								target='_blank'
 								rel='noopener noreferrer'
 								className='inline-flex items-center gap-2 text-white hover:text-dorkinians-yellow underline underline-offset-2 transition-colors text-sm md:text-base'>
@@ -368,6 +373,7 @@ export default function ClubInformation() {
 								Navigate to Pixham
 							</a>
 						</div>
+						)}
 					</div>
 
 					{/* Club Achievements Section */}
@@ -393,6 +399,7 @@ export default function ClubInformation() {
 					</div>
 				) : achievements.length > 0 ? (
 					<Reveal playKey='trophy-cabinet' length={3000} className={matchday ? "mo-cabinet flex overflow-x-auto" : "flex overflow-x-auto gap-1 pb-2"} style={{ WebkitOverflowScrolling: 'touch' }}>
+						{matchday ? <TrophyTurn /> : null}
 						{achievements.map((achievement, index) => (
 							<AchievementBox
 								key={`${achievement.team}-${achievement.season}-${achievement.type ?? "league"}-${achievement.competition ?? ""}-${index}`}

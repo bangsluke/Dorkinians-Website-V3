@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 
 interface SankeyChartSkeletonProps {
 	/** Omit the card wrapper and title when rendering inside an existing titled container. */

@@ -91,7 +91,7 @@ async function hasPlayersOfMonthDataReady(page: import("@playwright/test").Page)
 	}
 	const hasApiError = await page.getByText(/Failed to load|Error fetching|Internal Server Error/i).first().isVisible({ timeout: 1500 }).catch(() => false);
 	if (hasApiError) return false;
-	const stillSkeleton = await page.locator(".react-loading-skeleton").first().isVisible({ timeout: 2000 }).catch(() => false);
+	const stillSkeleton = await page.locator(".react-loading-skeleton, .chalk").first().isVisible({ timeout: 2000 }).catch(() => false);
 	return !stillSkeleton;
 }
 
@@ -278,7 +278,7 @@ test.describe("TOTW Page Tests", () => {
 		}
 		await waitForTotwSkeletonsGone(page, mobile ? 20000 : 60000);
 		// Also treat Headless/react skeleton glyphs as not-ready (testid may already be gone while content is still skeleton).
-		if (await page.locator(".react-loading-skeleton").first().isVisible({ timeout: 1500 }).catch(() => false)) {
+		if (await page.locator(".react-loading-skeleton, .chalk").first().isVisible({ timeout: 1500 }).catch(() => false)) {
 			test.skip(true, "PoM still showing loading skeleton after wait - soft-skip.");
 			return;
 		}

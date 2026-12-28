@@ -15,6 +15,8 @@ interface ModalWrapperProps {
 	ariaLabelledBy?: string;
 	/** React 19: `useRef<T>(null)` is `RefObject<T | null>`; keep null in the type. */
 	initialFocusRef?: React.RefObject<HTMLElement | null>;
+	/** Off for pop-ups that arrive in a way of their own. */
+	grows?: boolean;
 }
 
 export default function ModalWrapper({
@@ -26,6 +28,7 @@ export default function ModalWrapper({
 	ariaLabel,
 	ariaLabelledBy,
 	initialFocusRef,
+	grows = true,
 }: ModalWrapperProps) {
 	const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
@@ -37,11 +40,11 @@ export default function ModalWrapper({
 		const dialog = dialogRef.current;
 		const backdrop = backdropRef.current;
 		if (!isOpen || !dialog) return;
-		const grown = growFrom(dialog);
+		const grown = grows ? growFrom(dialog) : null;
 		return () => {
 			if (grown) shrinkBack(dialog, backdrop, grown);
 		};
-	}, [isOpen]);
+	}, [isOpen, grows]);
 
 	// Track the element that had focus before modal opened
 	useEffect(() => {

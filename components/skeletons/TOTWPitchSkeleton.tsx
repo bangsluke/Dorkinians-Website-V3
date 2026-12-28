@@ -1,7 +1,9 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton, { WarmUpShirt } from "@/components/skeletons/Bone";
+import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
 
 export default function TOTWPitchSkeleton() {
+	const matchday = useMatchday();
 	// Using 4-4-2 formation coordinates from formationCoordinateObject
 	// Apply same centering offsets as real component: x + 10, y * 0.97 + 15
 	const basePositions = [
@@ -58,7 +60,7 @@ export default function TOTWPitchSkeleton() {
 				{/* Pitch Background */}
 				<div className='absolute inset-0 w-full h-[110%]'>
 					<Image
-						src='/totw-images/TOTWBackground.svg'
+						src={matchday ? "/totw-images/TOTWGrass.svg" : "/totw-images/TOTWBackground.svg"}
 						alt='Football Pitch'
 						fill
 						className='object-cover w-full h-full'
@@ -80,8 +82,17 @@ export default function TOTWPitchSkeleton() {
 					>
 					<div className='relative flex flex-col items-center'>
 						{/* Kit circle + name block to mirror loaded player marker proportions */}
-						<Skeleton circle height={36} width={36} className="mb-1" />
-						<Skeleton height={34} width={56} />
+						{matchday ? (
+							<>
+								<WarmUpShirt index={index} />
+								<Skeleton height={14} width={56} />
+							</>
+						) : (
+							<>
+								<Skeleton circle height={36} width={36} className="mb-1" />
+								<Skeleton height={34} width={56} />
+							</>
+						)}
 					</div>
 					</div>
 				))}

@@ -1,5 +1,7 @@
 "use client";
 
+import { seasonPeeks } from "@/lib/motion/seasonPeek";
+import InfoDot from "@/components/ui/InfoDot";
 import StatTiles from "@/components/motion/StatTiles";
 import { bestTag, mostTag } from "@/components/motion/SpringBar";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
@@ -41,7 +43,7 @@ import LazyWhenVisible from "@/components/perf/LazyWhenVisible";
 // import SharePreviewModal from "@/components/stats/SharePreviewModal";
 // import { generateShareImage, shareImage, performIOSShare, performNonIOSShare, getAvailableVisualizations } from "@/lib/utils/shareUtils";
 import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/utils/pwaDebug";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { ChartSkeleton, TableSkeleton, StatCardSkeleton, AwardsListSkeleton, DataTableSkeleton, MapSkeleton, ScatterChartSkeleton, PieChartSkeleton } from "@/components/skeletons";
 import { log } from "@/lib/utils/logger";
 import { UmamiEvents } from "@/lib/analytics/events";
@@ -3372,6 +3374,23 @@ export default function PlayerStats() {
 		return null;
 	};
 
+	const kpiPeeks = seasonPeeks(
+		seasonalStats,
+		[
+			{ key: "Apps", label: "Apps", icon: "Appearance-Icon", statKey: "appearances" },
+			{ key: "Mins", label: "Minutes", icon: "Minutes-Icon", statKey: "minutes" },
+			{ key: "MoM", label: "Man of the Match", icon: "MoM-Icon", statKey: "mom" },
+			{ key: "Goals", label: "Goals", icon: "Goals-Icon", statKey: "goals" },
+			{ key: "Assists", label: "Assists", icon: "Assists-Icon", statKey: "assists" },
+		].map(({ key, label, icon, statKey }) => ({
+			key,
+			label,
+			icon: `/stat-icons/${icon}.svg`,
+			total: toNumber(keyPerformanceData.find((k) => k.name === key)?.value),
+			of: (row) => getDropdownChartStatValue(row, statKey, toNumber),
+		})),
+	);
+
 	const showKpiBlock = Boolean(playerData && keyPerformanceData.length > 0);
 	const showFormBlock = Boolean(playerData && featureFlags.playerStatsForm);
 	const kpiAndFormGrouped = showKpiBlock && showFormBlock;
@@ -3380,14 +3399,9 @@ export default function PlayerStats() {
 		<>
 			<div className='flex items-center gap-2 mb-2'>
 				<h3 className='text-white font-semibold text-sm md:text-base'>Form</h3>
-				<div className='relative group'>
-					<span className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help'>
-						i
-					</span>
-					<TooltipSurface className='pointer-events-none absolute left-0 top-6 z-20 hidden w-72 group-hover:block'>
-						Each point is your match rating for that game (with fantasy-points fallback when needed). The yellow line is current form (5-match Exponentially Weighted Moving Average (EWMA)) and the green line is the longer baseline (15-match EWMA). Grey dots are the raw rating for each match.
-					</TooltipSurface>
-				</div>
+				<InfoDot width='w-72'>
+					Each point is your match rating for that game (with fantasy-points fallback when needed). The yellow line is current form (5-match Exponentially Weighted Moving Average (EWMA)) and the green line is the longer baseline (15-match EWMA). Grey dots are the raw rating for each match.
+				</InfoDot>
 			</div>
 			{isLoadingFormData ? (
 				<>
@@ -3519,7 +3533,7 @@ export default function PlayerStats() {
 							{keep(isLoadingPlayerData, refreshing) ? (
 								<StatCardSkeleton count={9} variant='embedded' />
 							) : (
-								<StatTiles playKey={`kpi:${selectedPlayer}`} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
+								<StatTiles playKey={`kpi:${selectedPlayer}`} peeks={kpiPeeks} className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 									{keyPerformanceData.map((item, index) => {
 										let statKey = "APP";
 										if (item.name === "Apps") statKey = "APP";
@@ -3541,7 +3555,7 @@ export default function PlayerStats() {
 										const iconName = item.name === "Goals" ? "Goals-Icon" : (stat?.iconName || "Appearance-Icon");
 										const isPriority = index < 3;
 										return (
-											<div key={matchday ? index : item.name} className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+											<div key={matchday ? index : item.name} data-peek={item.name} className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
 														src={`/stat-icons/${iconName}.svg`}
@@ -4042,17 +4056,10 @@ export default function PlayerStats() {
 						<div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
 							<div className='flex items-center gap-2 min-w-0'>
 								<h3 className='text-white font-semibold text-sm md:text-base'>Partnerships</h3>
-								<div className='relative group'>
-									<span
-										tabIndex={0}
-										className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'>
-										i
-									</span>
-									<TooltipSurface className='pointer-events-none absolute left-0 top-6 z-20 hidden w-[min(100vw-2rem,22rem)] group-hover:block group-focus-within:block'>
-										Win rate in games where you and each teammate both played (minimum five shared games). The delta shows how your win
-										rate with that teammate compares to your games without them.
-									</TooltipSurface>
-								</div>
+								<InfoDot width='w-[min(100vw-2rem,22rem)]'>
+									Win rate in games where you and each teammate both played (minimum five shared games). The delta shows how your win
+									rate with that teammate compares to your games without them.
+								</InfoDot>
 							</div>
 							{partnershipList.length > 0 ? (
 								<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
@@ -4453,20 +4460,13 @@ export default function PlayerStats() {
 				<div id='streaks-section' className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<div className='flex items-center gap-2 mb-2'>
 						<h3 className='text-white font-semibold text-sm md:text-base'>Streaks</h3>
-						<div className='relative group'>
-							<span
-								tabIndex={0}
-								className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'>
-								i
-							</span>
-							<TooltipSurface className='pointer-events-none absolute left-0 top-6 z-20 hidden w-72 group-hover:block group-focus-within:block'>
-								Streaks are tracked week-by-week using seasonWeek references. Appearance streaks increase for every match you play across any XI
-								(including multiple matches in one week), and only break when your most-played team for that season plays in that week and you do not
-								appear for any team. For all other streak types (scoring, assists, clean sheets, etc.), weeks you do not play are skipped (they do not
-								break the streak); if you play, the streak increments only when you satisfy that streak condition for that match. Streaks carry across
-								seasons, use your most-recent team as the tie-break for &quot;most-played team,&quot; and are recalculated if fixture statuses change.
-							</TooltipSurface>
-						</div>
+						<InfoDot width='w-72'>
+							Streaks are tracked week-by-week using seasonWeek references. Appearance streaks increase for every match you play across any XI
+							(including multiple matches in one week), and only break when your most-played team for that season plays in that week and you do not
+							appear for any team. For all other streak types (scoring, assists, clean sheets, etc.), weeks you do not play are skipped (they do not
+							break the streak); if you play, the streak increments only when you satisfy that streak condition for that match. Streaks carry across
+							seasons, use your most-recent team as the tie-break for &quot;most-played team,&quot; and are recalculated if fixture statuses change.
+						</InfoDot>
 					</div>
 					{(() => {
 						type StreakCard = {

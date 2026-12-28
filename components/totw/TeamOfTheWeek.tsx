@@ -12,7 +12,7 @@ import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import { ShareIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/Button";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { TOTWPitchSkeleton, TOTWPlayerDetailsSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 import { appConfig } from "@/config-and-release/config";
@@ -24,7 +24,8 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import Reveal from "@/components/motion/Reveal";
 import { ChalkLines, StarCover } from "@/components/motion/scenes/picks";
 import { Burst, step } from "@/components/motion/scenes/shared";
-import { flapEnd, FlapScore, settle, useWeekChange } from "@/components/motion/scenes/week";
+import PointsFly from "@/components/motion/PointsFly";
+import { flapEnd, FlapScore, PitchBall, settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
 import { paintSvgs } from "@/lib/motion/still";
 
@@ -798,8 +799,10 @@ export default function TeamOfTheWeek() {
 	const formation = totwData?.bestFormation || "";
 	const pitchContainerRef = useRef<HTMLDivElement>(null);
 	const matchday = useMatchday();
-	useWeekChange(pitchContainerRef, loading || !totwData ? "" : `${selectedSeason}:${selectedWeek}:${playersInFormation.map((p) => p.name).join("|")}`);
+	const teamOnPitch = loading || !totwData ? "" : `${selectedSeason}:${selectedWeek}:${playersInFormation.map((p) => p.name).join("|")}`;
+	useWeekChange(pitchContainerRef, teamOnPitch);
 	const shareCaptureRef = useRef<HTMLDivElement>(null);
+	const totalRef = useRef<HTMLSpanElement>(null);
 	const previousTenWeeks = useMemo(() => {
 		if (!weeks || weeks.length === 0 || selectedWeek <= 0) return [] as Week[];
 		return weeks
@@ -1207,7 +1210,7 @@ export default function TeamOfTheWeek() {
 							: ""
 					}>
 					<div className='min-w-0'>
-					<div ref={shareCaptureRef} data-testid='totw-share-capture' aria-busy={loading} className={loading ? "pointer-events-none" : undefined}>
+					<div ref={shareCaptureRef} data-testid='totw-share-capture' aria-busy={loading} data-points-shell className={`relative ${loading ? "pointer-events-none" : ""}`}>
 						{/* Summary Statistics */}
 						<div className={`flex flex-row flex-nowrap ${matchday ? "gap-4" : "gap-8"} md:gap-20 mb-6 justify-center`}>
 							<div className={`text-center flex flex-col md:w-auto ${matchday ? "justify-center" : ""}`}>
@@ -1215,7 +1218,7 @@ export default function TeamOfTheWeek() {
 									<p className='text-gray-300 font-bold text-xs md:text-sm'>TOTW TOTAL POINTS</p>
 								</div>
 								<div className={`flex-none flex items-center justify-center ${matchday ? "" : "max-md:flex-1 max-md:items-end"}`}>
-									<p className='text-7xl md:text-8xl font-bold text-gray-300 leading-none'><RollingNumber value={Math.round(totwData?.totwScore || 0)} /></p>
+									<p className='text-7xl md:text-8xl font-bold text-gray-300 leading-none'>{matchday ? <span ref={totalRef} className='inline-block tabular-nums' data-value={Math.round(totwData?.totwScore || 0)}>{Math.round(totwData?.totwScore || 0)}</span> : Math.round(totwData?.totwScore || 0)}</p>
 								</div>
 								<p className='text-gray-300 mt-2 text-[0.65rem] md:text-xs whitespace-nowrap'>Number Players Played: {totwData?.playerCount || 0}</p>
 							</div>
@@ -1250,8 +1253,8 @@ export default function TeamOfTheWeek() {
 						</div>
 
 						{/* Pitch Visualization */}
-						<Reveal playKey='totw-chalk' length={2700} className='sc-walk'>
-						<div ref={pitchContainerRef} className='relative w-full mb-4 overflow-hidden' style={{ minHeight: '450px', aspectRatio: '16/9.6' }}>
+						<Reveal playKey='totw-chalk' length={3950} className='sc-walk'>
+						<div ref={pitchContainerRef} data-encore='team' className='relative w-full mb-4 overflow-hidden' style={{ minHeight: '450px', aspectRatio: '16/9.6' }}>
 						{/* Pitch Background */}
 						<div className='absolute inset-0 w-full h-[110%]'>
 							<Image
@@ -1264,7 +1267,13 @@ export default function TeamOfTheWeek() {
 							/>
 						</div>
 
-						{matchday ? <ChalkLines /> : null}
+						{matchday ? (
+							<>
+								<ChalkLines />
+								<PitchBall pitch={pitchContainerRef} />
+								<PointsFly pitch={pitchContainerRef} total={totalRef} teamKey={teamOnPitch} />
+							</>
+						) : null}
 
 						{/* Players */}
 							{playersInFormation.map((player, index) => {
@@ -1304,6 +1313,7 @@ export default function TeamOfTheWeek() {
 								<div
 									key={`${player.name}-${index}`}
 									data-testid="totw-player"
+									data-points={Math.round(player.ftp)}
 									className='absolute cursor-pointer hover:scale-110 hover:opacity-80 transition-transform transition-opacity z-10'
 									style={{
 										left: `${adjustedX}%`,

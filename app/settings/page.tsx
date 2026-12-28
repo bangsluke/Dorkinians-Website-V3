@@ -24,6 +24,7 @@ import { UmamiEvents } from "@/lib/analytics/events";
 import { trackEvent } from "@/lib/utils/trackEvent";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 import Reveal from "@/components/motion/Reveal";
+import Unfold from "@/components/motion/Unfold";
 import { ScreenPeek } from "@/components/motion/scenes/picks";
 import { useMatchday } from "@/lib/motion/preference";
 import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
@@ -349,7 +350,7 @@ export default function SettingsPage() {
 								</svg>
 							</div>
 						</div>
-							{expandedCards.isSiteNavigationExpanded && (
+							<Unfold open={Boolean(expandedCards.isSiteNavigationExpanded)}>
 								<div className='mt-4 space-y-2'>
 									{navigationItems.map((item, index) => {
 							const Icon = item.icon;
@@ -408,7 +409,7 @@ export default function SettingsPage() {
 							);
 						})}
 						</div>
-					)}
+					</Unfold>
 					</motion.div>
 					</div>
 					</div>
@@ -438,7 +439,7 @@ export default function SettingsPage() {
 										</svg>
 									</div>
 								</div>
-								{expandedCards.versionReleaseDetails && (
+								<Unfold open={Boolean(expandedCards.versionReleaseDetails)}>
 									<div className='mt-3 pt-3 border-t border-white/20'>
 										{/* Bundled with the build (config-and-release/releaseNotes.ts), so it always matches this version. */}
 										<div className='space-y-4' data-testid='release-notes-list'>
@@ -458,7 +459,7 @@ export default function SettingsPage() {
 											))}
 										</div>
 									</div>
-								)}
+								</Unfold>
 							</motion.div>
 							{/* Stat Limitations */}
 							<motion.div
@@ -478,7 +479,7 @@ export default function SettingsPage() {
 										</svg>
 									</div>
 								</div>
-								{expandedCards.statLimitations && (
+								<Unfold open={Boolean(expandedCards.statLimitations)}>
 									<div className='mt-3 pt-3 border-t border-white/20'>
 										{siteDetails?.statLimitations ? (
 											<p className='text-sm text-gray-300 whitespace-pre-wrap'>{siteDetails.statLimitations}</p>
@@ -486,7 +487,7 @@ export default function SettingsPage() {
 											<p className='text-sm text-gray-400'>Loading...</p>
 										)}
 									</div>
-								)}
+								</Unfold>
 							</motion.div>
 
 							{/* Share Site */}

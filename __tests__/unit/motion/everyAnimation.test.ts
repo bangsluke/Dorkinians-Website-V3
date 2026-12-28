@@ -2,7 +2,7 @@
 import { device, drawn, moves, resetDevice, scrollIntoSight } from "../../mocks/motionDom";
 import fs from "node:fs";
 import path from "node:path";
-import { createElement as h, createRef, type ComponentType, type ReactElement } from "react";
+import { createElement as h, createRef, useRef, type ComponentType, type ReactElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 
 jest.mock("@/lib/features/appVersionGate", () => jest.requireActual("../../mocks/motionDom").gate);
@@ -12,6 +12,7 @@ jest.mock("@/lib/utils/playerStatsBootstrapCache", () => ({ fetchPlayerStatsBoot
 jest.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 import BadgeUnlock from "@/components/motion/BadgeUnlock";
+import BadgeFlip from "@/components/motion/BadgeFlip";
 import Ball, { BallShape } from "@/components/motion/Ball";
 import BallSwitch from "@/components/motion/BallSwitch";
 import Carved from "@/components/motion/Carved";
@@ -19,6 +20,7 @@ import CockerelLoader, { CockerelMark } from "@/components/motion/Cockerel";
 import CrestForgeOpener from "@/components/motion/CrestForgeOpener";
 import DistanceDrive, { CarShape } from "@/components/motion/DistanceDrive";
 import FitHeight from "@/components/motion/FitHeight";
+import FormBoxes from "@/components/motion/FormBoxes";
 import GoalsTug from "@/components/motion/GoalsTug";
 import GoldTicket from "@/components/motion/GoldTicket";
 import HomeAwayDial from "@/components/motion/HomeAwayDial";
@@ -27,7 +29,9 @@ import MilestoneRoads from "@/components/motion/MilestoneRoads";
 import MotionRoot from "@/components/motion/MotionRoot";
 import MotionSettingsCard from "@/components/motion/MotionSettingsCard";
 import PartnershipPasses from "@/components/motion/PartnershipPasses";
+import PhotoSketch from "@/components/motion/PhotoSketch";
 import PlayerFigure from "@/components/motion/PlayerFigure";
+import PointsFly from "@/components/motion/PointsFly";
 import PullToRefresh from "@/components/motion/PullToRefresh";
 import PushBar from "@/components/motion/PushBar";
 import RadarShape from "@/components/motion/RadarShape";
@@ -36,8 +40,11 @@ import Reveal from "@/components/motion/Reveal";
 import Ripple from "@/components/motion/Ripple";
 import RollingNumber from "@/components/motion/RollingNumber";
 import SankeyStream from "@/components/motion/SankeyStream";
+import SeasonPeek from "@/components/motion/SeasonPeek";
+import SeasonShelf from "@/components/motion/SeasonShelf";
 import SharePlane from "@/components/motion/SharePlane";
 import ShrinkAway from "@/components/motion/ShrinkAway";
+import SignalBall from "@/components/motion/SignalBall";
 import SinceLastVisit from "@/components/motion/SinceLastVisit";
 import SpringBar from "@/components/motion/SpringBar";
 import StatTable from "@/components/motion/StatTable";
@@ -49,6 +56,7 @@ import TitleCards from "@/components/motion/TitleCards";
 import TopFive from "@/components/motion/TopFive";
 import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
 import TopRing from "@/components/motion/TopRing";
+import Unfold from "@/components/motion/Unfold";
 import VarScreen from "@/components/motion/VarScreen";
 import WrappedOpening from "@/components/motion/WrappedOpening";
 import * as club from "@/components/motion/scenes/club";
@@ -75,8 +83,16 @@ const split = (label: string, games: number, wins: number) => ({ label, games, w
 const games = ["W", "D", "L", "W", "W"].map((result, i) => ({ fixtureId: `f${i}`, opposition: `Opponent ${i}`, result, dorkiniansGoals: 3, conceded: 1, compType: "League" }));
 const five = N.map((playerName, i) => ({ rank: i + 1, playerName, appearances: 50 - i, goals: 9 - i, assists: 1, minutes: 900, mom: 1 }));
 
+const PointsScene = (): ReactElement => {
+	const pitch = useRef<HTMLDivElement>(null);
+	const total = useRef<HTMLElement>(null);
+	// eslint-disable-next-line react-hooks/refs -- handed on as refs, not read here
+	return h("div", { "data-points-shell": true }, h("b", { ref: total, "data-value": 40 }, 40), inside(h("div", { ref: pitch }, [12, 28].map((n) => h("i", { key: n, "data-testid": "totw-player", "data-points": n }, n)), el(PointsFly, { pitch, total, teamKey: "week 1" }))));
+};
+
 /** Every animated component on the site. A new one has to be added here, or the first test below fails. */
 const ANIMATIONS: Record<string, () => ReactElement> = {
+	BadgeFlip: () => el(BadgeFlip, { badge: { from: document.body.getBoundingClientRect(), tier: "gold", progress: 0.6, details: p("Goals: gold") }, onClose: none }),
 	BadgeUnlock: () => el(BadgeUnlock, { playerName: N[0], earned: [{ badgeKey: "goals", badgeName: "Goals", description: "10 goals", tier: "gold" }] }),
 	Ball: () => el(Ball),
 	BallShape: () => h("svg", {}, el(BallShape)),
@@ -88,6 +104,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	CarShape: () => h("svg", {}, el(CarShape)),
 	DistanceDrive: () => el(DistanceDrive, { distance: 1240, awayGames: 40, mapImage: "/map.png", mapAlt: "Map", comparisonText: "To Rome", upwards: true, playKey: "a" }),
 	FitHeight: () => el(FitHeight, {}, p("Fits")),
+	FormBoxes: () => el(FormBoxes, { playKey: "a", open: true, boxes: ["W", "L", null].map((result) => result && { result, opposition: "Oxted", homeOrAway: "Home", compType: "League", goalsScored: 3, goalsConceded: 1, colour: "bg-green-500" }), boxProps: () => ({ ref: none }) }),
 	GoalsTug: () => el(GoalsTug, { scored: 30, conceded: 12, perGameFor: "2.1", perGameAgainst: "0.9", playKey: "a" }),
 	GoldTicket: () => el(GoldTicket, { href: "/wrapped", label: "2026", name: "Open 2026 Wrapped" }),
 	HomeAwayDial: () => inside(el(HomeAwayDial, { home: 60, away: 45 })),
@@ -96,7 +113,9 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	MotionRoot: () => el(MotionRoot),
 	MotionSettingsCard: () => el(MotionSettingsCard),
 	PartnershipPasses: () => el(PartnershipPasses, { player: N[0], partners: N.slice(1).map((name, i) => ({ name, matches: 20 - i, winRate: 70 - i })), measure: "bestWinRate", playKey: "a" }),
+	PhotoSketch: () => el(PhotoSketch),
 	PlayerFigure: () => el(PlayerFigure, { name: N[0], crest: true }),
+	PointsFly: () => el(PointsScene),
 	PullToRefresh: () => el(PullToRefresh, { hostRef: createRef(), onRefresh: async () => {} }),
 	PushBar: () => inside(el(PushBar, { share: 0.7, first: "14", second: "6", winner: "first" })),
 	RadarShape: () => inside(h("svg", {}, el(RadarShape, { points: [{ x: 1, y: 2, cx: 5, cy: 5 }, { x: 8, y: 2, cx: 5, cy: 5 }, { x: 4, y: 9, cx: 5, cy: 5 }], order: 0, count: 1, entrance: "pull" }))),
@@ -105,8 +124,11 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	Ripple: () => el(Ripple, { playKey: "a" }, p("Ripple")),
 	RollingNumber: () => inside(el(RollingNumber, { value: "1,984" })),
 	SankeyStream: () => inside(h("svg", {}, el(SankeyStream, { links: [{ index: 0, pos0: 1, pos1: 2, thickness: 5, value: 3, source: { y1: 0, color: "#0f0" }, target: { y0: 9 } }] }))),
+	SeasonPeek: () => el(SeasonPeek, { peek: { label: "Goals", icon: "/g.svg", total: 12, seasons: [{ season: "2023/24", value: 5 }, { season: "2024/25", value: 7 }] }, tile: document.body, onClose: none }),
+	SeasonShelf: () => el(SeasonShelf, { seasons: ["2024/25", "2023/24"], name: N[0], hrefFor: String }),
 	SharePlane: () => el(SharePlane, { image: "x.png", ratio: 0.8, word: "Shared", onDone: none }),
 	ShrinkAway: () => el(ShrinkAway, {}, p("Photo")),
+	SignalBall: () => el(SignalBall),
 	SinceLastVisit: () => el(SinceLastVisit, { playerName: N[0] }),
 	SpringBar: () => inside(h("svg", {}, el(SpringBar, { x: 1, y: 1, width: 9, height: 50, best: true, tag: "Best", memory: new Map() }))),
 	StatTable: () => el(StatTable, { entries: [["a", 1]], sortKey: "a", playKey: "a", children: ([key]: [string, number]) => h("tr", { key }, h("td", {}, "i"), h("td", {}, "Goals"), h("td", {}, "1")) }),
@@ -118,6 +140,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	TopFive: () => inside(el(TopFive, { rows: 2, winner: true }, h("table", { key: 1 }, h("tbody", {}, h("tr", { "data-place": 1 }, h("td", {}, "One")), h("tr", { "data-place": 2 }, h("td", {}, "Two")))))),
 	TopPlayersShuffle: () => el(TopPlayersShuffle, { loading: false, players: five, statType: "appearances", skeleton: null, playKey: "a" }),
 	TopRing: () => el(TopRing),
+	Unfold: () => el(Unfold, { open: true }, h("ul", { key: 1 }, h("li", {}, "One"), h("li", {}, "Two"))),
 	VarScreen: () => el(VarScreen),
 	WrappedOpening: () => el(WrappedOpening, { period: "2026", calendar: true, firstName: "Luke", onDone: none }),
 
@@ -135,6 +158,8 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	CareerTimeline: () => el(clubinfo.CareerTimeline, { items: [{ season: "2024/25", title: "Captain", gold: true }], playKey: "a" }),
 	SquadDeal: () => el(clubinfo.SquadDeal, { players: N.map((playerName, i) => ({ playerName, appearances: 20 - i })), captains: [N[0]], playKey: "a" }),
 	LinkKick: () => el(clubinfo.LinkKick, { kicked: 1 }, p("Link")),
+	TrophyTurn: () => h("div", {}, el(clubinfo.TrophyTurn), p("Cup winners")),
+	PixhamDrop: () => el(clubinfo.PixhamDrop, { href: "/map" }),
 	ConversationStack: () => el(home.ConversationStack, { chats: [{ id: 1, question: "Goals?", answer: "63", time: "Today" }], onPick: none }),
 	InstallLanding: () => el(home.InstallLanding, { onDone: none }),
 	BadgeRing: () => inside(el(home.BadgeRing, { progress: 0.6, tier: "gold", index: 0 })),
@@ -144,6 +169,8 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	BroadcastScore: () => el(league.BroadcastScore, { team: "3rd XI", opposition: "Oxted", ours: 4, theirs: 1, result: "W", scorers: N[0], playKey: "a" }),
 	SeasonTiles: () => el(league.SeasonTiles, { games, playKey: "a", onPick: none }),
 	SeasonReplay: () => el(league.SeasonReplay, { table: [1, 2, 3].map((position) => ({ position, team: `Team ${position}`, points: 40 - position * 5 })), us: 1, teamKey: "3s", season: "2025/26" }),
+	LastColumnHead: () => h("span", {}, el(league.LastColumnHead)),
+	LastColumnCell: () => inside(el(league.LastColumnCell, { row: { points: 30, won: 9, played: 12 }, index: 0 })),
 	DealtTable: () => el(league.DealtTable, { playKey: "a" }, h("table", { key: 1 }, h("tbody", {}, h("tr", {}, h("td", {}, "Row"))))),
 	LineupRunsOut: () => el(match.LineupRunsOut, { playKey: "a", rows: [[{ name: N[0], shortName: "L Bangs", goals: 2, assists: 1, rating: "8.1", ratingStyle: {}, keeper: false }]], onPick: none, testId: "t", renderPick: () => null }),
 	SectionIcon: () => el(panels.SectionIcon, { section: "key-performance-stats", index: 0 }),
@@ -172,7 +199,8 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	WhilePlaying: () => inside(el(shared.WhilePlaying, {}, p("Moving"))),
 	CountUp: () => inside(el(shared.CountUp, { value: 63, at: 100 })),
 	PlayerReceipt: () => el(week.PlayerReceipt, { name: N[0], games: [{ title: "v Oxted", lines: [{ stat: "Goals", value: 2, points: 10 }] }], total: 10 }),
-	MonthPodium: () => el(week.MonthPodium, { top: N.slice(0, 3).map((playerName, i) => ({ playerName, score: 40 - i })), playKey: "a" }),
+	MonthPodium: () => el(week.MonthPodium, { top: N.slice(0, 3).map((playerName, i) => ({ playerName, score: 40 - i })) }),
+	PitchBall: () => el(week.PitchBall, { pitch: createRef() }),
 	FlapScore: () => inside(el(week.FlapScore, { value: 12, index: 0 })),
 };
 

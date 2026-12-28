@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { growInfo, shrinkInfo } from "@/lib/motion/infoPop";
 import { popTip } from "@/lib/motion/tipCount";
 import { cn } from "@/lib/utils/cn";
 
@@ -261,12 +262,15 @@ export function FloatingTooltipTrigger({
 	children,
 	className,
 	interaction = "hover",
+	label,
 }: {
 	tooltip: ReactNode;
 	children: ReactNode;
 	className: string;
 	/** `hover` shows on hover/focus; `press` toggles on click/Enter/Space. */
 	interaction?: FloatingTooltipInteraction;
+	/** Says what the trigger is for, when its own text does not. */
+	label?: string;
 }): React.JSX.Element {
 	const [visible, setVisible] = useState(false);
 	const triggerRef = useRef<HTMLDivElement>(null);
@@ -280,6 +284,18 @@ export function FloatingTooltipTrigger({
 	});
 
 	const isPress = interaction === "press";
+
+	// Stretches out of whatever was tapped once it knows where it goes, and shrinks back into it.
+	const placed = isPress && visible && position != null;
+	useLayoutEffect(() => {
+		const tip = tooltipRef.current;
+		const trigger = triggerRef.current;
+		if (!placed || !tip || !trigger) return;
+		growInfo(tip, trigger.getBoundingClientRect());
+		return () => {
+			if (tip.isConnected && trigger.isConnected) shrinkInfo(tip, trigger.getBoundingClientRect());
+		};
+	}, [placed]);
 
 	useLayoutEffect(() => {
 		if (!isPress || !visible) return;
@@ -310,6 +326,7 @@ export function FloatingTooltipTrigger({
 				ref={triggerRef}
 				tabIndex={0}
 				role={isPress ? "button" : undefined}
+				aria-label={label}
 				aria-expanded={isPress ? visible : undefined}
 				className={className}
 				onMouseEnter={isPress ? undefined : () => setVisible(true)}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { appConfig } from "@/config-and-release/config";
 import { peekPlayerPhotoThumb } from "@/lib/hooks/usePlayerPhotos";
 import { launchPhoto } from "@/lib/motion/flight";

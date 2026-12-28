@@ -20,9 +20,9 @@ describe("when an entrance starts", () => {
 });
 
 describe("small follow-ups", () => {
-	test("come every 6 to 11 seconds", () => {
-		expect(nextEncore(() => 0)).toBe(6000);
-		expect(nextEncore(() => 0.999)).toBeLessThan(11000);
+	test("come about every 15 seconds", () => {
+		expect(nextEncore(() => 0)).toBe(13500);
+		expect(nextEncore(() => 0.999)).toBeLessThan(16500);
 	});
 	test("never pick the same one twice running unless it is the only one", () => {
 		expect(pickEncore(["a", "b"], "a", () => 0)).toBe("b");

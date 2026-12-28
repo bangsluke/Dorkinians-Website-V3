@@ -4,13 +4,14 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { useRankClimb } from "@/lib/motion/rankClimb";
 import Reveal from "@/components/motion/Reveal";
 import { MonthPodium } from "@/components/motion/scenes/week";
+import { useFoldedRows } from "@/lib/motion/unfold";
 import { useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { ChevronDownIcon, ChevronUpIcon, PencilIcon } from "@heroicons/react/24/outline";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { PlayerStatsExpansionSkeleton, RankingTableSkeleton } from "@/components/skeletons";
 import { appConfig } from "@/config-and-release/config";
 import { log } from "@/lib/utils/logger";
@@ -405,6 +406,8 @@ export default function PlayersOfMonth() {
 	const seasonTableRef = useRef<HTMLTableSectionElement>(null);
 	const rankIn = (rows: { playerName: string; rank: number | null }[]): number | null =>
 		selectedPlayer ? (rows.find((r) => r.playerName === selectedPlayer)?.rank ?? null) : null;
+	useFoldedRows(monthTableRef, showSelectedPlayerContext);
+	useFoldedRows(seasonTableRef, showSeasonSelectedPlayerContext);
 	useRankClimb(monthTableRef, selectedPlayer && selectedMonth && !loadingMonthRankings ? `${selectedPlayer}:${selectedSeason}:${selectedMonth}` : null, rankIn(monthRows));
 
 	const displayedSeasonRows = useMemo(() => {
@@ -1104,8 +1107,10 @@ export default function PlayersOfMonth() {
 			!isMonthValidating &&
 			!isMonthValidatingRef.current,
 	);
+	/** With the new look, last month's podium stays up until the next one is known, so the players can change places. */
+	const monthRankingsChanging = matchday && monthRankings.length > 0 && (!monthSelectionReady || loadingMonthRankings);
 	const shouldShowRankingsSkeleton =
-		appConfig.forceSkeletonView || !monthSelectionReady || loadingMonthRankings;
+		appConfig.forceSkeletonView || ((!monthSelectionReady || loadingMonthRankings) && !monthRankingsChanging);
 
 	const monthFtpHeading =
 		selectedMonth && selectedSeason ? `${selectedMonth} ${selectedSeason} FTP Ranking` : "FTP Ranking";
@@ -1259,7 +1264,7 @@ export default function PlayersOfMonth() {
 					<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 						<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 							{/* Month FTP — first on mobile, left on desktop */}
-							<div className='min-w-0' data-testid='players-of-month-month-column'>
+							<div className={`min-w-0 transition-opacity ${monthRankingsChanging ? "opacity-60" : ""}`} aria-busy={monthRankingsChanging} data-testid='players-of-month-month-column'>
 								<div className='mb-4'>
 									<h2
 										data-testid='players-of-month-month-heading'
@@ -1278,8 +1283,8 @@ export default function PlayersOfMonth() {
 									</div>
 								) : (
 									<>
-										{matchday ? <MonthPodium playKey={`${selectedSeason}:${selectedMonth}`} top={monthRankings.slice(0, 3)} /> : null}
-										<Reveal playKey={`podium-rows:${selectedSeason}:${selectedMonth}`} className='sc-podium-rows overflow-x-auto'>
+										{matchday ? <MonthPodium top={monthRankings.slice(0, 3)} /> : null}
+										<Reveal playKey={`podium-rows:${monthRankings.map((r) => `${r.playerName}${r.score}`).join()}`} className='sc-podium-rows overflow-x-auto'>
 											<table className='w-full text-white'>
 												<thead>
 													<tr className='border-b-2 border-dorkinians-yellow'>

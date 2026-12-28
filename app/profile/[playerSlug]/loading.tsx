@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 
 export default function ProfileLoading() {

@@ -1,9 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import { Burst, Face, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
+import { keepBall } from "@/lib/motion/keepBall";
+import { fireSparks } from "@/lib/motion/particles";
 import { isMotionOn } from "@/lib/motion/preference";
+import { useEncore } from "@/lib/motion/useEncore";
+import Ball from "@/components/motion/Ball";
 
 const PLAYER = '[data-testid="totw-player"]';
 
@@ -52,8 +56,24 @@ export function useWeekChange(pitch: RefObject<HTMLElement | null>, teamKey: str
 	}, [pitch, teamKey]);
 }
 
+/** The team keeps the ball for a while, now and then. Sits unseen on the pitch until it is passed. */
+export function PitchBall({ pitch: pitchRef }: { pitch: RefObject<HTMLElement | null> }) {
+	const ref = useRef<HTMLSpanElement>(null);
+	useEncore(pitchRef, () => {
+		const ball = ref.current;
+		const pitch = pitchRef.current;
+		return ball && pitch ? keepBall(pitch, ball, Array.from(pitch.querySelectorAll<HTMLElement>(PLAYER))) : undefined;
+	});
+	return (
+		<span ref={ref} className='mo-keep-ball' aria-hidden='true'>
+			<Ball size={22} />
+		</span>
+	);
+}
+
 /** Skips anything still moving inside `el`, so a picture of it is taken in its finished state. */
 export async function settle(el: HTMLElement): Promise<void> {
+	document.dispatchEvent(new Event("mo-settle"));
 	if (typeof el.getAnimations !== "function") return;
 	el.getAnimations({ subtree: true }).forEach((a) => {
 		if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
@@ -120,38 +140,129 @@ const PLACES = [
 	{ rank: 3, height: 66, colour: "#c98046", size: 50 },
 ];
 
-/** Third, second, then first, and the crown lands last. */
-export function MonthPodium({ top, playKey }: { top: { playerName: string; score: number | null }[]; playKey: string }) {
-	if (top.length < 3) return null;
+type TopThree = { playerName: string; score: number | null }[];
+
+/** Two lines about the top three, made only from their scores. */
+export function podiumStory(top: TopThree): [string, string] {
+	const [one, two, three] = top.map((t) => Math.round(t.score ?? 0));
+	const gap = one - two;
+	const lead = gap === 0 ? (two === three ? "All three are level" : `${top[0].playerName} and ${top[1].playerName} are level`) : `${top[0].playerName} is ${gap} ${gap === 1 ? "point" : "points"} clear`;
+	return [lead, `${(one + two + three).toLocaleString()} points between the three of them`];
+}
+
+/** When the month changes, whoever is still in the top three jumps to their new step. Others run off and new ones run on. */
+function usePodiumChange(podium: RefObject<HTMLElement | null>, playKey: string): void {
+	const before = useRef<{ key: string; who: Map<string, { x: number; y: number; copy: HTMLElement }> } | null>(null);
+	useLayoutEffect(() => {
+		const el = podium.current;
+		if (!el) return;
+		const people = Array.from(el.querySelectorAll<HTMLElement>("[data-who]"));
+		const old = before.current;
+		if (old?.key === playKey) return;
+		const spotOf = (p: HTMLElement): { x: number; y: number } => ({ x: p.offsetLeft, y: p.offsetTop });
+		before.current = {
+			key: playKey,
+			who: new Map(
+				people.map((p) => {
+					const copy = p.cloneNode(true) as HTMLElement;
+					copy.setAttribute("aria-hidden", "true");
+					copy.removeAttribute("data-who");
+					return [p.dataset.who ?? "", { ...spotOf(p), copy }];
+				}),
+			),
+		};
+		if (!old || !isMotionOn() || typeof el.animate !== "function") return;
+		const wide = el.offsetWidth;
+		const runs: Animation[] = [];
+		const copies: HTMLElement[] = [];
+		people.forEach((p, i) => {
+			const now = spotOf(p);
+			const was = old.who.get(p.dataset.who ?? "");
+			if (was) {
+				const x = was.x - now.x;
+				const y = was.y - now.y;
+				if (x === 0 && y === 0) return;
+				runs.push(p.animate([{ translate: `${x}px ${y}px` }, { translate: `${x / 2}px ${Math.min(y, 0) - 46}px`, scale: "1.08", offset: 0.5 }, { translate: "0 0" }], { duration: 560, delay: 120, easing: "ease-in-out", fill: "backwards" }));
+			} else {
+				runs.push(p.animate([{ translate: `${wide - now.x}px 30px`, opacity: 0 }, { translate: `${(wide - now.x) * 0.45}px -40px`, opacity: 1, offset: 0.55 }, { translate: "0 0" }], { duration: 620, delay: 360 + i * 110, easing: "ease-out", fill: "backwards" }));
+			}
+		});
+		const still = new Set(people.map((p) => p.dataset.who));
+		old.who.forEach(({ x, y, copy }, name) => {
+			if (still.has(name)) return;
+			Object.assign(copy.style, { position: "absolute", left: `${x}px`, top: `${y}px`, pointerEvents: "none" });
+			el.append(copy);
+			copies.push(copy);
+			const run = copy.animate([{ translate: "0 0", opacity: 1 }, { translate: `${-x * 0.5 - 40}px -26px`, offset: 0.4 }, { translate: `${-x - 120}px 50px`, opacity: 0 }], { duration: 480, easing: "ease-in", fill: "both" });
+			run.onfinish = () => copy.remove();
+			runs.push(run);
+		});
+		return () => {
+			runs.forEach((r) => r.cancel());
+			copies.forEach((c) => c.remove());
+		};
+	}, [podium, playKey]);
+}
+
+/** Third, second, then first, and the crown lands last. After that the players change places when the month does. */
+export function MonthPodium({ top }: { top: TopThree }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [second, setSecond] = useState(false);
+	const ready = top.length >= 3;
+	usePodiumChange(ref, top.map((t) => `${t.playerName}:${t.score}`).join("|"));
+	useEncore(ref, () => {
+		const el = ref.current;
+		if (!el || !isMotionOn()) return;
+		const crown = el.querySelector<HTMLElement>(".sc-podium-crown");
+		const faces = Array.from(el.querySelectorAll<HTMLElement>(".sc-podium .sc-face"));
+		const runs = [
+			crown?.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "0 -46px", rotate: "360deg", easing: "ease-in" }, { translate: "0 0", rotate: "720deg" }], { duration: 860, easing: "ease-out" }),
+			...faces.map((f, i) => (i === 1 ? f.animate([{ translate: "0 0" }, { translate: "0 -9px" }, { translate: "0 0" }], { duration: 360, delay: 780 }) : f.animate([{ rotate: "0deg" }, { rotate: "-9deg" }, { rotate: "9deg" }, { rotate: "-6deg" }, { rotate: "0deg" }], { duration: 800, delay: 860 }))),
+		];
+		const timers = [setTimeout(() => fireSparks(crown, { count: 34, speed: 360 }), 850), setTimeout(() => setSecond(true), 1500), setTimeout(() => setSecond(false), 6500)];
+		return () => {
+			runs.forEach((r) => r?.cancel());
+			timers.forEach(clearTimeout);
+			setSecond(false);
+		};
+	});
+	if (!ready) return null;
 	return (
-		<Reveal key={playKey} playKey={`podium:${playKey}`} length={3300} className='sc-podium'>
-			{PLACES.map((p) => {
-				const who = top[p.rank - 1];
-				const order = 3 - p.rank;
-				return (
-					<div key={p.rank} style={step(order, { "--c": p.colour })}>
-						<div className='sc-podium-who'>
-							{p.rank === 1 ? (
-								<svg className='sc-podium-crown' viewBox='0 0 44 30' width='40' aria-hidden='true'>
-									<path d='M3 27 0 6l11 9L22 0l11 15 11-9-3 21Z' fill='#f9ed32' stroke='#b98f1c' strokeWidth='1.5' />
-								</svg>
-							) : null}
-							<Face name={who.playerName} size={p.size} ring={p.colour} />
-							<span>{who.playerName}</span>
-							<b>{who.score != null ? Math.round(who.score) : "-"} pts</b>
-							{p.rank === 1 ? (
-								<>
-									<Burst at={2250} count={70} />
-									<Burst at={2280} count={90} confetti />
-								</>
-							) : null}
-						</div>
-						<div className='sc-podium-block sc-big' style={{ height: p.height }}>
-							{p.rank}
-						</div>
-					</div>
-				);
-			})}
+		<Reveal playKey='podium' length={3300}>
+			<div ref={ref} data-encore='podium'>
+				<div className='sc-podium'>
+					{PLACES.map((p) => {
+						const who = top[p.rank - 1];
+						const order = 3 - p.rank;
+						return (
+							<div key={p.rank} style={step(order, { "--c": p.colour })}>
+								<div className='sc-podium-who' data-who={who.playerName}>
+									{p.rank === 1 ? (
+										<svg className='sc-podium-crown' viewBox='0 0 44 30' width='40' aria-hidden='true'>
+											<path d='M3 27 0 6l11 9L22 0l11 15 11-9-3 21Z' fill='#f9ed32' stroke='#b98f1c' strokeWidth='1.5' />
+										</svg>
+									) : null}
+									<Face name={who.playerName} size={p.size} ring={p.colour} />
+									<span>{who.playerName}</span>
+									<b>{who.score != null ? Math.round(who.score) : "-"} pts</b>
+									{p.rank === 1 ? (
+										<>
+											<Burst at={2250} count={70} />
+											<Burst at={2280} count={90} confetti />
+										</>
+									) : null}
+								</div>
+								<div className='sc-podium-block sc-big' style={{ height: p.height }}>
+									{p.rank}
+								</div>
+							</div>
+						);
+					})}
+				</div>
+				<p key={String(second)} className='sc-podium-story'>
+					{podiumStory(top)[second ? 1 : 0]}
+				</p>
+			</div>
 		</Reveal>
 	);
 }

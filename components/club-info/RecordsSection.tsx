@@ -7,7 +7,7 @@ import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { changedRecords, readSeen, writeSeen, type SeenRecord } from "@/lib/motion/seen";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { formatXiTeamLabel } from "@/lib/utils/formatXiTeamLabel";
 
 export interface ClubRecordDTO {

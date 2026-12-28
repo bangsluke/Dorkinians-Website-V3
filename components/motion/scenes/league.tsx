@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PlayIcon } from "@heroicons/react/24/solid";
 import Reveal from "@/components/motion/Reveal";
+import RollingNumber from "@/components/motion/RollingNumber";
 import { Burst, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
 import { useMotionOn } from "@/lib/motion/preference";
+import { useEncore } from "@/lib/motion/useEncore";
 
 export type SeasonGame = { fixtureId?: string; opposition?: string; result: string; dorkiniansGoals: number; conceded: number; compType?: string };
 
@@ -224,11 +226,50 @@ export function SeasonReplay({ table, us, teamKey, season }: { table: ReplayRow[
 	);
 }
 
-/** A league table whose rows are dealt in from alternate sides, bottom first. */
+/** What the last column of a league table is showing: points, and now and then points per game and win rate. */
+const VIEWS = ["Pts", "PPG", "Win %"] as const;
+const TableView = createContext(0);
+
+export function lastColumn(view: number, row: { points: number; won: number; played: number }): string | number {
+	if (view === 0) return row.points;
+	if (row.played <= 0) return "-";
+	return view === 1 ? (row.points / row.played).toFixed(2) : `${Math.round((row.won / row.played) * 100)}%`;
+}
+
+export function LastColumnHead() {
+	const view = useContext(TableView);
+	return (
+		<span key={view} className={`sc-turn ${view > 0 ? "sc-turned" : ""}`}>
+			{VIEWS[view]}
+		</span>
+	);
+}
+
+export function LastColumnCell({ row, index }: { row: { points: number; won: number; played: number }; index: number }) {
+	const view = useContext(TableView);
+	return (
+		<span key={view} className='sc-turn' style={step(index)}>
+			{view === 0 ? <RollingNumber value={row.points} index={index * 2} /> : lastColumn(view, row)}
+		</span>
+	);
+}
+
+/** A league table whose rows are dealt in from alternate sides, bottom first. Its last column turns over now and then. */
 export function DealtTable({ playKey, className, children }: { playKey: string; className?: string; children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const [view, setView] = useState(0);
+	useEncore(ref, () => {
+		const timers = [0, 1, 2].map((i) => setTimeout(() => setView((i + 1) % VIEWS.length), i * 2400));
+		return () => {
+			timers.forEach(clearTimeout);
+			setView(0);
+		};
+	});
 	return (
 		<Reveal playKey={`dealt:${playKey}`} length={2600} className={`sc-dealt ${className ?? ""}`}>
-			{children}
+			<div ref={ref} data-encore='table' data-turning={view > 0}>
+				<TableView.Provider value={view}>{children}</TableView.Provider>
+			</div>
 		</Reveal>
 	);
 }

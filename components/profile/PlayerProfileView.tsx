@@ -1,5 +1,6 @@
 "use client";
 
+import SeasonShelf from "@/components/motion/SeasonShelf";
 import StatTiles from "@/components/motion/StatTiles";
 import RollingNumber from "@/components/motion/RollingNumber";
 import Image from "next/image";
@@ -13,7 +14,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { useNavigationStore } from "@/lib/stores/navigation";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 import { profileSlugToPlayerName } from "@/lib/profile/slug";
 import { generatePageCacheKey } from "@/lib/utils/pageCache";
@@ -824,6 +825,16 @@ export default function PlayerProfileView({
 
 						{showPastWrappedFooter ? (
 							<div className='pt-8 pb-12 text-center border-t border-white/10 mt-6 flex flex-col items-center gap-3'>
+								{matchday ? (
+									<>
+										<h4 className='text-sm font-semibold text-white' data-testid='player-profile-see-past-seasons-wrapped'>
+											Past seasons wrapped
+										</h4>
+										<SeasonShelf seasons={pastWrappedSeasons} name={playerName ?? ""} hrefFor={(s) => `/wrapped/${wrappedSlug}?season=${encodeURIComponent(s)}`} />
+										<p className='max-w-sm text-xs leading-relaxed text-white/60'>Tap a season to pull it out, then open it.</p>
+									</>
+								) : (
+									<>
 								<button
 									ref={pastSeasonsTriggerRef}
 									type='button'
@@ -874,6 +885,8 @@ export default function PlayerProfileView({
 											document.body,
 										)
 									: null}
+									</>
+								)}
 							</div>
 						) : null}
 					</>

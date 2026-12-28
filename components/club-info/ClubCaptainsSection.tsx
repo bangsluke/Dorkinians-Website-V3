@@ -10,7 +10,7 @@ import CaptainHistoryPopup from "./CaptainHistoryPopup";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { CaptainsTableSkeleton } from "@/components/skeletons";
 import { appConfig } from "@/config-and-release/config";
 import { UmamiEvents } from "@/lib/analytics/events";

@@ -11,7 +11,7 @@ import LineRace from "@/components/motion/LineRace";
 import Reveal from "@/components/motion/Reveal";
 import { useMatchday } from "@/lib/motion/preference";
 import RollingNumber from "@/components/motion/RollingNumber";
-import { BroadcastScore, DealtTable, SeasonReplay } from "@/components/motion/scenes/league";
+import { BroadcastScore, DealtTable, LastColumnCell, LastColumnHead, SeasonReplay } from "@/components/motion/scenes/league";
 import { step } from "@/components/motion/scenes/shared";
 import LeagueResultsModal from "./LeagueResultsModal";
 import FullTimeLeagueTable from "./FullTimeLeagueTable";
@@ -21,7 +21,7 @@ import FixtureExpandedDetails, { type FixtureLineupPlayer } from "./FixtureExpan
 import VeoWatchMatchButtons from "./VeoWatchMatchButtons";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList } from "recharts";
 import { getDivisionValueFromMapping, getStandardizedDivisionName } from "@/config-and-release/divisionMapping";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { LeagueTableSkeleton, ChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface } from "@/components/ui/Tooltip";
 import { appConfig, featureFlags } from "@/config-and-release/config";
@@ -1085,7 +1085,7 @@ export default function LeagueInformation() {
 														<th className='px-3 py-2 md:px-4 md:py-3 text-center text-white font-semibold text-xs md:text-sm'>F</th>
 														<th className='px-3 py-2 md:px-4 md:py-3 text-center text-white font-semibold text-xs md:text-sm'>A</th>
 														<th className='px-3 py-2 md:px-4 md:py-3 text-center text-white font-semibold text-xs md:text-sm'>GD</th>
-														<th className='px-3 py-2 md:px-4 md:py-3 text-center text-white font-semibold text-xs md:text-sm'>Pts</th>
+														<th className='px-3 py-2 md:px-4 md:py-3 min-w-[2.75rem] md:min-w-[4.25rem] text-center text-white font-semibold text-xs md:text-sm'>{matchday ? <LastColumnHead /> : 'Pts'}</th>
 													</tr>
 												</thead>
 												<tbody>
@@ -1108,7 +1108,7 @@ export default function LeagueInformation() {
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center text-white text-xs md:text-sm'>{entry.goalsAgainst}</td>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center text-white text-xs md:text-sm'>{entry.goalDifference}</td>
 																<td className='px-3 py-2 md:px-4 md:py-3 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'>
-																	<RollingNumber value={entry.points} index={(teamData.table.length - 1 - index) * 2} />
+																	<LastColumnCell row={entry} index={teamData.table.length - 1 - index} />
 																</td>
 															</tr>
 														);
@@ -1868,7 +1868,7 @@ export default function LeagueInformation() {
 																		<th className='px-2 py-2 text-center text-white font-semibold text-xs md:text-sm'>F</th>
 																		<th className='px-2 py-2 text-center text-white font-semibold text-xs md:text-sm'>A</th>
 																		<th className='px-2 py-2 text-center text-white font-semibold text-xs md:text-sm'>GD</th>
-																		<th className='px-2 py-2 text-center text-white font-semibold text-xs md:text-sm'>Pts</th>
+																		<th className='px-2 py-2 min-w-[2.75rem] md:min-w-[4.25rem] text-center text-white font-semibold text-xs md:text-sm'>{matchday ? <LastColumnHead /> : 'Pts'}</th>
 																	</tr>
 																</thead>
 																<tbody>
@@ -1891,7 +1891,7 @@ export default function LeagueInformation() {
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalsFor}</td>
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalsAgainst}</td>
 																				<td className='px-2 py-2 text-center text-white text-xs md:text-sm'>{entry.goalDifference}</td>
-																				<td className='px-2 py-2 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'><RollingNumber value={entry.points} index={(teamData.table.length - 1 - index) * 2} /></td>
+																				<td className='px-2 py-2 text-center font-semibold text-dorkinians-yellow text-xs md:text-sm'><LastColumnCell row={entry} index={teamData.table.length - 1 - index} /></td>
 																			</tr>
 																		);
 																	})}

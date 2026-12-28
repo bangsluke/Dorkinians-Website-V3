@@ -1,7 +1,7 @@
 /** Section cards that tip up as they are scrolled into view. */
 const CARDS = '.bg-white\\/10.rounded-lg, .rounded-xl.border.bg-black\\/15, [data-depth]';
 /** Pop-ups, Wrapped and anything about to be made into a picture are left alone. */
-const LEAVE = '[role="dialog"], [aria-modal="true"], [data-no-depth], .react-loading-skeleton';
+const LEAVE = '[role="dialog"], [aria-modal="true"], [data-no-depth], .react-loading-skeleton, .chalk';
 
 /**
  * How far back a card leans: 0 is upright, 1 is right back. `top` is from the top of the scrolling area, which is

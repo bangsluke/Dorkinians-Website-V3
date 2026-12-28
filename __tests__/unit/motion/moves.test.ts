@@ -438,7 +438,7 @@ describe("small touches", () => {
 		page('<div data-mo="done"><b class="mo-num">63</b></div>');
 		document.elementFromPoint = () => $(".mo-num");
 		const stop = startEncores();
-		await wait(5100);
+		await wait(7100);
 		expect(movesOf($(".mo-num"))).toHaveLength(1);
 		document.body.insertAdjacentHTML("beforeend", '<div aria-modal="true"></div>');
 		await wait(30000);

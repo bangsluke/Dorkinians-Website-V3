@@ -455,7 +455,7 @@ export async function goToTOTWSubPage(page: Page, subPageId: TOTWSubPageId) {
 export async function waitForTotwSkeletonsGone(page: Page, timeout = 45000) {
 	if (page.isClosed()) return;
 	const skel = page.getByTestId("loading-skeleton");
-	const reactSkel = page.locator(".react-loading-skeleton");
+	const reactSkel = page.locator(".react-loading-skeleton, .chalk");
 	try {
 		const hasTestId = (await skel.count().catch(() => 0)) > 0;
 		const hasReact = await reactSkel.first().isVisible({ timeout: 300 }).catch(() => false);

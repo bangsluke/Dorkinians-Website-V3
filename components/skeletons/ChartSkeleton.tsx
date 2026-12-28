@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 
 interface ChartSkeletonProps {
 	showDropdown?: boolean;

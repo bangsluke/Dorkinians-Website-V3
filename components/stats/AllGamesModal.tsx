@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon, ChevronRightIcon, FunnelIcon } from "@heroicons/react/24/outline";
 import { useMemo } from "react";
 import Reveal from "@/components/motion/Reveal";
+import Unfold from "@/components/motion/Unfold";
 import { step } from "@/components/motion/scenes/shared";
 import { useMatchday } from "@/lib/motion/preference";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
@@ -12,7 +13,7 @@ import ModalWrapper from "@/components/modals/ModalWrapper";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getActiveFilterCount } from "@/lib/utils/filterUtils";
 import { matchRatingCircleClass } from "@/lib/utils/matchRatingDisplay";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 
 interface AllGamesModalProps {
@@ -419,7 +420,7 @@ export default function AllGamesModal({
 											)}
 										</button>
 
-										{isSeasonExpanded && (
+										<Unfold open={isSeasonExpanded}>
 											<Reveal key={gamesLoading ? "waiting" : "games"} playKey={`games:${playerName}:${s.season}:${gamesLoading}`} length={2400} className="px-4 pt-3 pb-4 space-y-3">
 												{gamesLoading && (
 													<div className="space-y-2">
@@ -509,7 +510,7 @@ export default function AllGamesModal({
 																	</div>
 																</button>
 
-																{isGameExpanded && (
+																<Unfold open={isGameExpanded}>
 																	<div className="border-t border-white/10 bg-gray-800/40">
 																		{lineupLoading && (
 																			<div className="p-4 text-gray-400 text-sm">Loading lineup…</div>
@@ -588,12 +589,12 @@ export default function AllGamesModal({
 																			);
 																		})()}
 																	</div>
-																)}
+																</Unfold>
 															</div>
 														);
 													})}
 											</Reveal>
-										)}
+										</Unfold>
 									</div>
 								);
 							})}

@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 
 export default function TOTWPlayerDetailsSkeleton() {

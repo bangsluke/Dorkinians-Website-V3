@@ -7,6 +7,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import { Burst, Crest, Face, gapFor, step } from "@/components/motion/scenes/shared";
 import { CREST_FEATHERS } from "@/lib/motion/crestPaths";
 import { useMotionOn } from "@/lib/motion/preference";
+import { turnTrophies } from "@/lib/motion/turnTrophies";
 
 /* ---------- Club details: the corner flag ---------- */
 
@@ -194,5 +195,76 @@ export function LinkKick({ children, kicked }: { children: ReactNode; kicked: nu
 			) : null}
 			{children}
 		</>
+	);
+}
+
+/* ---------- Trophy cabinet: trophies turn into the light ---------- */
+
+/** Goes inside the cabinet, and turns its trophies as it is swiped. */
+export function TrophyTurn() {
+	const ref = useRef<HTMLSpanElement>(null);
+	const motionOn = useMotionOn();
+	useEffect(() => {
+		const cabinet = ref.current?.parentElement;
+		if (!cabinet || !motionOn) return;
+		return turnTrophies(cabinet);
+	}, [motionOn]);
+	return <span ref={ref} hidden />;
+}
+
+/* ---------- Down onto the pitch ---------- */
+
+const STREETS = "M-10 40C60 30 90 60 160 52S260 20 340 34M-10 128C50 120 100 142 150 130S260 112 340 134M44 -10C40 40 60 90 40 180M108 -10C120 50 100 100 116 180M222 -10C214 40 236 96 224 180M286 -10C292 60 276 120 290 180";
+const BLOCKS = [[10, 8, 26, 20], [58, 10, 38, 22], [130, 12, 30, 24], [176, 14, 30, 20], [240, 6, 34, 18], [298, 10, 24, 18], [8, 56, 26, 40], [62, 66, 34, 20], [62, 96, 34, 18], [244, 56, 28, 36], [298, 58, 22, 44], [56, 146, 40, 20], [128, 146, 40, 22], [180, 144, 30, 22], [242, 142, 32, 22], [300, 148, 24, 18]];
+
+/** From the town to the lane to the pitch, and a cockerel pin on the centre spot. The whole picture opens directions. */
+export function PixhamDrop({ href }: { href: string }) {
+	return (
+		<Reveal playKey='pixham' length={3500}>
+			<a href={href} target='_blank' rel='noopener noreferrer' className='mo-pixham mx-auto max-w-md' aria-label='Navigate to Pixham'>
+				<svg viewBox='0 0 320 176' aria-hidden='true'>
+					<g className='mo-pixham-world'>
+						<rect x='-40' y='-40' width='400' height='260' fill='#1b4427' />
+						{BLOCKS.map(([x, y, w, h]) => (
+							<rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx='2' fill='#2b5a39' />
+						))}
+						<path d={STREETS} fill='none' stroke='#8fa899' strokeWidth='5' />
+						<path d='M116 108C140 116 180 116 228 104' fill='none' stroke='#dfe6e0' strokeWidth='4' />
+						<g fill='#0e3a1c'>
+							{[134, 141, 148, 172, 179, 186].map((x) => (
+								<circle key={x} cx={x} cy='105' r='2.4' />
+							))}
+						</g>
+						<rect x='143.5' y='78.5' width='33' height='19' fill='#1c8841' />
+						{[0, 1, 2, 3].map((i) => (
+							<rect key={i} x={143.5 + i * 8.25} y='78.5' width='4.1' height='19' fill='#239a4c' />
+						))}
+						<g fill='none' stroke='#fff' strokeWidth='.22'>
+							<path d='M145 79.7H175V96.3H145ZM160 79.7V96.3M145 84H149V92H145M175 84H171V92H175' />
+							<circle cx='160' cy='88' r='2.6' />
+						</g>
+					</g>
+					<text x='160' y='30'>
+						Dorking
+					</text>
+					<text x='160' y='30'>
+						Pixham Lane
+					</text>
+					<g className='mo-pixham-pin'>
+						<path d='M160 88C151 74 145 68 145 58a15 15 0 0 1 30 0C175 68 169 74 160 88Z' fill='#f9ed32' stroke='#0f0f0f' strokeWidth='1.5' />
+						<svg x='150' y='47' width='20' height='22' viewBox='230 170 600 690' fill='#0f0f0f'>
+							{CREST_FEATHERS.map((d, i) => (
+								<path key={i} d={d} />
+							))}
+						</svg>
+					</g>
+				</svg>
+				<span className='mo-pixham-go flex min-h-[48px] items-center justify-center gap-2 bg-black/35 text-sm font-semibold md:text-base'>
+					{/* eslint-disable-next-line @next/next/no-img-element -- small static brand icon */}
+					<img src='/icons/googlemaps.svg' alt='' width={22} height={22} />
+					Navigate to Pixham
+				</span>
+			</a>
+		</Reveal>
 	);
 }

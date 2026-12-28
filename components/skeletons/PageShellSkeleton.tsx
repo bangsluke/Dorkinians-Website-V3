@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 
 interface PageShellSkeletonProps {
 	/** Mirrors the mobile sub-page dot indicators rendered by the swipeable page containers. */

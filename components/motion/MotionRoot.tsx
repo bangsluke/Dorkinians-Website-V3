@@ -5,6 +5,7 @@ import { startDepth } from "@/lib/motion/depth";
 import { startEncores } from "@/lib/motion/encore";
 import { foldFlaps } from "@/lib/motion/flaps";
 import { rememberPress } from "@/lib/motion/flight";
+import SignalBall from "@/components/motion/SignalBall";
 import TopRing from "@/components/motion/TopRing";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 
@@ -76,5 +77,10 @@ export default function MotionRoot() {
 		};
 	}, [motionOn]);
 
-	return released ? <TopRing /> : null;
+	return released ? (
+		<>
+			<TopRing />
+			<SignalBall />
+		</>
+	) : null;
 }

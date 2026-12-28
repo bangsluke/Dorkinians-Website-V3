@@ -1,6 +1,8 @@
 "use client";
 
+import FormBoxes from "@/components/motion/FormBoxes";
 import Reveal from "@/components/motion/Reveal";
+import { useMatchday } from "@/lib/motion/preference";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { RecentGamesSkeleton } from "@/components/skeletons";
@@ -24,6 +26,7 @@ interface RecentGamesFormProps {
 }
 
 export default function RecentGamesForm({ teamName, filters }: RecentGamesFormProps) {
+	const matchday = useMatchday();
 	const { getCachedPageData, setCachedPageData } = useNavigationStore();
 	const [fixtures, setFixtures] = useState<Fixture[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
@@ -357,8 +360,25 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 				onClick={() => setShowDetailBoxes(!showDetailBoxes)}
 				className='text-white/70 hover:text-white text-xs md:text-sm mb-2 underline cursor-pointer w-full text-center'
 			>
-				{showDetailBoxes ? 'Hide detail boxes' : 'Show detail boxes'}
+				{matchday ? (showDetailBoxes ? "Hide details" : "Show details") : showDetailBoxes ? 'Hide detail boxes' : 'Show detail boxes'}
 			</button>
+			{matchday ? (
+				<FormBoxes
+					playKey={`form:${boxesToShow.map((f) => f?.result ?? "-").join("")}`}
+					open={showDetailBoxes}
+					boxes={boxesToShow.map((f) => (f?.result ? { ...f, colour: getBoxColor(f.result) } : null))}
+					boxProps={(index) => ({
+						ref: (el) => {
+							boxRefs.current[index] = el;
+						},
+						// Opened out, everything the pop-up says is already on the row.
+						onMouseEnter: () => !showDetailBoxes && boxesToShow[index] && handleMouseEnter(index),
+						onMouseLeave: handleMouseLeave,
+						onTouchStart: () => !showDetailBoxes && boxesToShow[index] && handleTouchStart(index),
+						onTouchEnd: handleTouchEnd,
+					})}
+				/>
+			) : (
 			<div className='md:scale-[0.8] md:origin-top'>
 			<Reveal playKey={`form:${boxesToShow.map((f) => f?.result ?? "-").join("")}`} className='mo-form-boxes flex gap-1 w-full'>
 				{boxesToShow.map((fixture, index) => (
@@ -435,6 +455,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 				</div>
 			)}
 			</div>
+			)}
 			{/* Summary text */}
 			{fixtures.length > 0 && (
 				<div className='mt-2 text-center'>

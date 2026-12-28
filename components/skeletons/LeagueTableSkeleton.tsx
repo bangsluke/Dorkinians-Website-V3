@@ -1,4 +1,4 @@
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 
 export default function LeagueTableSkeleton() {
 	const teamNames = ['65%', '70%', '75%', '68%', '72%', '69%', '73%', '71%', '74%', '67%'];

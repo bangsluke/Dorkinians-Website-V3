@@ -12,6 +12,7 @@ import {
 	type MilestoneTooltipLines,
 } from "@/lib/badges/badgeTooltip";
 import { tierRank } from "@/lib/badges/evaluate";
+import BadgeFlip, { type FlipBadge } from "@/components/motion/BadgeFlip";
 import BadgeUnlock from "@/components/motion/BadgeUnlock";
 import BadgeDot from "@/components/stats/BadgeDot";
 import Reveal from "@/components/motion/Reveal";
@@ -92,13 +93,16 @@ function MilestoneHoverShell({
 	className,
 	children,
 	isSmallScreen,
+	turnsOver = false,
 	onActivate,
 }: {
 	lines: MilestoneTooltipLines;
 	className?: string;
 	children: ReactNode;
 	isSmallScreen: boolean;
-	onActivate: () => void;
+	/** Can be tapped to turn over on any size of screen, not only where there is no hovering. */
+	turnsOver?: boolean;
+	onActivate: (from: HTMLElement) => void;
 }) {
 	const tipString = [
 		lines.titleLine,
@@ -114,19 +118,19 @@ function MilestoneHoverShell({
 			tabIndex={0}
 			role='button'
 			onClick={(e) => {
-				if (isSmallScreen) {
+				if (isSmallScreen || turnsOver) {
 					e.preventDefault();
 					e.stopPropagation();
-					onActivate();
+					onActivate(e.currentTarget);
 				}
 			}}
 			onKeyDown={(e) => {
-				if (isSmallScreen && (e.key === "Enter" || e.key === " ")) {
+				if ((isSmallScreen || turnsOver) && (e.key === "Enter" || e.key === " ")) {
 					e.preventDefault();
-					onActivate();
+					onActivate(e.currentTarget);
 				}
 			}}
-			className={`group relative outline-none ${className ?? ""} ${isSmallScreen ? "cursor-pointer" : ""}`}>
+			className={`group relative outline-none ${className ?? ""} ${isSmallScreen || turnsOver ? "cursor-pointer" : ""}`}>
 			{children}
 			{!isSmallScreen ? (
 				<TooltipSurface className='pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 hidden w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 group-hover:block group-focus-visible:block'>
@@ -175,6 +179,7 @@ export default function PlayerBadgeMilestoneGrid({
 
 	const [isSmallScreen, setIsSmallScreen] = useState(false);
 	const [modalLines, setModalLines] = useState<MilestoneTooltipLines | null>(null);
+	const [flipped, setFlipped] = useState<FlipBadge | null>(null);
 
 	useEffect(() => {
 		const mq = window.matchMedia("(max-width: 767px)");
@@ -184,18 +189,25 @@ export default function PlayerBadgeMilestoneGrid({
 		return () => mq.removeEventListener("change", apply);
 	}, []);
 
-	const openModal = useCallback((lines: MilestoneTooltipLines) => {
-		setModalLines(lines);
-	}, []);
+	const openModal = useCallback(
+		(lines: MilestoneTooltipLines, from: HTMLElement, tier: string, progress: number | null) => {
+			if (matchday) setFlipped({ from: from.getBoundingClientRect(), tier, progress, details: <TooltipLineBlock lines={lines} /> });
+			else setModalLines(lines);
+		},
+		[matchday],
+	);
+	const closeFlipped = useCallback(() => setFlipped(null), []);
 
 	useEffect(() => {
-		if (!modalLines) return;
+		if (!modalLines && !flipped) return;
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setModalLines(null);
+			if (e.key !== "Escape") return;
+			setModalLines(null);
+			setFlipped(null);
 		};
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [modalLines]);
+	}, [modalLines, flipped]);
 
 	const buildCtx = useCallback(
 		(badgeKey: string, got: EarnedBadgeRow | undefined) => {
@@ -267,6 +279,7 @@ export default function PlayerBadgeMilestoneGrid({
 	return (
 		<div id='player-achievement-badges' className='mt-3 space-y-4' data-testid='player-badge-milestones'>
 			{playerName ? <BadgeUnlock playerName={playerName} earned={earned} /> : null}
+			<BadgeFlip badge={flipped} onClose={closeFlipped} />
 			{modalLines && typeof document !== "undefined"
 				? createPortal(
 						<div
@@ -333,7 +346,8 @@ export default function PlayerBadgeMilestoneGrid({
 									className='shrink-0'
 									lines={lines}
 									isSmallScreen={isSmallScreen}
-									onActivate={() => openModal(lines)}>
+									turnsOver={matchday}
+									onActivate={(from) => openModal(lines, from, recentlyUnlocked.tier, prog ? prog.progressPercent / 100 : null)}>
 									<BadgeDot
 										tier={recentlyUnlocked.tier}
 										title=''
@@ -394,10 +408,11 @@ export default function PlayerBadgeMilestoneGrid({
 										key={badgeKey}
 										lines={lines}
 										isSmallScreen={isSmallScreen}
-										onActivate={() => openModal(lines)}
+										turnsOver={matchday}
+										onActivate={(from) => openModal(lines, from, got?.tier ?? "none", prog ? prog.progressPercent / 100 : null)}
 										className={`flex flex-col items-center text-center gap-1.5 p-2 rounded-lg ${
 											got ? "bg-white/5 border border-white/10" : "border border-dashed border-white/25 bg-transparent"
-										} ${isSmallScreen ? "" : "cursor-help"}`}>
+										} ${isSmallScreen || matchday ? "" : "cursor-help"}`}>
 										<div className={matchday ? "sc-ring-wrap" : "contents"} style={step(place)}>
 											{matchday ? <BadgeRing index={place} progress={prog ? prog.progressPercent / 100 : got ? 1 : 0} tier={prog ? prog.nextTier : (got?.tier ?? "bronze")} /> : null}
 										{got ? (

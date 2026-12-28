@@ -5,6 +5,7 @@ import { usePlayerPhoto } from "@/lib/hooks/usePlayerPhotos";
 import { getPlayerPhotoUrls } from "@/lib/utils/playerPhoto";
 import { cn } from "@/lib/utils/cn";
 import PlayerPhotoLightbox from "@/components/ui/PlayerPhotoLightbox";
+import PhotoSketch from "@/components/motion/PhotoSketch";
 import PlayerFigure from "@/components/motion/PlayerFigure";
 import { landFlight } from "@/lib/motion/flight";
 import { useMatchday } from "@/lib/motion/preference";
@@ -61,7 +62,14 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 	}, [ready, playerName]);
 
 	if (photo.status !== "ready" || !urls || !playerName || failedSrc === urls.thumb) {
-		if (!matchday || !fallback || !playerName || photo.status === "loading") return null;
+		if (!matchday || !fallback || !playerName) return null;
+		if (photo.status === "loading") {
+			return (
+				<div className={cn("block shrink-0 overflow-hidden rounded-xl", className)} style={{ width: size, height: size }}>
+					<PhotoSketch />
+				</div>
+			);
+		}
 		return (
 			<div data-testid='player-figure' className={cn("sc-figure block shrink-0 overflow-hidden rounded-xl", className)} style={{ width: size, height: size }}>
 				<PlayerFigure name={playerName} crest={size >= 90} />
@@ -85,10 +93,11 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 					setOpen(true);
 				}}
 				className={cn(
-					"block shrink-0 overflow-hidden rounded-xl bg-white/10 cursor-zoom-in transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+					"relative block shrink-0 overflow-hidden rounded-xl bg-white/10 cursor-zoom-in transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
 					className,
 				)}
 				style={{ width: size, height: size }}>
+				{matchday && fallback && loadedSrc !== urls.thumb ? <PhotoSketch className='absolute inset-0' /> : null}
 				{/* eslint-disable-next-line @next/next/no-img-element -- remote CDN image, resized by Netlify Image CDN */}
 				<img
 					src={urls.thumb}
@@ -101,7 +110,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 					onLoad={() => setLoadedSrc(urls.thumb)}
 					onError={() => setFailedSrc(urls.thumb)}
 					className={cn(
-						"h-full w-full object-cover transition-opacity duration-300",
+						"relative h-full w-full object-cover transition-opacity duration-300",
 						loadedSrc === urls.thumb ? "opacity-100" : "opacity-0",
 					)}
 				/>

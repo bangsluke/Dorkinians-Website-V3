@@ -1,5 +1,7 @@
 "use client";
 
+import InfoDot from "@/components/ui/InfoDot";
+import { teamPeeks } from "@/lib/motion/seasonPeek";
 import StatTiles from "@/components/motion/StatTiles";
 import { HeadCount, HomeAwayMeet, PairsLink, PitchZones, TenureSteps, uniquePlayerRows } from "@/components/motion/scenes/club";
 import { Trio } from "@/components/motion/scenes/player";
@@ -35,7 +37,7 @@ import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/utils/pwaDebug";
 import { UmamiEvents } from "@/lib/analytics/events";
 import { trackStatsStatSelected } from "@/lib/analytics/statsTracking";
 import { trackEvent } from "@/lib/utils/trackEvent";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "@/components/skeletons/Bone";
 import { StatCardSkeleton, ChartSkeleton, TopPlayersTableSkeleton, RadarChartSkeleton, GameDetailsTableSkeleton, DataTableSkeleton, SankeyChartSkeleton } from "@/components/skeletons";
 import { TooltipSurface, TooltipArrow, FloatingTooltipTrigger } from "@/components/ui/Tooltip";
 import { log } from "@/lib/utils/logger";
@@ -1531,7 +1533,7 @@ export default function ClubStats() {
 									<div id='club-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 							<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
-							<StatTiles playKey='club-kpi' className='grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4'>
+							<StatTiles playKey='club-kpi' peeks={teamPeeks(seasonalStats, teamData)} className='grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
@@ -1547,7 +1549,7 @@ export default function ClubStats() {
 										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfPlayers).toLocaleString()} /></div>
 									</div>
 								</div>
-								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+								<div data-peek='Games' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
 											src='/stat-icons/TeamAppearance-Icon.svg'
@@ -1562,7 +1564,7 @@ export default function ClubStats() {
 										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.gamesPlayed).toLocaleString()} /></div>
 									</div>
 								</div>
-								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+								<div data-peek='Wins' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
 											src='/stat-icons/Win-Icon.svg'
@@ -1577,7 +1579,7 @@ export default function ClubStats() {
 										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.wins).toLocaleString()} /></div>
 									</div>
 								</div>
-								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+								<div data-peek='Goals' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
 											src='/stat-icons/Goals-Icon.svg'
@@ -1607,7 +1609,7 @@ export default function ClubStats() {
 										<div className='text-white font-bold text-xl md:text-2xl'><RollingNumber value={toNumber(teamData.numberOfCompetitions).toLocaleString()} /></div>
 									</div>
 								</div>
-								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
+								<div data-peek='Clean Sheets' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
 											src='/stat-icons/CleanSheet-Icon.svg'
@@ -2706,17 +2708,10 @@ export default function ClubStats() {
 											<div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
 												<div className='flex items-center gap-2 min-w-0'>
 													<h3 className='text-white font-semibold text-sm md:text-base'>Top Partnerships</h3>
-													<div className='relative group'>
-														<span
-															tabIndex={0}
-															className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'>
-															i
-														</span>
-														<TooltipSurface className='pointer-events-none absolute left-0 top-6 z-20 hidden w-[min(100vw-2rem,22rem)] group-hover:block group-focus-within:block'>
-															Top 10 player pairs by win rate (or most shared games) in the current filters. Both players must have appeared
-															together in at least five fixtures.
-														</TooltipSurface>
-													</div>
+													<InfoDot width='w-[min(100vw-2rem,22rem)]'>
+														Top 10 player pairs by win rate (or most shared games) in the current filters. Both players must have appeared
+														together in at least five fixtures.
+													</InfoDot>
 												</div>
 												{clubPartnershipsDisplay.length > 0 ? (
 													<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
@@ -2940,6 +2935,7 @@ export default function ClubStats() {
 														<div className='flex items-center gap-2 mb-2'>
 															<h4 className='text-white/85 font-medium text-xs md:text-sm'>Longest Active Streaks</h4>
 															<FloatingTooltipTrigger
+																interaction={matchday ? 'press' : 'hover'}
 																className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'
 																tooltip={
 																	<>
@@ -3008,6 +3004,7 @@ export default function ClubStats() {
 														<div className='flex items-center gap-2 mb-2'>
 															<h4 className='text-white/85 font-medium text-xs md:text-sm'>Longest All Time Streaks</h4>
 															<FloatingTooltipTrigger
+																interaction={matchday ? 'press' : 'hover'}
 																className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'
 																tooltip={
 																	<>

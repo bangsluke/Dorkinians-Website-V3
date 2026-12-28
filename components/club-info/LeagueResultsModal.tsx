@@ -6,6 +6,7 @@ import { XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { FixturesListSkeleton } from "@/components/skeletons";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
+import Unfold from "@/components/motion/Unfold";
 import { SeasonTiles } from "@/components/motion/scenes/league";
 import { isMotionOn, useMatchday } from "@/lib/motion/preference";
 import FixtureExpandedDetails, { type FixtureLineupPlayer } from "./FixtureExpandedDetails";
@@ -283,7 +284,7 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 												</div>
 											)}
 										</button>
-										{isExpanded && fixtureId && (
+										<Unfold open={Boolean(isExpanded && fixtureId)}>
 											<div className='border-t border-white/10 bg-gray-800/40'>
 												<FixtureExpandedDetails
 													lineup={lineup}
@@ -293,7 +294,7 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 													testIdPrefix={`modal-fixture-${fixtureId}`}
 												/>
 											</div>
-										)}
+										</Unfold>
 									</div>
 								);
 							})}

@@ -1,9 +1,11 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { BallShape } from "@/components/motion/Ball";
 import Reveal, { useRevealState } from "@/components/motion/Reveal";
 import { useMotionOn } from "@/lib/motion/preference";
+import { useEncore } from "@/lib/motion/useEncore";
 
 type Partner = { name: string; matches: number; winRate: number };
 export type PartnerMeasure = "bestWinRate" | "mostGames";
@@ -28,7 +30,20 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 	const motionOn = useMotionOn();
 	const state = useRevealState();
 	const waiting = motionOn && (state === "armed" || state === "idle");
+	/** Goes up by one each time the ball goes round again; 0 while it is resting. */
+	const [round, setRound] = useState(0);
+	const rounds = useRef(0);
+	const ref = useRef<SVGSVGElement>(null);
 	const n = partners.length;
+	useEncore(ref, () => {
+		setRound(++rounds.current);
+		const t = setTimeout(() => setRound(0), 200 + n * LEG * 2000 + 200);
+		return () => {
+			clearTimeout(t);
+			setRound(0);
+		};
+	});
+	const passing = motionOn && (state === "play" || round > 0);
 	const me = { x: 160, y: 138 };
 	const amount = (p: Partner): number => (measure === "bestWinRate" ? p.winRate : p.matches);
 	const label = (p: Partner): string => (measure === "bestWinRate" ? `${Math.round(p.winRate)}%` : String(p.matches));
@@ -41,7 +56,7 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 	const ys = [me.y, ...spots.flatMap((s) => [s.y, me.y])];
 
 	return (
-		<svg viewBox='0 0 320 178' className='mb-3 w-full max-w-md mx-auto block' role='img' aria-label={`${player} with ${partners.map((p) => `${p.name}, ${measure === "bestWinRate" ? `${label(p)} win rate` : `${p.matches} games`}`).join("; ")}`}>
+		<svg ref={ref} data-encore='passes' viewBox='0 0 320 178' className='mb-3 w-full max-w-md mx-auto block' role='img' aria-label={`${player} with ${partners.map((p) => `${p.name}, ${measure === "bestWinRate" ? `${label(p)} win rate` : `${p.matches} games`}`).join("; ")}`}>
 			<rect x='1' y='1' width='318' height='176' rx='8' fill='#17622f' stroke='rgba(255,255,255,.25)' />
 			{[0, 1, 2, 3].map((i) => (
 				<rect key={i} x={i * 80 + 1} y='1' width='40' height='176' fill='rgba(255,255,255,.035)' />
@@ -66,8 +81,9 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 			{spots.map((s, i) => (
 				<g key={s.name} transform={`translate(${s.x} ${s.y})`}>
 					<motion.g
+						key={round}
 						initial={false}
-						animate={motionOn && state === "play" ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+						animate={passing ? { scale: [1, 1.35, 1] } : { scale: 1 }}
 						transition={{ duration: 0.34, delay: 0.2 + i * LEG * 2 + LEG }}>
 						<circle r='15' fill='#0f0f0f' stroke='#f9ed32' strokeWidth='2' />
 						<text fill='#fff' fontSize='11' fontWeight='700' textAnchor='middle' dominantBaseline='central'>
@@ -99,8 +115,9 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 			<text x={me.x} y={me.y} fill='#0f0f0f' fontSize='13' fontWeight='800' textAnchor='middle' dominantBaseline='central'>
 				{initials(player)}
 			</text>
-			{motionOn && state === "play" ? (
+			{passing ? (
 				<motion.g
+					key={round}
 					initial={{ x: me.x, y: me.y, rotate: 0 }}
 					animate={{ x: xs, y: ys, rotate: 360 * n }}
 					transition={{ duration: LEG * 2 * n, delay: 0.2, ease: "linear" }}>

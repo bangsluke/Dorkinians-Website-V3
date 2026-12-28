@@ -6,6 +6,7 @@ import ShareStatsButton from "./share/ShareStatsButton";
 import { preloadStatsSubPages } from "./statsSubPages";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
 import { useState, useEffect, useMemo } from "react";
+import Unfold from "@/components/motion/Unfold";
 import { SectionIcon } from "@/components/motion/scenes/panels";
 import { useMatchday } from "@/lib/motion/preference";
 import Button from "@/components/ui/Button";
@@ -438,7 +439,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 											</motion.div>
 
 											{/* Sections - Nested with proper indentation */}
-											{hasSections && isExpanded && (
+											<Unfold open={Boolean(hasSections && isExpanded)}>
 												<div className='space-y-1 pl-4'>
 													{item.sections.map((section, index) => (
 														<motion.div
@@ -463,7 +464,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 														</motion.div>
 													))}
 												</div>
-											)}
+											</Unfold>
 										</div>
 									);
 								})}

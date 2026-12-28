@@ -784,12 +784,12 @@ export default function ChatbotInterface() {
 									))}
 							</div>
 						) : (
- 							<div className='space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
+ 							<div data-open={matchday} className='mo-unfolded space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
 								{homepageQuestions.map((q, index) => (
 									<motion.div
 										key={q.id}
 										data-testid={`chatbot-example-question-${index}`}
-										initial={{ opacity: 0, x: -20 }}
+										initial={matchday ? false : { opacity: 0, x: -20 }}
 										animate={{ opacity: 1, x: 0 }}
 										transition={{ delay: index * 0.1 }}
 										className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05] active:bg-none active:bg-black`}
