@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useId, useRef, type ReactNode } from "react";
 import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -9,37 +10,67 @@ import { finishOn } from "@/lib/motion/statFocus";
 import { fireSparks } from "@/lib/motion/particles";
 import { Burst, Crest, Face, gapFor, percent, step, StepCount } from "@/components/motion/scenes/shared";
 
-const ROW = 46;
-
-/** Every line of points slides in, then its number drops into the total. */
-export function FantasyReceipt({ entries, total }: { entries: { stat: string; points: number; value: number }[]; total: number }) {
-	const gap = gapFor(entries.length, 230, 2000);
+/** The kit with the total beside it. Every line of points slides in, then its number flies up into that total. */
+export function FantasyReceipt({ name, entries, total }: { name: string; entries: { stat: string; points: number; value: number }[]; total: number }) {
+	const gap = gapFor(entries.length, 260, 2300);
 	const start = 420;
 	const running = entries.reduce<number[]>((sums, e) => [...sums, sums[sums.length - 1] + e.points], [0]);
 	const end = start + gap * entries.length;
 	const signed = (n: number): string => `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
+	const shown = total.toLocaleString();
 	return (
 		<Reveal playKey={`fantasy:${total}:${entries.length}`} length={end + 900} className='sc-receipt mb-6' style={step(0, { "--gap": `${gap}ms` })}>
-			<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
-			<ul className='space-y-1.5'>
-				{entries.map((e, i) => (
-					<li key={e.stat} className='sc-row sc-receipt-row' style={step(i, { "--fall": `${(entries.length - i) * ROW}px` })}>
-						<span className='min-w-0 truncate'>
-							{e.stat} <span className='text-white/60'>{Math.round(e.value).toLocaleString()}</span>
-						</span>
-						<span className={`sc-receipt-points ${e.points < 0 ? "text-red-300" : "text-dorkinians-yellow"}`}>
-							{signed(e.points)}
-							<i aria-hidden='true'>{signed(e.points)}</i>
-						</span>
-					</li>
-				))}
-			</ul>
-			<div className='sc-total mt-2'>
-				<span>TOTAL</span>
-				<StepCount className='sc-total-number' value={total.toLocaleString()} steps={[...running.slice(0, -1).map((n) => Math.round(n).toLocaleString()), total.toLocaleString()]} start={start + 250} gap={gap} />
-				<Burst at={end + 60} />
+			<div className='mb-4 flex items-center justify-center gap-3 md:gap-4'>
+				<Image src='/totw-images/Kit.svg' alt='' width={56} height={72} className='h-[72px] w-14 shrink-0 object-contain' />
+				<div className='text-center'>
+					<p className='mb-1 text-sm font-medium text-white'>{name}</p>
+					{/* Wide enough for the finished total from the start, so the kit stays still while it counts. */}
+					<p className='sc-receipt-total' style={{ minWidth: `${shown.length}ch` }} data-testid='fantasy-total'>
+						<StepCount value={shown} steps={[...running.slice(0, -1).map((n) => Math.round(n).toLocaleString()), shown]} start={start + 250} gap={gap} />
+						{entries.length > 0 && total > 0 ? <Burst at={end + 60} /> : null}
+					</p>
+				</div>
 			</div>
+			{entries.length > 0 ? (
+				<>
+					<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
+					<ul className='space-y-1.5'>
+						{entries.map((e, i) => (
+							<li key={e.stat} className='sc-row sc-receipt-row' style={step(i)}>
+								<span className='min-w-0 truncate'>
+									{e.stat} <span className='text-white/60'>{Math.round(e.value).toLocaleString()}</span>
+								</span>
+								<span className={`sc-receipt-points ${e.points < 0 ? "text-red-300" : "text-dorkinians-yellow"}`}>
+									{signed(e.points)}
+									<FlyingPoints>{signed(e.points)}</FlyingPoints>
+								</span>
+							</li>
+						))}
+					</ul>
+				</>
+			) : null}
 		</Reveal>
+	);
+}
+
+/** A copy of a line's points that flies to the total. How far that is depends on the screen, so it is measured as the section arrives. */
+function FlyingPoints({ children }: { children: string }) {
+	const ref = useRef<HTMLElement>(null);
+	useOnReveal(() => {
+		const el = ref.current;
+		const row = el?.closest<HTMLElement>("li");
+		const to = el?.closest(".sc-receipt")?.querySelector(".sc-receipt-total")?.getBoundingClientRect();
+		if (!el || !row || !to) return;
+		const from = el.getBoundingClientRect();
+		// The line is still on its way in: count from where it will rest.
+		const late = row.getBoundingClientRect().left - (row.parentElement?.getBoundingClientRect().left ?? 0);
+		el.style.setProperty("--fly-x", `${Math.round(to.left + to.width / 2 - from.left - from.width / 2 + late)}px`);
+		el.style.setProperty("--fly-y", `${Math.round(to.top + to.height / 2 - from.top - from.height / 2)}px`);
+	});
+	return (
+		<i ref={ref} aria-hidden='true'>
+			{children}
+		</i>
 	);
 }
 

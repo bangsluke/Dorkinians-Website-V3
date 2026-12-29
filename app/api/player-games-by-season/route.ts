@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 			MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 			MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
 			WHERE ${conditions.join(" AND ")}
-			RETURN f.season AS season, toString(f.date) AS date, f.id AS id, f.opposition AS opposition, f.result AS result,
+			RETURN f.season AS season, toString(f.date) AS date, f.id AS id, f.opposition AS opposition, f.homeOrAway AS homeOrAway, f.result AS result,
 			       f.dorkiniansGoals AS scored, f.conceded AS conceded, md.matchRating AS rating,
 			       coalesce(md.goals, 0) + coalesce(md.penaltiesScored, 0) AS goals
 			ORDER BY season DESC, f.date ASC

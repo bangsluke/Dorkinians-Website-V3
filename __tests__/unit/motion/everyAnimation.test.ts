@@ -24,7 +24,6 @@ import FormBoxes from "@/components/motion/FormBoxes";
 import GoalsTug from "@/components/motion/GoalsTug";
 import GoldTicket from "@/components/motion/GoldTicket";
 import HomeAwayDial from "@/components/motion/HomeAwayDial";
-import JumpBar from "@/components/motion/JumpBar";
 import LastFinish, { NoTableYet } from "@/components/motion/LastFinish";
 import LineRace from "@/components/motion/LineRace";
 import MilestoneRoads from "@/components/motion/MilestoneRoads";
@@ -112,7 +111,6 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	GoalsTug: () => el(GoalsTug, { scored: 30, conceded: 12, perGameFor: "2.1", perGameAgainst: "0.9", playKey: "a" }),
 	GoldTicket: () => el(GoldTicket, { href: "/wrapped", label: "2026", name: "Open 2026 Wrapped" }),
 	HomeAwayDial: () => inside(el(HomeAwayDial, { home: 60, away: 45 })),
-	JumpBar: () => h("div", { className: "overflow-y-auto" }, el(JumpBar, { sections: [{ id: "one", label: "One" }, { id: "two", label: "Two" }] }), h("div", { id: "one" }, "First"), h("div", { id: "two" }, "Second")),
 	LastFinish: () => el(LastFinish, { rows: [1, 2, 3].map((position) => ({ position, team: `Team ${position}`, points: 40 - position })), us: 2, last: "2025/26", playKey: "a" }),
 	NoTableYet: () => el(NoTableYet, { season: "2026/27" }, p("Tables")),
 	LineRace: () => inside(el(LineRace, {}, p("Lines"))),
@@ -193,7 +191,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	ChalkLines: () => inside(el(picks.ChalkLines)),
 	AwardPlate: () => inside(h("table", {}, h("tbody", {}, el(picks.AwardPlate, { index: 0, award: "Golden Boot", first: N[0] }, h("b", { key: 1 }, N[0]))))),
 	ScreenPeek: () => el(picks.ScreenPeek, { id: "home", index: 0 }),
-	FantasyReceipt: () => el(player.FantasyReceipt, { entries: [{ stat: "Goals", points: 75, value: 14 }, { stat: "Yellow Cards", points: -3, value: 3 }], total: 72 }),
+	FantasyReceipt: () => el(player.FantasyReceipt, { name: N[0], entries: [{ stat: "Goals", points: 75, value: 14 }, { stat: "Yellow Cards", points: -3, value: 3 }], total: 72 }),
 	DefenceShutter: () => el(player.DefenceShutter, { cleanSheets: 12, tiles: [{ label: "Conceded", value: 30 }] }),
 	StopwatchMinutes: () => el(player.StopwatchMinutes, { stats: [{ label: "Goal", short: "GOAL", minutes: 194 }], format: String, finish: "Watch" }),
 	PositionHeat: () => el(player.PositionHeat, { gk: 0, def: 4, mid: 9, fwd: 20, appearances: 33 }),

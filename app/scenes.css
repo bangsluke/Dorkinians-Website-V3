@@ -26,12 +26,13 @@
 :is([data-mo="play"], [data-mo="armed"]) .sc-after { animation: mo-rise 0.45s var(--mo-out) var(--at, 1s) backwards; }
 :is([data-mo="play"], [data-mo="armed"]) .sc-pop { animation: mo-pop 0.5s var(--mo-spring) calc(var(--i) * 120ms + 100ms) backwards; }
 
-/* ---------- Fantasy points: numbers drop into the total ---------- */
+/* ---------- Fantasy points: numbers fly up into the total by the kit ---------- */
+.sc-receipt-total { font-size: 34px; font-weight: 800; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
 .sc-receipt-points { position: relative; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .sc-receipt-points > i { position: absolute; right: 0; top: 0; z-index: 3; opacity: 0; font-style: normal; pointer-events: none; }
 :is([data-mo="play"], [data-mo="armed"]).sc-receipt .sc-receipt-row { animation: mo-slide 0.42s var(--mo-out) calc(var(--i) * var(--gap)) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).sc-receipt .sc-receipt-points > i { animation: sc-fall 0.42s cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--i) * var(--gap) + 250ms); }
-@keyframes sc-fall { 0% { opacity: 1; translate: 0 0; scale: 1; } 85% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); scale: 1.7; } }
+:is([data-mo="play"], [data-mo="armed"]).sc-receipt .sc-receipt-points > i { animation: sc-fly 0.42s cubic-bezier(0.5, 0, 0.8, 0.7) calc(var(--i) * var(--gap) + 250ms); }
+@keyframes sc-fly { 0% { opacity: 1; translate: 0 0; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--fly-x, 0) var(--fly-y, 0); scale: 1.5; } }
 
 /* ---------- Defensive record: the shutter ---------- */
 .sc-shutter { overflow: hidden; border-radius: 8px; }

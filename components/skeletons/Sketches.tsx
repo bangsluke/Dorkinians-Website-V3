@@ -135,7 +135,7 @@ export const SeasonalSketch = ({ md = 244 }: { md?: number }) => (
 );
 export const GameSplitSketch = () => <Card title='Game Details' gap='mb-4'><Art d={art.gameSplit()} h={423} md={412} wide /></Card>;
 export const ClubGamesSketch = () => <Card title='Game Details' gap='mb-4'><Art d={art.homeAwayPitch()} h={405} md={385} wide /></Card>;
-export const FantasySketch = () => <Card title='Fantasy Points' gap='mb-4'><Art d={art.fantasy()} h={512} md={495} wide /></Card>;
+export const FantasySketch = () => <Card title='Fantasy Points' gap='mb-4'><Art d={art.fantasy()} h={456} md={439} wide /></Card>;
 export const ScatterSketch = () => <Card title='Opposition Performance' gap='mb-[18px]' pad='p-4 md:p-6'><ScatterArt /></Card>;
 export const HonoursSketch = () => (
 	<>
@@ -239,10 +239,9 @@ const RunsSketch = ({ title }: { title: string }) => (
 
 /* ---------- Stats: whole pages, in the order they load ---------- */
 
-function Masonry({ top, children }: { top?: ReactNode; children: ReactNode }) {
+function Masonry({ children }: { children: ReactNode }) {
 	return (
 		<div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4 md:px-4'>
-			{top}
 			<div className='player-stats-masonry'>{children}</div>
 		</div>
 	);
@@ -251,12 +250,15 @@ function Masonry({ top, children }: { top?: ReactNode; children: ReactNode }) {
 /** All Games: a line of bars for each season, then the button. */
 export const SeasonStripsSketch = ({ rows = 5 }: { rows?: number }) => (
 	<div data-testid='season-strips-sketch'>
-		<Bone height={14} width={250} className='mb-3 mt-1' />
+		<Bone height={14} width={250} className='mb-[18px] mt-1' />
 		<div className='space-y-2'>
 			{times(rows, (i) => (
-				<div key={i} className='flex h-14 items-center gap-2 rounded-lg bg-black/20 px-2.5'>
-					<Bone height={34} width={56} className='shrink-0' />
-					<Art d={art.gameBars(i)} w={220} h={44} wide className='min-w-0 flex-1' />
+				<div key={i} className='rounded-lg bg-black/20 px-2.5 pb-2.5 pt-2'>
+					<div className='flex h-[22px] items-center justify-between'>
+						<Bone height={14} width={120} />
+						<Bone height={14} width={96} />
+					</div>
+					<Art d={art.gameBars(i)} w={220} h={44} wide className='mt-0.5' />
 				</div>
 			))}
 		</div>
@@ -264,17 +266,9 @@ export const SeasonStripsSketch = ({ rows = 5 }: { rows?: number }) => (
 	</div>
 );
 
-const jumpBar = (
-	<div className='mb-3 flex gap-2 overflow-hidden py-1.5 md:hidden'>
-		{[92, 66, 88, 78, 90].map((width) => (
-			<Bone key={width} height={44} width={width} containerClassName='shrink-0' />
-		))}
-	</div>
-);
-
 export function PlayerStatsSketch() {
 	return (
-		<Masonry top={jumpBar}>
+		<Masonry>
 			<div className='player-stats-kpi-form-group md:break-inside-avoid'>
 				<Card title='Key Performance Stats' switcher={136} gap='mb-3'><Tiles count={9} /></Card>
 				<FormCardSketch />

@@ -60,7 +60,6 @@ import { TooltipSurface, TooltipArrow, HoverTooltip, FloatingTooltipTrigger } fr
 import { useToast } from "@/lib/hooks/useToast";
 import AllGamesModal from "@/components/stats/AllGamesModal";
 import AllGamesStrips from "@/components/stats/AllGamesStrips";
-import JumpBar, { type JumpSection } from "@/components/motion/JumpBar";
 import PlayerRecentFormBoxes, { type PlayerFormRecentMatch } from "@/components/stats/PlayerRecentFormBoxes";
 import { type EarnedBadgeRow, type ProgressRow } from "@/components/stats/PlayerBadgeMilestoneGrid";
 import { getPlayerProfileHref } from "@/lib/profile/slug";
@@ -1108,8 +1107,11 @@ function FantasyPointsSection({
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Fantasy Points</h3>
-			
+
 			{/* Player Name and Total Score Display - Kit and info side by side */}
+			{matchday ? (
+				<FantasyReceipt name={playerName} entries={breakdownEntries} total={Math.round(fantasyBreakdown.totalFantasyPoints || 0)} />
+			) : (
 			<div className='flex items-center justify-center gap-3 md:gap-4 mb-4'>
 				{/* Kit Image */}
 				<div className='relative w-12 h-16 md:w-14 md:h-18 flex-shrink-0'>
@@ -1128,11 +1130,10 @@ function FantasyPointsSection({
 					</p>
 				</div>
 			</div>
+			)}
 
 			{/* Breakdown Table */}
-			{breakdownEntries.length > 0 && matchday ? (
-				<FantasyReceipt entries={breakdownEntries} total={Math.round(fantasyBreakdown.totalFantasyPoints || 0)} />
-			) : breakdownEntries.length > 0 && (
+			{breakdownEntries.length > 0 && !matchday && (
 				<div className='mb-6'>
 					<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
 					<div className='overflow-x-auto'>
@@ -1864,23 +1865,6 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 		</div>
 	);
 }
-
-/** Where the jump bar can go, in the order the sections come on a phone. */
-const JUMP_SECTIONS: JumpSection[] = [
-	{ id: "key-performance-stats", label: "Key stats" },
-	{ id: "form-section", label: "Form" },
-	{ id: "seasonal-performance", label: "Seasons" },
-	{ id: "team-performance", label: "Teams" },
-	{ id: "positional-stats", label: "Positions" },
-	{ id: "match-results", label: "Results" },
-	{ id: "monthly-performance", label: "Months" },
-	{ id: "partnerships-section", label: "Partners" },
-	{ id: "defensive-record", label: "Defence" },
-	{ id: "fantasy-points", label: "Fantasy" },
-	{ id: "all-games", label: "All games" },
-	{ id: "streaks-section", label: "Streaks" },
-	{ id: "captaincies-awards-and-achievements", label: "Awards" },
-];
 
 export default function PlayerStats() {
 	const matchday = useMatchday();
@@ -4921,7 +4905,6 @@ export default function PlayerStats() {
 						{underName}
 					</div>
 				) : null}
-				{matchday && !isDataTableMode ? <JumpBar sections={JUMP_SECTIONS} /> : null}
 				{!isDataTableMode && chartContent}
 				{isDataTableMode && (
 					keep(isLoadingPlayerData, refreshing) ? (

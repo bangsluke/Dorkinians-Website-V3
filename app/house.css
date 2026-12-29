@@ -45,7 +45,7 @@ html[data-matchday="true"] .dark-dropdown[role="listbox"] { font-size: 14px; lin
 html[data-matchday="true"] .dark-dropdown[role="listbox"] > [role="option"] { min-height: 44px; }
 .house-pill { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 15px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); color: #fff; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
 html[data-matchday="true"] :is(.house-solid, .house-size:not(.rounded-full, .own-look *, [data-own-look] *)) { min-height: 44px; border-radius: 14px; }
-.house-pill[aria-pressed="true"], .house-pill[aria-current="location"]:not(.mo-jump *) { background: #f9ed32; box-shadow: none; color: #111; }
+.house-pill[aria-pressed="true"], .house-pill[aria-current="location"] { background: #f9ed32; box-shadow: none; color: #111; }
 
 /* ---------- Cards and boxes ---------- */
 html[data-matchday="true"] :is([class~="rounded-md"], [class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"]):not(button, a, input, textarea, select, .dark-dropdown, .own-look, .own-look *, [data-own-look] *) { border-radius: 8px; }
@@ -144,7 +144,6 @@ html[data-matchday="true"] [role="option"].dark-dropdown-option { padding-right:
 html[data-matchday="true"] [role="option"].dark-dropdown-option .truncate { overflow: visible; white-space: normal; line-height: 1.25; }
 html[data-matchday="true"] body:has([role="listbox"]) .mo-top { opacity: 0; pointer-events: none; }
 /* Bars that stay put while the page scrolls under them, and notes that open over it, hide what is behind. */
-html[data-matchday="true"] .mo-jump { background: #0f3a20; }
 html[data-matchday="true"] { --tooltip-bg: #0b0b0b; }
 
 /* ---------- Players of the Month: the "more" arrow sits at the end of the row, clear of the place number ---------- */

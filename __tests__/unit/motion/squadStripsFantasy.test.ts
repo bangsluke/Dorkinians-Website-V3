@@ -1,18 +1,18 @@
 /** @jest-environment jsdom */
 import { boxes, device, moves, resetDevice } from "../../mocks/motionDom";
+import { existsSync, readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("@/lib/features/appVersionGate", () => jest.requireActual("../../mocks/motionDom").gate);
 jest.mock("@/lib/motion/seen", () => ({ ...jest.requireActual("@/lib/motion/seen"), claimEntrance: (key: string) => jest.requireActual("../../mocks/motionDom").claimEntrance(key) }));
 
-import JumpBar from "@/components/motion/JumpBar";
 import LastFinish from "@/components/motion/LastFinish";
 import SeasonStrips from "@/components/motion/SeasonStrips";
+import { FantasyReceipt } from "@/components/motion/scenes/player";
 import { SquadDeal, sortSquad } from "@/components/motion/scenes/clubinfo";
-import { readingAt } from "@/lib/motion/jump";
 import { barHeight, STRIP_HEIGHT } from "@/lib/motion/strips";
-import { groupSeasonGames } from "@/lib/stats/seasonGames";
+import { dayOf, groupSeasonGames, recordOf } from "@/lib/stats/seasonGames";
 import { __resetMotionLevelForTests } from "@/lib/motion/preference";
 
 const settle = (ms: number): Promise<void> => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
@@ -73,9 +73,9 @@ describe("one line per season", () => {
 	});
 
 	it("groups database rows by season, whichever way they are written", () => {
-		const row = { id: "1", opposition: "Oxted", result: "W", scored: { toNumber: () => 3 }, conceded: 1, rating: 7.849, goals: 2 };
+		const row = { id: "1", opposition: "Oxted", result: "W", date: "2025-09-06", homeOrAway: "Home", scored: { toNumber: () => 3 }, conceded: 1, rating: 7.849, goals: 2 };
 		const [first, second] = groupSeasonGames([{ ...row, season: "2025/26" }, { ...row, season: "2024-25", rating: null }]);
-		expect(first).toEqual({ season: "2025/26", games: [{ id: "1", opposition: "Oxted", result: "W", scored: 3, conceded: 1, rating: 7.8, goals: 2 }] });
+		expect(first).toEqual({ season: "2025/26", games: [{ id: "1", date: "2025-09-06", home: true, opposition: "Oxted", result: "W", scored: 3, conceded: 1, rating: 7.8, goals: 2 }] });
 		expect(second.season).toBe("2024/25");
 		expect(second.games[0].rating).toBeNull();
 	});
@@ -102,50 +102,64 @@ describe("one line per season", () => {
 	});
 });
 
-describe("the jump bar", () => {
-	it("knows which section is being read", () => {
-		expect(readingAt([200, 900, 1500], 100)).toBe(0);
-		expect(readingAt([-700, 90, 800], 100)).toBe(1);
-		expect(readingAt([-900, -400, 60], 100)).toBe(2);
-	});
-
-	const page = (): { scroller: HTMLElement } => {
-		Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 300 });
-		render(h("div", { className: "overflow-y-auto", "data-testid": "scroller" }, h(JumpBar, { sections: ["one", "two", "gone"].map((id) => ({ id, label: id })) }), h("div", { id: "one" }), h("div", { id: "two" })));
-		const scroller = screen.getByTestId("scroller");
-		boxes.set(scroller, { left: 0, top: 0, width: 390, height: 600 });
-		return { scroller };
-	};
-	afterEach(() => {
-		delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
-	});
-
-	it.each([false, true])("only offers sections that are there, and goes to the one tapped (reduced motion %s)", async (reduced) => {
+describe("a season's results", () => {
+	const long = "Shene Old Grammarians First Eleven";
+	const seasons = groupSeasonGames([
+		{ season: "2026/27", id: "a", date: "2026-09-12", homeOrAway: "Away", opposition: long, result: "W", scored: 10, conceded: 1, rating: 10, goals: 2 },
+		{ season: "2026/27", id: "b", date: "2026-09-19", homeOrAway: "Home", opposition: "Oxted", result: "L", scored: 0, conceded: 2, rating: null, goals: 0 },
+	]);
+	it.each([false, true])("shows every detail of every game, in the same columns (reduced motion %s)", async (reduced) => {
 		device.reduced = reduced;
-		const { scroller } = page();
-		// The section moves up as the page scrolls down
-		const two = document.getElementById("two") as HTMLElement;
-		two.getBoundingClientRect = () => ({ top: 1000 - scroller.scrollTop }) as DOMRect;
-		await settle(100);
-		expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["one", "two"]);
-		fireEvent.click(screen.getByRole("button", { name: "two" }));
-		expect(screen.getByRole("button", { name: "two" }).getAttribute("aria-current")).toBe("location");
-		if (reduced) expect(scroller.scrollTop).toBe(940);
+		render(h(SeasonStrips, { seasons, playKey: "r", onAll: jest.fn() }));
+		await settle(4000);
+		fireEvent.click(screen.getAllByRole("button")[0]);
 		await settle(2000);
-		expect(scroller.scrollTop).toBe(940);
+		const lines = Array.from(document.querySelectorAll(".mo-game"));
+		expect(lines.map((l) => l.children.length)).toEqual([4, 4, 4]);
+		expect(lines[1].textContent).toBe(`Wwon${long}12 Sep, Away2 goals10-110.0`);
+		expect(lines[2].textContent).toBe("LlostOxted19 Sep, Home0-2-");
+		expect(document.querySelector(".truncate")).toBeNull();
 	});
+	it("gives the score and rating fixed room, and lets only the name give way", () => {
+		const css = readFileSync("app/picks.css", "utf8");
+		expect(css).toMatch(/\.mo-game \{[^}]*grid-template-columns: 26px minmax\(0, 1fr\) 40px 44px/);
+	});
+	it("adds up the season, and copes with a date or result it cannot read", () => {
+		expect(recordOf([{ result: "W" }, { result: "W" }, { result: "L" }, { result: "" }])).toEqual({ W: 2, D: 0, L: 1 });
+		expect(dayOf("2026-09-12T14:00:00Z")).toBe("12 Sep");
+		expect([dayOf(""), dayOf(undefined), dayOf("soon")]).toEqual(["", "", ""]);
+	});
+});
 
-	it("lets go as soon as the page is touched", async () => {
-		const { scroller } = page();
-		(document.getElementById("two") as HTMLElement).getBoundingClientRect = () => ({ top: 1000 - scroller.scrollTop }) as DOMRect;
-		fireEvent.click(screen.getByRole("button", { name: "two" }));
-		await settle(200);
-		fireEvent.touchMove(scroller);
-		const where = scroller.scrollTop;
-		await settle(2000);
-		expect(where).toBeGreaterThan(0);
-		expect(scroller.scrollTop).toBe(where);
+describe("fantasy points", () => {
+	const entries = [{ stat: "Goals", points: 75, value: 14 }, { stat: "Assists", points: 30, value: 10 }, { stat: "Yellow Cards", points: -3, value: 3 }];
+	const total = (): string | null => screen.getByTestId("fantasy-total").textContent;
+	it("adds each line into the total by the kit, with no total row underneath", async () => {
+		render(h(FantasyReceipt, { name: "Luke Bangs", entries, total: 102 }));
+		await settle(0);
+		const seen = [total()];
+		for (let i = 0; i < 30; i++) {
+			await settle(100);
+			if (seen[seen.length - 1] !== total()) seen.push(total());
+		}
+		expect(seen).toEqual(["0", "75", "105", "102"]);
+		expect(document.querySelector(".sc-total")).toBeNull();
+		expect(document.querySelectorAll(".sc-receipt-points > i")).toHaveLength(3);
 	});
+	it("just shows the total with reduced motion, or with nothing to add up", () => {
+		device.reduced = true;
+		const { unmount } = render(h(FantasyReceipt, { name: "Luke Bangs", entries, total: 1361 }));
+		expect(total()).toBe("1,361");
+		unmount();
+		render(h(FantasyReceipt, { name: "Luke Bangs", entries: [], total: 0 }));
+		expect(total()).toBe("0");
+		expect(document.querySelector("li")).toBeNull();
+	});
+});
+
+it("has no jump bar: the stats menu does that job", () => {
+	expect(existsSync("components/motion/JumpBar.tsx")).toBe(false);
+	expect(readFileSync("components/stats/PlayerStats.tsx", "utf8")).not.toMatch(/JumpBar/);
 });
 
 describe("last season until the new one starts", () => {

@@ -175,9 +175,8 @@ describe("one style, nothing cut off", () => {
 	it("lets a long choice in a drop-down wrap", () => {
 		expect(house).toMatch(/\.dark-dropdown-option \.truncate \{[^}]*white-space: normal/);
 	});
-	it("keeps notes and fixed bars solid, so nothing shows through them", () => {
+	it("keeps notes solid, so nothing shows through them", () => {
 		expect(house).toMatch(/--tooltip-bg: #[0-9a-f]{6};/);
-		expect(house).toMatch(/\.mo-jump \{ background: #[0-9a-f]{6}; \}/);
 	});
 	it("keeps a player's rating note on the screen", () => {
 		expect(read("components/club-info/FixtureExpandedDetails.tsx")).toContain("useKeepInViewport(tooltipRef");
