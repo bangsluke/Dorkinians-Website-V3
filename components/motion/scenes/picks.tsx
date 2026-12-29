@@ -36,7 +36,7 @@ export function MonthPages({ playKey, month, points }: { playKey: string; month:
 }
 
 /** The best week adds itself up: each thing you were given points for drops in and the score climbs. */
-export function WeekBuild({ week, date, points, parts }: { week: number | string | null; date: string | null; points: number; parts: { label: string; points: number }[] }) {
+export function WeekBuild({ week, date, points, parts }: { week: number | string | null; date: string | null; points: number; parts: { label: string; points: number; count?: number }[] }) {
 	const start = 450;
 	const gap = gapFor(parts.length, 360, 2600);
 	const end = start + Math.max(0, parts.length - 1) * gap;
@@ -55,7 +55,9 @@ export function WeekBuild({ week, date, points, parts }: { week: number | string
 			<ul>
 				{parts.map((p, i) => (
 					<li key={p.label} style={step(i)} data-down={p.points < 0 || undefined}>
-						{p.label} <b>{p.points > 0 ? `+${p.points}` : p.points}</b>
+						<span>{p.label}</span>
+						<i>{p.count ? p.count.toLocaleString() : ""}</i>
+						<b>{p.points > 0 ? `+${p.points}` : p.points}</b>
 					</li>
 				))}
 			</ul>

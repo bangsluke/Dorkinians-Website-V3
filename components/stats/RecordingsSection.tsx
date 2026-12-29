@@ -96,14 +96,14 @@ export default function RecordingsSection({
 	return (
 		<Reveal playKey={`recordings:${id}:${selectedSeason ?? ""}:${expanded}`} length={1400 + Math.min(visibleFixtures.length, 14) * 85} id={id} className='mo-veo-list relative bg-white/10 backdrop-blur-sm rounded-lg p-2 pt-3 md:p-4 md:break-inside-avoid md:mb-4'>
 			<div className='flex items-center justify-between mb-2 gap-2'>
-				<div className='flex items-center gap-2 flex-shrink-0 min-w-0'>
+				<div className='flex items-center gap-2 flex-1 min-w-0'>
 					{/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from public */}
 					<img src='/icons/veo.svg' alt='Veo' className='h-5 w-auto opacity-90 brightness-0 invert md:h-6 shrink-0' />
 					<h3 className='section-title text-white font-semibold text-sm md:text-base truncate'>
 						{title} ({total})
 					</h3>
 				</div>
-				{enableSeasonFilter && seasonOptions.length > 0 && selectedSeasonOption ? (
+				{!matchday && enableSeasonFilter && seasonOptions.length > 0 && selectedSeasonOption ? (
 					<div className='flex-1 max-w-[45%]'>
 						<Listbox value={selectedSeason} onChange={setSelectedSeason}>
 							<div className='relative'>
@@ -141,6 +141,15 @@ export default function RecordingsSection({
 					</div>
 				) : null}
 			</div>
+			{matchday && enableSeasonFilter && seasonOptions.length > 2 ? (
+				<div role='group' aria-label='Filter recordings by season' data-testid={`${testIdPrefix}-season-filter`} className='rec-seasons'>
+					{seasonOptions.map((option) => (
+						<button key={option.season} type='button' aria-pressed={option.season === selectedSeason} onClick={() => setSelectedSeason(option.season)}>
+							{formatRecordingSeasonOptionLabel({ ...option, count: 0 }).replace(/ \(0\)$/, "")} <b>{option.count}</b>
+						</button>
+					))}
+				</div>
+			) : null}
 			<p className='text-white/70 text-xs md:text-sm mb-3'>{subtitle}</p>
 			{matchday ? (
 				<table className='rec-table'>

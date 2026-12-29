@@ -322,12 +322,12 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 					<p className="text-white/80 text-sm">{topOpponent.name} ({topOpponent.timesPlayed} matches played)</p>
 				</div>
 			)}
-			<div ref={mapRef} style={{ width: "100%", height: "320px" }} className="rounded-lg overflow-hidden" />
 			{matchday ? (
-				<Reveal playKey={`opponents:${oppositions.length}`} className="mt-3 text-center text-white">
+				<Reveal playKey={`opponents:${oppositions.length}`} className="mb-3 text-center text-white">
 					<RollingNumber value={oppositions.length} className="sc-big text-2xl text-dorkinians-yellow" /> different {oppositions.length === 1 ? "opponent" : "opponents"}
 				</Reveal>
 			) : null}
+			<div ref={mapRef} style={{ width: "100%", height: "320px" }} className="rounded-lg overflow-hidden" />
 		</div>
 	);
 }

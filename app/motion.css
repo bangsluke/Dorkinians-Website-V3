@@ -223,9 +223,15 @@ html[data-motion="full"] .mo-ticket[data-torn] > .mo-ticket-stub { animation: mo
 :is([data-mo="play"], [data-mo="armed"]).mo-answer tbody tr:nth-child(n + 6) { animation-delay: 300ms; }
 
 /* ---------- Player picked ---------- */
-html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-spring) backwards; }
-.mo-ring-lock { outline: 3px solid #f9ed32; outline-offset: 3px; }
-@keyframes mo-ring-lock { from { outline-offset: 34px; outline-color: transparent; } }
+[data-announce] { position: relative; }
+html[data-motion="full"] [data-announce]::before { content: ""; position: absolute; inset: 2px -6px; z-index: 1; border-radius: 3px; background: #f9ed32; transform: scaleX(0); animation: mo-announce 0.72s cubic-bezier(0.7, 0, 0.2, 1) 0.1s; }
+html[data-motion="full"] [data-announce] > span { animation: mo-announce-name 0.72s step-end 0.1s backwards; }
+@keyframes mo-announce { 0% { transform: scaleX(0); transform-origin: 0 50%; } 50% { transform: scaleX(1); transform-origin: 0 50%; } 50.1% { transform: scaleX(1); transform-origin: 100% 50%; } 100% { transform: scaleX(0); transform-origin: 100% 50%; } }
+@keyframes mo-announce-name { 0% { opacity: 0; } 50% { opacity: 1; } }
+/* Their photo is uncovered from the bottom up as the name is read, then framed. */
+html[data-motion="full"] .mo-picked-photo { animation: mo-picked-photo 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s backwards, mo-picked-frame 2s ease-in-out 0.4s; }
+@keyframes mo-picked-frame { 0%, 25% { outline: 3px solid transparent; outline-offset: 12px; } 40%, 75% { outline: 3px solid #f9ed32; outline-offset: 3px; } 100% { outline: 3px solid transparent; outline-offset: 3px; } }
+@keyframes mo-picked-photo { from { clip-path: inset(100% -8px -8px -8px); translate: 0 22px; } to { clip-path: inset(-8px); translate: 0 0; } }
 
 /* ---------- Swipe between stats ---------- */
 .side-swipe { touch-action: pan-y pinch-zoom; }
@@ -235,9 +241,6 @@ html[data-motion="full"] .mo-ring-lock { animation: mo-ring-lock 0.6s var(--mo-s
 /* ---------- Player stats ---------- */
 [data-mo="armed"] .mo-lines .recharts-line-curve { opacity: 0; }
 :is([data-mo="play"], [data-mo="armed"]).mo-form-boxes .mo-form-box { animation: mo-flip 0.45s var(--mo-spring) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
-.mo-car { transition: none; }
-.mo-car-driving { animation: mo-drive 2.2s cubic-bezier(0.45, 0, 0.3, 1); }
-@keyframes mo-drive { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .mo-fire { transform: scale(var(--heat, 1)); transform-origin: 50% 100%; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-fire { animation: mo-pop 0.5s var(--mo-spring) backwards; }
 html[data-motion="full"] .mo-fire path { transform-box: fill-box; transform-origin: 50% 100%; animation: mo-flame 1.1s ease-in-out infinite; }

@@ -31,6 +31,17 @@ export function formatBadgeMetricValue(n: number, badgeKey?: string): string {
 	return formatBadgeNumber(n);
 }
 
+/** A badge's number short enough to sit inside the badge: 9,870, 12.2k, 1.4m. The full one is on the back of the card. */
+export function shortBadgeValue(n: number, badgeKey?: string): string {
+	if (!Number.isFinite(n)) return "-";
+	const pound = badgeKey === "fines_paid" ? "£" : "";
+	const cut = (by: number, letter: string): string => `${pound}${Math.floor((n / by) * 10) / 10}${letter}`;
+	if (n >= 1_000_000) return cut(1_000_000, "m");
+	if (n >= 10_000) return cut(1000, "k");
+	const whole = pound || Math.abs(n - Math.round(n)) < 1e-6;
+	return pound + (whole ? Math.round(n) : Math.floor(n * 100) / 100).toLocaleString("en-GB");
+}
+
 export type MilestoneTooltipContext = {
 	badgeKey?: string;
 	/** Count of club players who have earned this milestone at any tier (optional). */

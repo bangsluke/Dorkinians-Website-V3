@@ -628,8 +628,10 @@ html[data-motion="full"] .sc-peek { transition: translate 0.35s var(--mo-spring)
 .sc-week { padding: 2px 0 8px; text-align: center; }
 .sc-week-score { display: inline-flex; align-items: baseline; gap: 7px; margin: 2px 0 6px; color: #fff; font-size: 14px; font-weight: 600; }
 .sc-week-score .sc-big { min-width: 1.1em; color: #f9ed32; font-size: 62px; line-height: 1.1; text-align: right; }
-.sc-week ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.sc-week li { padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.85); font-size: 12px; }
+.sc-week ul { width: min(100%, 340px); margin: 4px auto 0; }
+.sc-week li { display: grid; grid-template-columns: 1fr auto 46px; align-items: baseline; gap: 10px; padding: 6px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.9); font-size: 14px; text-align: left; }
+.sc-week li i { font-style: normal; color: rgba(255, 255, 255, 0.7); }
+.sc-week li b { text-align: right; }
 .sc-week li b { color: #f9ed32; }
 .sc-week li[data-down] b { color: #fca5a5; }
 :is([data-mo="play"], [data-mo="armed"]).sc-week li { animation: sc-part-in 0.36s var(--mo-out) calc(var(--start) + var(--i) * var(--gap) - 260ms) backwards; }

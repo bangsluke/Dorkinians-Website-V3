@@ -9,6 +9,7 @@ import Link from "next/link";
 import Reveal from "@/components/motion/Reveal";
 import GoldTicket from "@/components/motion/GoldTicket";
 import { useMatchday } from "@/lib/motion/preference";
+import { statIconSrc } from "@/lib/motion/statIcons";
 import dynamic from "next/dynamic";
 import { useAppRouter } from "@/lib/hooks/useAppRouter";
 import { createPortal } from "react-dom";
@@ -741,14 +742,14 @@ export default function PlayerProfileView({
 							data-testid='player-profile-headline-stats'>
 							<h3 className='section-title text-white font-semibold text-sm md:text-base'>Headline Stats</h3>
 							<StatTiles playKey={`profile:${playerName}:${playerData?.appearances}`} className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2'>
-								<HeadlineStat label={matchday ? "Apps" : "Appearances"} value={playerData?.appearances ?? 0} />
-								<HeadlineStat label='Goals' value={playerData?.allGoalsScored ?? 0} />
-								<HeadlineStat label='Assists' value={playerData?.assists ?? 0} />
-								<HeadlineStat label={matchday ? "Mins" : "Minutes"} value={playerData?.minutes ?? 0} />
-								<HeadlineStat label='MoM' value={playerData?.mom ?? 0} />
-								<HeadlineStat label='Fantasy points' value={playerData?.fantasyPoints ?? 0} />
-								<HeadlineStat label={matchday ? "Avg Rtg" : "Avg rating"} value={playerData?.averageMatchRating ?? "-"} />
-								<HeadlineStat label='Teams played for' value={playerData?.numberTeamsPlayedFor ?? 0} />
+								<HeadlineStat icon='Appearance-Icon' label={matchday ? "Apps" : "Appearances"} value={playerData?.appearances ?? 0} />
+								<HeadlineStat icon='Goals-Icon' label='Goals' value={playerData?.allGoalsScored ?? 0} />
+								<HeadlineStat icon='Assists-Icon' label='Assists' value={playerData?.assists ?? 0} />
+								<HeadlineStat icon='Minutes-Icon' label={matchday ? "Mins" : "Minutes"} value={playerData?.minutes ?? 0} />
+								<HeadlineStat icon='MoM-Icon' label='MoM' value={playerData?.mom ?? 0} />
+								<HeadlineStat icon='FantasyPoints-Icon' label={matchday ? "Fantasy pts" : "Fantasy points"} value={playerData?.fantasyPoints ?? 0} />
+								<HeadlineStat icon='MoM-Icon' stat='PlayerAvgMatchRating' label={matchday ? "Avg Rtg" : "Avg rating"} value={playerData?.averageMatchRating ?? "-"} />
+								<HeadlineStat icon='NumberTeamsPlayedFor-Icon' label={matchday ? "Teams" : "Teams played for"} value={playerData?.numberTeamsPlayedFor ?? 0} />
 							</StatTiles>
 						</div>
 
@@ -927,11 +928,22 @@ const WRAPPED_BOX =
 /** Quieter behind the gold ticket, so the ticket is what shines. */
 const WRAPPED_BOX_TICKET = "relative z-30 overflow-visible rounded-xl border border-[#E8C547]/40 bg-[#12180e]/80 px-3 pb-4 pt-5 md:p-5 shadow-lg shadow-black/30 isolate [&_h3]:mt-4 [&_img]:hidden";
 
-function HeadlineStat({ label, value }: { label: string; value: number | string }) {
+function HeadlineStat({ label, value, icon, stat }: { label: string; value: number | string; icon: string; stat?: string }) {
 	const matchday = useMatchday();
+	if (matchday) {
+		return (
+			<div className='flex items-center gap-2 rounded-lg bg-white/10 p-2 max-[359px]:gap-1.5 max-[359px]:p-1.5 md:gap-3 md:p-3'>
+				<Image src={statIconSrc(icon, true, stat)} alt='' width={40} height={40} className='h-8 w-8 shrink-0 object-contain max-[359px]:h-6 max-[359px]:w-6 md:h-10 md:w-10' />
+				<div className='min-w-0'>
+					<p className='text-sm leading-5 text-white/70'>{label}</p>
+					<p className='text-xl font-bold text-white max-[359px]:text-lg md:text-2xl'><RollingNumber value={typeof value === "number" ? value.toLocaleString() : value} /></p>
+				</div>
+			</div>
+		);
+	}
 	return (
 		<div className='rounded-md border border-white/10 bg-black/15 p-2'>
-			<p className={matchday ? "text-sm text-white/70" : "text-[11px] uppercase tracking-wide text-white/60"}>{label}</p>
+			<p className='text-[11px] uppercase tracking-wide text-white/60'>{label}</p>
 			<p className='text-lg font-semibold text-white'><RollingNumber value={typeof value === "number" ? value.toLocaleString() : value} /></p>
 		</div>
 	);

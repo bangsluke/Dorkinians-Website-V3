@@ -9,6 +9,7 @@ import {
 	buildMilestoneTooltipLines,
 	formatBadgeNumber,
 	formatBadgeMetricValue,
+	shortBadgeValue,
 	type MilestoneTooltipLines,
 } from "@/lib/badges/badgeTooltip";
 import { tierRank } from "@/lib/badges/evaluate";
@@ -62,10 +63,20 @@ function getCategoryHeading(category: string): string {
 	return CATEGORY_LABELS[category] ?? category;
 }
 
+function recentThreshold(def: BadgeDefinition, badge: EarnedBadgeRow): string {
+	const tier = def.tiers[badge.tier as keyof typeof def.tiers];
+	return tier ? shortBadgeValue(tier.threshold, badge.badgeKey) : "";
+}
+
 function tierThresholdLabel(def: BadgeDefinition, badgeKey: string, tier: string): string | undefined {
 	const t = def.tiers[tier as keyof typeof def.tiers];
 	if (!t) return undefined;
 	return formatBadgeMetricValue(t.threshold, badgeKey);
+}
+
+/** As large as the number can be and still sit inside the badge. */
+export function badgeValueSize(label: string): string {
+	return label.length <= 2 ? "text-[22px]" : label.length === 3 ? "text-lg" : label.length === 4 ? "text-base" : label.length === 5 ? "text-sm" : "text-xs";
 }
 
 function TooltipLineBlock({ lines }: { lines: MilestoneTooltipLines }) {
@@ -353,8 +364,10 @@ export default function PlayerBadgeMilestoneGrid({
 										title=''
 										aria-label={aria}
 										size='md'
+										className={matchday ? "mo-badge-dot" : ""}
+										labelClass={matchday && def ? `mo-badge-value ${badgeValueSize(recentThreshold(def, recentlyUnlocked))}` : undefined}
 										innerLabel={
-											def ? tierThresholdLabel(def, recentlyUnlocked.badgeKey, recentlyUnlocked.tier) : undefined
+											matchday && def ? recentThreshold(def, recentlyUnlocked) : def ? tierThresholdLabel(def, recentlyUnlocked.badgeKey, recentlyUnlocked.tier) : undefined
 										}
 									/>
 								</MilestoneHoverShell>
@@ -403,18 +416,41 @@ export default function PlayerBadgeMilestoneGrid({
 								const lines = buildMilestoneTooltipLines(def, got, prog, ctx);
 								const aria = buildMilestoneBadgeTooltip(def, got, prog, ctx);
 								const innerValue = badgeValueLabel(def, badgeKey, got, prog);
+								const shell = {
+									lines,
+									isSmallScreen,
+									turnsOver: matchday,
+									onActivate: (from: HTMLElement) => openModal(lines, from, got?.tier ?? "none", prog ? prog.progressPercent / 100 : null),
+								};
+								if (matchday) {
+									const now = getBadgeCurrentValue(badgeKey, prog);
+									const short = now == null ? "-" : shortBadgeValue(now, badgeKey);
+									return (
+										<MilestoneHoverShell key={badgeKey} {...shell} className={`mo-badge ${got ? "border border-white/10 bg-white/5" : "border border-dashed border-white/25"}`}>
+											<div className='sc-ring-wrap' style={step(place)}>
+												<BadgeRing index={place} progress={prog ? prog.progressPercent / 100 : got ? 1 : 0} tier={prog ? prog.nextTier : (got?.tier ?? "bronze")} />
+												{got ? (
+													<BadgeDot tier={got.tier} title='' aria-label={aria} size='md' className='mo-badge-dot' innerLabel={short} labelClass={`mo-badge-value ${badgeValueSize(short)}`} />
+												) : (
+													<span className='mo-badge-dot grid place-items-center rounded-full border-2 border-dashed border-white/30 bg-black/15'>
+														<span className={`mo-badge-value text-white/85 ${badgeValueSize(short)}`}>{short}</span>
+													</span>
+												)}
+												{!prog && got ? <Burst at={place * 100 + 1000} count={30} speed={360} /> : null}
+											</div>
+											<span className='mo-badge-name'>{def.name}</span>
+											{got ? <span className='text-xs font-semibold capitalize text-dorkinians-yellow'>{got.tier}</span> : null}
+											<span className='text-xs text-white/70'>{prog && prog.remaining > 0 ? `${shortBadgeValue(prog.remaining, badgeKey)} to ${prog.nextTier}` : got ? "Top tier" : "Not started"}</span>
+										</MilestoneHoverShell>
+									);
+								}
 								return (
 									<MilestoneHoverShell
 										key={badgeKey}
-										lines={lines}
-										isSmallScreen={isSmallScreen}
-										turnsOver={matchday}
-										onActivate={(from) => openModal(lines, from, got?.tier ?? "none", prog ? prog.progressPercent / 100 : null)}
+										{...shell}
 										className={`flex flex-col items-center text-center gap-1.5 p-2 rounded-lg ${
 											got ? "bg-white/5 border border-white/10" : "border border-dashed border-white/25 bg-transparent"
-										} ${isSmallScreen || matchday ? "" : "cursor-help"}`}>
-										<div className={matchday ? "sc-ring-wrap" : "contents"} style={step(place)}>
-											{matchday ? <BadgeRing index={place} progress={prog ? prog.progressPercent / 100 : got ? 1 : 0} tier={prog ? prog.nextTier : (got?.tier ?? "bronze")} /> : null}
+										} ${isSmallScreen ? "" : "cursor-help"}`}>
 										{got ? (
 											<BadgeDot tier={got.tier} title='' aria-label={aria} size='md' innerLabel={innerValue} />
 										) : (
@@ -425,8 +461,6 @@ export default function PlayerBadgeMilestoneGrid({
 												</span>
 											</div>
 										)}
-											{matchday && !prog && got ? <Burst at={place * 100 + 1000} count={30} speed={360} /> : null}
-										</div>
 										<span className={`text-white ${achievementNameTextClass(def.name)}`}>{def.name}</span>
 										{got ? (
 											<span className='text-[10px] text-dorkinians-yellow capitalize font-semibold'>{got.tier}</span>

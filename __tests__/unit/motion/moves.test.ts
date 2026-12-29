@@ -19,7 +19,7 @@ import { useCut } from "@/lib/motion/cut";
 import { startDepth } from "@/lib/motion/depth";
 import { startEncores } from "@/lib/motion/encore";
 import { foldFlaps } from "@/lib/motion/flaps";
-import { landFlight, launchName, launchPhoto, rememberPress } from "@/lib/motion/flight";
+import { landFlight, launchPhoto, rememberPress } from "@/lib/motion/flight";
 import { glideTo } from "@/lib/motion/glide";
 import { growFrom, shrinkBack } from "@/lib/motion/grow";
 import { raceLines } from "@/lib/motion/lineRace";
@@ -248,16 +248,16 @@ describe("things that fly to a new place", () => {
 		expect(all("[aria-hidden='true']")).toHaveLength(0);
 	});
 
-	it("a chosen name lands on the new page", async () => {
-		page('<h1 id="name">Luke Bangs</h1>');
+	it("a chosen player's photo lands on the new page", async () => {
+		page('<h1 id="photo">Luke Bangs</h1>');
 		rememberPress(50, 60);
-		launchName("Luke Bangs");
+		launchPhoto("Luke Bangs", "/luke.png");
 		const landed = jest.fn();
-		expect(landFlight("name", $("#name"), landed)).toBe(true);
-		expect($("#name").style.visibility).toBe("hidden");
+		expect(landFlight("photo", $("#photo"), landed)).toBe(true);
+		expect($("#photo").style.visibility).toBe("hidden");
 		await wait(700);
 		expect(landed).toHaveBeenCalledTimes(1);
-		expect($("#name").style.visibility).toBe("");
+		expect($("#photo").style.visibility).toBe("");
 		expect($("[data-motion-flight]")).toBeNull();
 	});
 
@@ -272,7 +272,6 @@ describe("things that fly to a new place", () => {
 		device.reduced = true;
 		page('<div id="panel"><button>3rd XI</button></div><span data-filter-chip="3rd XI">3rd XI</span>');
 		flyChips($("#panel"));
-		launchName("Luke Bangs");
 		launchPhoto("Luke Bangs", "/luke.png");
 		expect(moves).toHaveLength(0);
 		expect($("[data-motion-flight]")).toBeNull();

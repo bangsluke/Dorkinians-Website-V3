@@ -4,13 +4,17 @@
 .mo-top5 .mo-first-row { background: linear-gradient(100deg, #c9a227, #fff3a6 45%, #d9b53a); color: #1a1500; }
 .mo-top5 .mo-first-row .text-gray-300 { color: #3d3205; }
 .mo-top5 tr[data-place] { --at: calc(120ms + (var(--rows) - 1 - var(--place)) * 430ms); }
-.mo-top5 tr[data-place="0"] { --at: calc(120ms + (var(--rows) - 1) * 430ms + min(var(--rows) - 1, 1) * 330ms); }
 :is([data-mo="play"], [data-mo="armed"]).mo-top5 tr[data-place] { animation: mo-top-slam 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) var(--at) backwards; }
 :is([data-mo="play"], [data-mo="armed"]).mo-top5 .mo-first-row { position: relative; z-index: 1; animation-name: mo-top-win; }
 [data-mo="play"].mo-top5 .overflow-x-auto { overflow: visible; }
 @keyframes mo-top-slam { 0% { opacity: 0; scale: 1.4; } 62% { opacity: 1; scale: 0.97; } 100% { scale: 1; } }
 @keyframes mo-top-win { 0% { opacity: 0; scale: 2; } 62% { opacity: 1; scale: 0.96; } 82% { scale: 1.03; } 100% { scale: 1; } }
-.mo-first-place { position: absolute; left: 0; right: 0; display: grid; place-items: center; border: 2px dashed rgba(255, 255, 255, 0.4); border-radius: 8px; color: #fff; font-size: 16px; font-weight: 700; pointer-events: none; }
+/* Another stat was chosen: the ball runs along the line until its top five is here. */
+.mo-top5-wait { position: relative; }
+.mo-top5-wait > i { position: absolute; left: 0; top: 24px; z-index: 2; width: 18px; height: 18px; }
+html[data-motion="full"] .mo-top5-wait > i { left: 100%; animation: mo-top5-run 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+.mo-top5-old { opacity: 0.35; transition: opacity 0.15s; pointer-events: none; }
+@keyframes mo-top5-run { from { left: 0; rotate: 0deg; } to { left: calc(100% - 18px); rotate: 720deg; } }
 
 /* ---------- The full list: your own row ---------- */
 .mo-finding tbody tr { transition: opacity 0.3s; }
@@ -53,12 +57,19 @@ html[data-motion="full"] .mo-you { animation: mo-pop 0.4s var(--mo-spring) 0.15s
 @media (min-width: 768px) { .mo-stones { grid-template-columns: 1fr 1fr; } }
 .mo-stone { position: relative; overflow: hidden; padding: 13px 16px 14px; border-radius: 8px; background: linear-gradient(135deg, #b8beb9, #8f9791 55%, #a9b0ab); color: #1b231d; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
 .mo-stone-what { font-size: 14px; line-height: 1.3; font-weight: 600; }
-.mo-stone-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+/* The value always sits in the same place, in the middle of a column of its own, with what it counts underneath. */
+.mo-stone-face { display: grid; grid-template-columns: minmax(0, 1fr) 108px; column-gap: 14px; }
+.mo-stone-what { align-self: end; }
+.mo-stone-row { display: contents; }
+.mo-stone-row > :first-child { grid-column: 1; }
+.mo-stone-row > :last-child { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding-left: 14px; border-left: 1px solid rgba(0, 0, 0, 0.22); text-align: center; }
+.mo-stone-unit { display: block; margin-top: 3px; font-size: 13px; line-height: 1.25; font-weight: 600; }
+.mo-stone-threat { grid-column: 1 / -1; }
 .mo-stone-name { display: inline-block; padding: 5px 0; text-align: left; font: 700 23px/1.15 Georgia, "Times New Roman", serif; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); }
 button.mo-stone-name:hover { text-decoration: underline; }
 .mo-stone-when { font-size: 13px; line-height: 1.35; }
-.mo-stone-value { flex: 0 0 auto; font: 700 42px/1 Georgia, "Times New Roman", serif; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
-.mo-stone-value[data-long] { font-size: 27px; }
+.mo-stone-value { display: block; font: 700 38px/1 Georgia, "Times New Roman", serif; text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6); }
+.mo-stone-value[data-long] { font-size: 26px; }
 .mo-stone-threat { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.25); font-size: 13px; font-weight: 600; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-stone-name { animation: mo-carve 0.7s linear calc(var(--late, 0ms) + 0.15s) backwards; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-stone-value:not(.mo-new-record) { animation: mo-stone-stamp 0.24s ease-in calc(var(--late, 0ms) + 0.85s) backwards; }
@@ -86,7 +97,8 @@ button.mo-stone-name:hover { text-decoration: underline; }
 
 /* ---------- Filter panel: how many games are left ---------- */
 .mo-games-left { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 0 0 auto; height: 62px; background: repeating-linear-gradient(90deg, #17753a 0 34px, #1a823f 34px 68px); color: #fff; font-size: 16px; font-weight: 600; }
-.mo-games-left > b { font-size: 42px; line-height: 1; font-weight: 800; font-style: italic; color: #f9ed32; }
+.mo-games-left > b { font-size: 38px; line-height: 1.2; padding: 0 0.12em 0 0.04em; font-weight: 800; font-style: italic; color: #f9ed32; }
+.mo-games-left .mo-num { padding: 0 0.12em 0 0.06em; margin: 0 -0.08em 0 -0.06em; }
 html[data-motion="full"] .mo-games-left > b { animation: mo-count-bump 0.35s ease-out; }
 @keyframes mo-count-bump { 45% { scale: 1.16; } }
 
@@ -134,3 +146,63 @@ html[data-motion="full"] .recharts-active-bar .mo-bar { animation: mo-bar-on 0.3
 .mo-crow-bird > svg { display: block; transform-origin: 50% 90%; }
 .mo-crow > i { position: absolute; left: calc(50% + 24px); top: 37%; width: 440px; height: 440px; margin: -220px; border: 6px solid #f9ed32; border-radius: 50%; opacity: 0; animation: mo-crow-ring 0.75s ease-out; }
 @keyframes mo-crow-ring { from { opacity: 0.9; scale: 0.12; } to { opacity: 0; scale: 1; } }
+
+/* ---------- The controls at the top of a page tuck away as it scrolls, and its title takes on the team's name ---------- */
+.mo-tuck[data-tucked] .mo-tuck-away { display: grid; grid-template-rows: 1fr; }
+.mo-tuck[data-tucked] .mo-tuck-away > div { min-height: 0; }
+.mo-tuck[data-tucked="true"] .mo-tuck-away { grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+.mo-tuck[data-tucked="true"] .mo-tuck-away > div { overflow: hidden; }
+.mo-tuck[data-tucked="true"] { padding-bottom: 0; }
+.mo-tuck-name { display: inline-grid; grid-template-columns: 0fr; vertical-align: bottom; opacity: 0; }
+.mo-tuck-name > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+[data-tucked="true"] .mo-tuck-name { grid-template-columns: 1fr; opacity: 1; }
+html[data-motion="full"] .mo-tuck[data-tucked] { transition: padding 0.34s ease; }
+html[data-motion="full"] .mo-tuck[data-tucked] .mo-tuck-away { transition: grid-template-rows 0.34s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.24s ease, visibility 0.34s; }
+html[data-motion="full"] .mo-tuck[data-tucked="false"] .mo-tuck-away > div { animation: mo-tuck-clip 0.34s; }
+@keyframes mo-tuck-clip { from, 99% { overflow: hidden; } to { overflow: visible; } }
+html[data-motion="full"] .mo-tuck-name { transition: grid-template-columns 0.34s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.28s ease; }
+
+/* ---------- Distance travelled: the drive ---------- */
+.mo-trip { position: relative; height: 230px; overflow: hidden; border-radius: 10px; background: repeating-linear-gradient(0deg, transparent 0 37px, rgba(255, 255, 255, 0.05) 37px 38px), repeating-linear-gradient(90deg, transparent 0 37px, rgba(255, 255, 255, 0.05) 37px 38px), radial-gradient(circle at 50% 40%, #1b4a5a, #0e2a30 75%); }
+.mo-trip-scene { position: absolute; top: 9px; bottom: 9px; left: 50%; aspect-ratio: 1; margin-left: -106px; transform-origin: 0 0; }
+.mo-trip-stop { transform-box: fill-box; transform-origin: center; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-trip-stop { animation: mo-trip-stop 0.45s var(--mo-spring) var(--at) backwards; }
+@keyframes mo-trip-stop { from { scale: 0; } 50% { scale: 2.1; } }
+:is([data-mo="play"], [data-mo="armed"]) .mo-trip-end { animation: mo-trip-end 0.5s var(--mo-spring) var(--at) backwards; }
+@keyframes mo-trip-end { from { scale: 0; } }
+.mo-trip-pulse { opacity: 0; }
+[data-mo="play"] .mo-trip-pulse { animation: mo-trip-pulse 0.7s ease-out calc(var(--at) + 150ms) 2; }
+@keyframes mo-trip-pulse { from { opacity: 1; scale: 0.4; } to { opacity: 0; scale: 3; } }
+.mo-trip-bar { height: 8px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.15); }
+.mo-trip-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #1c8841, #f9ed32); transform-origin: 0 50%; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-trip-bar > i { animation: mo-trip-bar 3.6s cubic-bezier(0.45, 0, 0.55, 1) backwards; }
+@keyframes mo-trip-bar { from { transform: scaleX(0); } }
+
+/* ---------- Big club numbers: white sketches behind each one ---------- */
+.mo-bg { position: absolute; inset: 0; }
+.mo-bg svg { position: absolute; overflow: visible; translate: -50% -50%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.36; animation: mo-bg-in 0.4s ease-out; }
+@keyframes mo-bg-in { from { opacity: 0; } }
+.mo-bg-one { animation: mo-bg-drift 2.4s ease-out both; }
+.mo-bg-one:nth-child(n) > :is(path, circle) { stroke-dasharray: 220; animation: mo-bg-draw 0.9s ease-out calc(var(--i) * 60ms) backwards; }
+@keyframes mo-bg-draw { from { stroke-dashoffset: 220; } }
+@keyframes mo-bg-drift { from { transform: translate(0, 14px) rotate(-7deg); } to { transform: translate(0, -8px) rotate(5deg); } }
+[data-scene="space"] .mo-bg-one { animation-name: mo-bg-fly; }
+@keyframes mo-bg-fly { from { transform: translate(0, 26px); } to { transform: translate(0, -20px); } }
+.mo-bg-one > .mo-bg-hand.mo-bg-hand { animation: mo-bg-turn 2s linear infinite; }
+.mo-bg-one > .mo-bg-hand.mo-bg-slow { animation-duration: 9s; }
+@keyframes mo-bg-turn { to { transform: rotate(360deg); } }
+.mo-bg-one > .mo-bg-flame.mo-bg-flame { animation: mo-bg-flame 0.16s linear infinite alternate; }
+@keyframes mo-bg-flame { from { transform: scaleY(0.7); } }
+
+/* ---------- Badges: a short number inside, everything else underneath ---------- */
+.mo-badge { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 2px; border-radius: 8px; text-align: center; }
+.mo-badge-dot.mo-badge-dot { width: 56px; height: 56px; min-width: 56px; min-height: 56px; }
+.mo-badge-value { font-weight: 800; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mo-badge-dot[role="img"] .mo-badge-value { color: rgba(0, 0, 0, 0.9); }
+.mo-badge-name { margin-top: 4px; color: #fff; font-size: 13px; line-height: 1.25; font-weight: 600; }
+@media (max-width: 767px) {
+	/* The boxes inside boxes take less of a phone's width, so no name has to be split. */
+	html[data-matchday="true"] #player-achievement-badges > div:has(.mo-badge) { margin-inline: -8px; padding-inline: 6px; }
+	html[data-matchday="true"] #player-achievement-badges .grid:has(> .mo-badge) { gap: 6px; }
+	.mo-badge-name { font-size: 12px; letter-spacing: -0.01em; }
+}

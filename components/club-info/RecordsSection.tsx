@@ -25,6 +25,12 @@ export interface ClubRecordDTO {
 	challengerValue: number | null;
 }
 
+/** "10 goals conceded" as the number, which is big, and what it counts, which is not. */
+export function splitRecordValue(display: string): { value: string; unit: string | null } {
+	const found = /^(\S*\d\S*)\s+(\D.*)$/.exec(display);
+	return found ? { value: found[1], unit: found[2] } : { value: display, unit: null };
+}
+
 function formatRecordValueDisplay(rec: ClubRecordDTO): string {
 	const recordName = String(rec.recordName || "").toLowerCase();
 	if (rec.recordValueDisplay != null && String(rec.recordValueDisplay).trim() !== "") {
@@ -54,13 +60,14 @@ function RecordRow({ rec, place, onPlayerClick, beaten }: { rec: ClubRecordDTO; 
 	const matchday = useMatchday();
 	const hasChallenger = rec.currentChallenger && rec.challengerValue != null;
 	const displayValue = formatRecordValueDisplay(rec);
+	const { value: bigValue, unit } = splitRecordValue(displayValue);
 	const teamLine = rec.holderTeam ? formatXiTeamLabel(rec.holderTeam) : null;
 
 	if (matchday) {
 		const holder = rec.holderName ?? teamLine;
 		return (
 			<Carved playKey={rec.id} place={place}>
-				<div ref={rowRef}>
+				<div ref={rowRef} className='mo-stone-face'>
 					<p className='mo-stone-what'>{rec.recordName}</p>
 					<div className='mo-stone-row'>
 						<div className='min-w-0'>
@@ -74,24 +81,28 @@ function RecordRow({ rec, place, onPlayerClick, beaten }: { rec: ClubRecordDTO; 
 							<p className='mo-stone-when'>{[rec.holderName ? teamLine : null, rec.season, rec.additionalContext].filter(Boolean).join(", ")}</p>
 						</div>
 						{beaten ? (
-							<p className='relative text-right font-bold tabular-nums'>
+							<p className='relative font-bold tabular-nums'>
 								<span className='mo-torn text-black/70' aria-hidden='true'>
 									{beaten.holder} {beaten.value}
 								</span>
 								<span
 									className='mo-new-record mo-stone-value inline-block'
-									data-long={displayValue.length > 5 || undefined}
+									data-long={bigValue.length > 5 || undefined}
 									onAnimationEnd={() => {
 										fireSparks(rowRef.current, { count: 60, speed: 700 });
 										fireConfetti(rowRef.current, { count: 80 });
 									}}>
-									{displayValue}
+									{bigValue}
 								</span>
+								{unit ? <span className='mo-stone-unit'>{unit}</span> : null}
 								<span className='block text-[13px] font-semibold'>New record</span>
 							</p>
 						) : (
-							<p className='mo-stone-value tabular-nums' data-stamp data-long={displayValue.length > 5 || undefined}>
-								{displayValue}
+							<p>
+								<span className='mo-stone-value tabular-nums' data-stamp data-long={bigValue.length > 5 || undefined}>
+									{bigValue}
+								</span>
+								{unit ? <span className='mo-stone-unit'>{unit}</span> : null}
 							</p>
 						)}
 					</div>

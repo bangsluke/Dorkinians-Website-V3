@@ -49,7 +49,8 @@ describe("timings", () => {
 	it("counts the Top 5 down with the winner last", () => {
 		const at = [0, 1, 2, 3, 4].map((p) => slamAt(p, 5));
 		expect([...at].sort((a, b) => b - a)).toEqual(at);
-		expect(at[0] - at[1]).toBeGreaterThan(at[1] - at[2]);
+		// No empty wait before the winner: every place lands at the same pace.
+		expect(at[0] - at[1]).toBe(at[1] - at[2]);
 		expect(slamAt(0, 1)).toBe(slamAt(4, 5));
 	});
 	it("never keeps anyone waiting long", () => {

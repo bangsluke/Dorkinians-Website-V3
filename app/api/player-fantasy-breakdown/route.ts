@@ -534,6 +534,8 @@ async function handlePost(request: NextRequest) {
 						min: m.min || 0,
 						goals: (m.goals || 0) + (m.penaltiesScored || 0),
 						assists: m.assists || 0,
+						/** Everything this match was given points for, so the page never has to work it out from part of the story. */
+						breakdown: calculateFTPBreakdown(m).filter((line) => line.show && line.points !== 0).map(({ stat, value, points }) => ({ stat, value, points })),
 						conceded: (m as any).fixtureConceded !== undefined ? (m as any).fixtureConceded : null,
 					})),
 			  }
@@ -554,6 +556,7 @@ async function handlePost(request: NextRequest) {
 				min: number;
 				goals: number;
 				assists: number;
+				breakdown: { stat: string; value: number | string; points: number }[];
 				conceded: number | null;
 			}>;
 		} | null = null;
@@ -581,6 +584,8 @@ async function handlePost(request: NextRequest) {
 					min: m.min || 0,
 					goals: (m.goals || 0) + (m.penaltiesScored || 0),
 					assists: m.assists || 0,
+					/** Everything this match was given points for, so the page never has to work it out from part of the story. */
+					breakdown: calculateFTPBreakdown(m).filter((line) => line.show && line.points !== 0).map(({ stat, value, points }) => ({ stat, value, points })),
 					conceded: (m as any).fixtureConceded !== undefined ? (m as any).fixtureConceded : null,
 				})),
 			};

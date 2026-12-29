@@ -16,6 +16,7 @@ import StreakFlame from "@/components/motion/Streaks";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { pour } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
+import { useTuck } from "@/lib/motion/tuck";
 import { statIconSrc } from "@/lib/motion/statIcons";
 import { resultColour } from "@/lib/motion/resultColours";
 import { statObject, statsPageConfig, appConfig, featureFlags } from "@/config-and-release/config";
@@ -1085,6 +1086,8 @@ export default function TeamStats() {
 		return null;
 	};
 
+	const { tucked, onScrollCapture } = useTuck(matchday);
+
 	// Show loading state
 	// Removed early return - now handled in main render with full skeleton layout
 
@@ -1117,11 +1120,20 @@ export default function TeamStats() {
 	}
 
 	return (
-		<div className='h-full flex flex-col'>
-			<div className='relative flex-shrink-0 p-2 md:p-4'>
+		<div className='h-full flex flex-col' onScrollCapture={onScrollCapture}>
+			<div className='mo-tuck relative flex-shrink-0 p-2 md:p-4' data-tucked={matchday ? tucked : undefined} data-testid='team-stats-header'>
 				<div className='flex items-center justify-center mb-2 md:mb-4 relative'>
-					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>Team Stats</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>
+						{matchday && selectedTeam ? (
+							<span className='mo-tuck-name' aria-hidden={!tucked}>
+								<span>{selectedTeam}&nbsp;</span>
+							</span>
+						) : null}
+						Team Stats
+					</h2>
 				</div>
+				<div className='mo-tuck-away'>
+				<div>
 				{/* Team Selection Dropdown */}
 				<div className='mb-2 md:mb-4 flex justify-center'>
 					<div className='w-36'>
@@ -1174,6 +1186,8 @@ export default function TeamStats() {
 						className='house-btn underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
 					</Button>
+				</div>
+				</div>
 				</div>
 				<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
 			</div>

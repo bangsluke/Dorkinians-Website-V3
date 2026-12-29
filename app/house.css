@@ -60,6 +60,13 @@ html[data-matchday="true"] .font-mono:not([data-own-look] *) { font-family: inhe
 html[data-matchday="true"] td.font-mono { font-weight: 600; }
 
 /* ---------- Recordings: the same table at every width, with room for the whole button ---------- */
+/* Seasons as buttons that wrap onto as many lines as they need, so none is ever off the side of the screen. */
+.rec-seasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.rec-seasons button { min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 14px; }
+.rec-seasons b { margin-left: 3px; color: #f9ed32; }
+.rec-seasons button[aria-pressed="true"] { border-color: #f9ed32; background: #f9ed32; color: #0f0f0f; font-weight: 600; }
+.rec-seasons button[aria-pressed="true"] b { color: inherit; }
+.rec-seasons button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .rec-table { width: 100%; table-layout: fixed; color: #fff; font-size: 12px; line-height: 1.35; }
 .rec-table :is(th, td) { padding: 6px 2px; text-align: left; vertical-align: middle; }
 .rec-table :is(th, td):first-child { padding-left: 4px; }

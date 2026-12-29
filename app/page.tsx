@@ -74,9 +74,7 @@ import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import CrestForgeOpener from "@/components/motion/CrestForgeOpener";
 import PullToRefresh from "@/components/motion/PullToRefresh";
 import SinceLastVisit from "@/components/motion/SinceLastVisit";
-import { useMotionOn } from "@/lib/motion/preference";
-import { landFlight, launchName, launchPhoto } from "@/lib/motion/flight";
-import { peekPlayerPhotoThumb } from "@/lib/hooks/usePlayerPhotos";
+import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { clearPlayerStatsBootstrapCache } from "@/lib/utils/playerStatsBootstrapCache";
 
 const RECENT_PLAYERS_KEY = "dorkinians-recent-players";
@@ -122,16 +120,11 @@ function getRecentPlayersServerSnapshot(): string[] {
 }
 
 /** The chosen player's name. A name picked from the list flies up and lands here. */
-function PlayerHeading({ name, onLand }: { name: string; onLand: () => void }) {
-	const ref = useRef<HTMLHeadingElement>(null);
-	useLayoutEffect(() => {
-		landFlight("name", ref.current, onLand);
-		// Lands once per player.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [name]);
+/** A player who was just picked is announced: a yellow bar sweeps across and leaves the name behind it. */
+function PlayerHeading({ name, announce }: { name: string; announce: boolean }) {
 	return (
-		<h2 ref={ref} className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
-			{name}
+		<h2 className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow' data-announce={announce || undefined}>
+			<span>{name}</span>
 		</h2>
 	);
 }
@@ -179,11 +172,13 @@ export default function HomePage() {
 	const [showStatsMenu, setShowStatsMenu] = useState(false);
 	const [openerDone, setOpenerDone] = useState(false);
 	/** The player just picked, while their photo ring locks into place. */
-	const motionOn = useMotionOn(); // the picked name flies up on its own, so the old one gets out of the way
+	const motionOn = useMotionOn(); // the picked name is announced on its own, so the old one gets out of the way
+	const matchday = useMatchday();
 	const [pickedPlayer, setPickedPlayer] = useState<string | null>(null);
 	/** Bumped by pull to refresh: remounts the page so it loads its data again. */
 	const [refreshCount, setRefreshCount] = useState(0);
 	const contentRef = useRef<HTMLDivElement>(null);
+	const announced = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const { dismissToast, showSuccess, showInfo, showWarning } = useToast();
 
 	const showChatbot =
@@ -276,9 +271,10 @@ export default function HomePage() {
 	}, [selectedPlayer, validateAndRefreshPlayerData]);
 
 	const handlePlayerSelect = (playerName: string, source: "picker" | "recent" = "picker") => {
-		launchName(playerName);
-		launchPhoto(playerName, peekPlayerPhotoThumb(playerName, 120));
-		setPickedPlayer(null);
+		setPickedPlayer(playerName);
+		// Announced once: coming back to this page later shows them as they are.
+		clearTimeout(announced.current);
+		announced.current = setTimeout(() => setPickedPlayer(null), 3000);
 		selectPlayer(playerName, source);
 		// Brief delay before chatbot reveal for smoother transition
 		setChatbotRevealReady(false);
@@ -412,7 +408,7 @@ export default function HomePage() {
 										transition={{ duration: 0.5 }}
 										className='text-center mb-4'>
 										<div className='flex items-center justify-center space-x-2 md:space-x-3'>
-											<PlayerHeading name={selectedPlayer} onLand={() => setPickedPlayer(selectedPlayer)} />
+											<PlayerHeading name={selectedPlayer} announce={matchday && pickedPlayer === selectedPlayer} />
 											<HoverTooltip content='Edit player selection'>
 												<button
 													data-testid="home-edit-player-button"
@@ -434,7 +430,7 @@ export default function HomePage() {
 											playerName={selectedPlayer}
 											size={120}
 											priority
-											className={pickedPlayer === selectedPlayer ? "mx-auto mt-3 mo-ring-lock" : "mx-auto mt-3"}
+											className={matchday && pickedPlayer === selectedPlayer ? "mx-auto mt-3 mo-picked-photo" : "mx-auto mt-3"}
 										/>
 										<SinceLastVisit playerName={selectedPlayer} />
 									</motion.div>

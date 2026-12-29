@@ -206,7 +206,7 @@ export const PeopleSketch = () => (
 		<Art d={art.people()} h={628} md={727} wide />
 	</Card>
 );
-const RecordingsSketch = ({ title, count = 5, all = false }: { title: string; count?: number; /** A long list has a button under it to see the rest. */ all?: boolean }) => (
+const RecordingsSketch = ({ title, count = 5, all = false, seasons = 0 }: { title: string; count?: number; /** Season buttons above the list. */ seasons?: number; /** A long list has a button under it to see the rest. */ all?: boolean }) => (
 	<div className='mb-4 rounded-lg bg-white/10 p-2 backdrop-blur-sm md:break-inside-avoid md:p-4'>
 		<div className='mb-2 flex items-center gap-2'>
 			{/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from public */}
@@ -215,6 +215,13 @@ const RecordingsSketch = ({ title, count = 5, all = false }: { title: string; co
 		</div>
 		<Bone height={13} className='mb-1 md:mb-3' />
 		<Bone height={13} width='45%' className='mb-3' containerClassName='md:hidden' />
+		{seasons ? (
+			<div className='mb-3 flex flex-wrap gap-1.5'>
+				{times(seasons, (i) => (
+					<Bone key={i} height={44} width={i ? 94 : 58} />
+				))}
+			</div>
+		) : null}
 		<div className='h-[29px] bg-white/5' />
 		<Rows count={count} h={46}>
 			<Bone height={12} width={52} />
@@ -299,7 +306,7 @@ export function PlayerStatsSketch() {
 				<Art d={art.cleanSheetGoal()} h={218} md={306} wide />
 				<Pairs count={5} tall />
 			</Card>
-			<Card title='Distance Travelled' top><Art d={art.ukRoute()} h={162} md={210} /></Card>
+			<Card title='Distance Travelled' top><Art d={art.ukRoute()} h={376} md={380} /></Card>
 			<ScatterSketch />
 			<FantasySketch />
 			<Card title='Card Stats'><Art d={art.cards()} h={259} md={247} wide /></Card>
@@ -344,7 +351,7 @@ export function TeamStatsSketch() {
 			<Card title='Key Team Stats' gap='mb-3'><Tiles count={8} /></Card>
 			<TopFiveSketch />
 			<PeopleSketch />
-			<RecordingsSketch title='Team Recordings' />
+			<RecordingsSketch title='Team Recordings' seasons={3} />
 			<RunsSketch title='Team Streaks' />
 			<Card title='Best Season Finish' gap='mb-4'><FinishSketch /></Card>
 		</Masonry>
@@ -395,7 +402,7 @@ export function ClubStatsSketch() {
 			<Card title='Stats Distribution' select><PositionsArt /></Card>
 			<PairsSketch />
 			<PeopleSketch />
-			<RecordingsSketch title='Club Recordings' />
+			<RecordingsSketch title='Club Recordings' seasons={3} />
 			<RunsSketch title='Club Streaks' />
 		</Masonry>
 	);

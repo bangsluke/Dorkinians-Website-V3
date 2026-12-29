@@ -29,10 +29,13 @@ export function wheelYears(label: string, count = 11): string[] {
 	});
 }
 
-/** What a week's points came from, added up over its games, in the order they were given and without the zeros. */
-export function weekParts(games: readonly { stat: string; points: number }[][]): { label: string; points: number }[] {
-	const sums = new Map<string, number>();
-	for (const line of games.flat()) sums.set(line.stat, (sums.get(line.stat) ?? 0) + line.points);
-	const parts = [...sums].map(([label, points]) => ({ label, points: Math.round(points) })).filter((p) => p.points !== 0);
+/** What a week's points came from, added up over its games, in the order they were given and without the zeros. `count` is how many it took, such as goals. */
+export function weekParts(games: readonly { stat: string; points: number; value?: number | string }[][]): { label: string; points: number; count: number }[] {
+	const sums = new Map<string, { points: number; count: number }>();
+	for (const line of games.flat()) {
+		const was = sums.get(line.stat) ?? { points: 0, count: 0 };
+		sums.set(line.stat, { points: was.points + line.points, count: was.count + (Number(line.value) || 0) });
+	}
+	const parts = [...sums].map(([label, { points, count }]) => ({ label, points: Math.round(points), count: Math.round(count) })).filter((p) => p.points !== 0);
 	return [...parts.filter((p) => p.points > 0), ...parts.filter((p) => p.points < 0)];
 }

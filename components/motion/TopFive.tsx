@@ -8,12 +8,12 @@ const FIRST_AT = 120;
 const GAP = 430;
 const LAND = 0.62;
 
-/** When each place slams in, last to first, with a pause before the winner. */
+/** When each place slams in, last to first. */
 export function slamAt(place: number, rows: number): number {
-	return FIRST_AT + (rows - 1 - place) * GAP + (place === 0 && rows > 1 ? 330 : 0);
+	return FIRST_AT + (rows - 1 - place) * GAP;
 }
 
-/** Sparks and "And in first place" for the countdown. The rows themselves are moved by app/touches.css. */
+/** Sparks for the countdown. The rows themselves are moved by app/touches.css. */
 export default function TopFive({ rows, winner, children }: { rows: number; winner: boolean; children: ReactNode }) {
 	const ref = useRef<HTMLDivElement>(null);
 	useOnReveal(() => {
@@ -33,22 +33,8 @@ export default function TopFive({ rows, winner, children }: { rows: number; winn
 				slamAt(place, rows) + 340 * LAND,
 			),
 		);
-		const first = trs[0];
-		let wait: HTMLElement | null = null;
-		if (first && winner && rows > 1) {
-			wait = document.createElement("p");
-			wait.className = "mo-first-place";
-			wait.setAttribute("aria-hidden", "true");
-			wait.textContent = "And in first place";
-			const at = first.getBoundingClientRect();
-			const box = el.getBoundingClientRect();
-			Object.assign(wait.style, { top: `${at.top - box.top}px`, height: `${at.height}px` });
-			el.append(wait);
-			wait.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: 620, delay: slamAt(0, rows) - 460, fill: "both" });
-		}
 		return () => {
 			timers.forEach(clearTimeout);
-			wait?.remove();
 		};
 	});
 	return (

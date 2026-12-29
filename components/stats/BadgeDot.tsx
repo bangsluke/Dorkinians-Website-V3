@@ -23,6 +23,7 @@ export default function BadgeDot({
 	size = "md",
 	className = "",
 	innerLabel,
+	labelClass,
 	"aria-label": ariaLabelProp,
 }: {
 	tier: string;
@@ -30,6 +31,8 @@ export default function BadgeDot({
 	size?: "sm" | "md";
 	className?: string;
 	innerLabel?: string;
+	/** Replaces the small default text. */
+	labelClass?: string;
 	"aria-label"?: string;
 }) {
 	const dim = size === "sm" ? "h-6 w-6 min-h-[24px] min-w-[24px]" : "h-12 w-12 min-h-[48px] min-w-[48px]";
@@ -50,7 +53,7 @@ export default function BadgeDot({
 			className={`inline-flex items-center justify-center rounded-full ring-2 ring-white/40 shadow-sm ${dim} ${tierSurfaceClass(tier)} ${className}`}>
 			{innerLabel ? (
 				<span
-					className={`${textSize} font-bold leading-tight text-black/90 tabular-nums px-1 text-center max-w-[90%] whitespace-normal break-words`}>
+					className={labelClass ?? `${textSize} font-bold leading-tight text-black/90 tabular-nums px-1 text-center max-w-[90%] whitespace-normal break-words`}>
 					{innerLabel}
 				</span>
 			) : null}

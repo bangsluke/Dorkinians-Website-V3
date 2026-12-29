@@ -19,12 +19,12 @@ describe("weekParts", () => {
 		expect(
 			weekParts([
 				[{ stat: "Minutes played", points: 2 }, { stat: "Yellow cards", points: -1 }, { stat: "Saves", points: 0 }],
-				[{ stat: "Minutes played", points: 2 }, { stat: "Goals scored", points: 10 }],
+				[{ stat: "Minutes played", points: 2 }, { stat: "Goals scored", points: 10, value: 2 }],
 			]),
 		).toEqual([
-			{ label: "Minutes played", points: 4 },
-			{ label: "Goals scored", points: 10 },
-			{ label: "Yellow cards", points: -1 },
+			{ label: "Minutes played", points: 4, count: 0 },
+			{ label: "Goals scored", points: 10, count: 2 },
+			{ label: "Yellow cards", points: -1, count: 0 },
 		]);
 	});
 });

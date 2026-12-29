@@ -105,7 +105,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	CockerelLoader: () => el(CockerelLoader, { message: "Loading" }),
 	CrestForgeOpener: () => el(CrestForgeOpener, { onDone: none }),
 	CarShape: () => h("svg", {}, el(CarShape)),
-	DistanceDrive: () => el(DistanceDrive, { distance: 1240, awayGames: 40, mapImage: "/map.png", mapAlt: "Map", comparisonText: "To Rome", upwards: true, playKey: "a" }),
+	DistanceDrive: () => el(DistanceDrive, { distance: 1240, awayGames: 40, mapImage: "/map.png", mapAlt: "Map", comparisonText: "To Rome", map: "uk", playKey: "a" }),
 	FitHeight: () => el(FitHeight, {}, p("Fits")),
 	FormBoxes: () => el(FormBoxes, { playKey: "a", open: true, boxes: ["W", "L", null].map((result) => result && { result, opposition: "Oxted", homeOrAway: "Home", compType: "League", goalsScored: 3, goalsConceded: 1, colour: "bg-green-500" }), boxProps: () => ({ ref: none }) }),
 	GoalsTug: () => el(GoalsTug, { scored: 30, conceded: 12, perGameFor: "2.1", perGameAgainst: "0.9", playKey: "a" }),

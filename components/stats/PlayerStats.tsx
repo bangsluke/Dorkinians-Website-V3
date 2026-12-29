@@ -1029,8 +1029,9 @@ function FantasyPointsSection({
 	};
 
 	// Calculate total fantasy points for a match
-	const getMatchBreakdown = (match: any) =>
-		calculateFTPBreakdown({
+	const getMatchBreakdown = (match: any): { stat: string; value: number | string; points: number }[] =>
+		// The full working comes with the match. An answer cached before it did is worked out as well as it can be.
+		match.breakdown ?? calculateFTPBreakdown({
 			class: match.class,
 			min: match.min,
 			mom: match.mom,
@@ -1063,6 +1064,13 @@ function FantasyPointsSection({
 		}
 		if (match.assists && match.assists > 0) {
 			parts.push(`${match.assists} ${match.assists === 1 ? "Assist" : "Assists"}`);
+		}
+		if (match.breakdown) {
+			const singular: Record<string, string> = { Saves: "Save", "Own Goals": "Own Goal", "Yellow Cards": "Yellow Card", "Red Cards": "Red Card", "Penalties Missed": "Penalty Missed", "Penalties Saved": "Penalty Saved", "Penalties Conceded": "Penalty Conceded" };
+			if (match.breakdown.some((line: { stat: string }) => line.stat === "Man of the Match")) parts.push("Man of the Match");
+			for (const { stat, value } of match.breakdown as { stat: string; value: number }[]) {
+				if (singular[stat]) parts.push(`${value} ${Number(value) === 1 ? singular[stat] : stat}`);
+			}
 		}
 		// Check for clean sheet - check fixture conceded is 0 (no goals conceded by Dorkinians)
 		const hasCleanSheet = match.conceded !== undefined && match.conceded !== null && Number(match.conceded) === 0;
@@ -1334,7 +1342,7 @@ function DistanceTravelledSection({
 					mapImage={mapImage}
 					mapAlt={distance < 1200 ? "UK Map" : distance < 6400 ? "Europe Map" : "World Map"}
 					comparisonText={comparisonText}
-					upwards={distance < 1200}
+					map={distance < 1200 ? "uk" : distance < 6400 ? "europe" : "world"}
 					playKey={`distance:${distance}`}
 				/>
 			</div>

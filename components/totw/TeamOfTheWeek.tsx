@@ -27,6 +27,7 @@ import { Burst, step } from "@/components/motion/scenes/shared";
 import PointsFly from "@/components/motion/PointsFly";
 import { flapEnd, FlapScore, PitchBall, settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
+import { dayAndMonth } from "@/lib/motion/shortDate";
 import { paintSvgs } from "@/lib/motion/still";
 
 /** Room round the shared picture, in pixels. */
@@ -1415,12 +1416,12 @@ export default function TeamOfTheWeek() {
 											setSelectedWeek(weekItem.week);
 										}}
 										className={`rounded-md border border-white/20 bg-white/5 hover:bg-white/10 transition-colors px-1 py-1.5 text-center ${matchday && weekItem === bestPreviousWeek ? "sc-week-best" : ""}`}
-										aria-label={`Open Team of the Week for week ${weekItem.week}`}>
+										aria-label={`Open Team of the Week for week ${weekItem.week}${weekItem.dateLookup ? `, ${weekItem.dateLookup}` : ""}`}>
 										<p className='text-[10px] md:text-xs lg:text-[10px] text-white/80'>W{weekItem.week}</p>
 										<p className='text-sm md:text-base lg:text-sm font-semibold text-dorkinians-yellow leading-tight'>
 											{matchday ? <FlapScore value={Math.round(Number(weekItem.totwScore || 0))} index={weekIndex} /> : Math.round(Number(weekItem.totwScore || 0))}
 										</p>
-										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{matchday ? (weekItem.dateLookup ?? "").replace(/^\(?W\/C\s*|\)$/g, "") : weekItem.dateLookup || ""}</p>
+										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{matchday ? dayAndMonth(weekItem.dateLookup) : weekItem.dateLookup || ""}</p>
 										{matchday && weekItem === bestPreviousWeek ? <Burst at={flapEnd(previousTenWeeks.length) + 120} count={36} speed={420} /> : null}
 									</button>
 								))}

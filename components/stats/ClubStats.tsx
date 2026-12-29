@@ -1103,9 +1103,9 @@ export default function ClubStats() {
 		const yellows = toNumber(teamData.totalYellowCards || 0);
 		const reds = toNumber(teamData.totalRedCards || 0);
 		return [
-			...(minutes > 0 ? [{ label: "Total Minutes Played", value: `${(minutes / 525600).toFixed(2)} years`, detail: `${minutes.toLocaleString()} minutes` }] : []),
-			...(miles > 0 ? [{ label: "Distance Travelled", value: `${(miles / 238900).toFixed(2)}x to the moon`, detail: `${Math.round(miles).toLocaleString()} miles` }] : []),
-			...(yellows + reds > 0 ? [{ label: "Total Cards Cost", value: `£${calculateCardFineTotal(yellows, reds).toLocaleString()}`, detail: "Yellow + Red cards combined" }] : []),
+			...(minutes > 0 ? [{ label: "Total Minutes Played", value: `${(minutes / 525600).toFixed(2)} years`, detail: `${minutes.toLocaleString()} minutes`, scene: "time" as const }] : []),
+			...(miles > 0 ? [{ label: "Distance Travelled", value: `${(miles / 238900).toFixed(2)}x to the moon`, detail: `${Math.round(miles).toLocaleString()} miles`, scene: "space" as const }] : []),
+			...(yellows + reds > 0 ? [{ label: "Total Cards Cost", value: `£${calculateCardFineTotal(yellows, reds).toLocaleString()}`, detail: "Yellow + Red cards combined", scene: "cards" as const }] : []),
 		];
 	}, [teamData]);
 
