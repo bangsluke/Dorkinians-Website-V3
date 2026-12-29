@@ -1,6 +1,6 @@
 "use client";
 
-import { LineupSketch, Sketch } from "@/components/skeletons/Sketches";
+import { FoldedSeasonsSketch, GamesSketch, LineupSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon, ChevronRightIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -361,11 +361,11 @@ export default function AllGamesModal({
 					style={{ WebkitOverflowScrolling: "touch" }}
 				>
 					{seasonsLoading && (
-						<div className="space-y-2">
+						<Sketch as={<FoldedSeasonsSketch />} old={<div className="space-y-2">
 							{[1, 2, 3].map((i) => (
 								<Skeleton key={i} height={56} className="rounded-lg" />
 							))}
-						</div>
+						</div>} />
 					)}
 
 					{seasonsError && (
@@ -423,11 +423,11 @@ export default function AllGamesModal({
 										<Unfold open={isSeasonExpanded}>
 											<Reveal key={gamesLoading ? "waiting" : "games"} playKey={`games:${playerName}:${s.season}:${gamesLoading}`} length={2400} className="px-4 pt-3 pb-4 space-y-3">
 												{gamesLoading && (
-													<div className="space-y-2">
+													<Sketch as={<GamesSketch />} old={<div className="space-y-2">
 														{[1, 2, 3].map((i) => (
 															<Skeleton key={i} height={96} className="rounded-lg" />
 														))}
-													</div>
+													</div>} />
 												)}
 												{!gamesLoading && games.length === 0 && (
 													<p className="text-gray-400 text-sm">No games in this season</p>

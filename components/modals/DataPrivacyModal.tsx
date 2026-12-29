@@ -131,7 +131,7 @@ export default function DataPrivacyModal({ isOpen, onClose }: DataPrivacyModalPr
 						<div className='p-2 rounded-full bg-dorkinians-yellow/20'>
 							<ShieldCheckIcon className='w-5 h-5 text-dorkinians-yellow' />
 						</div>
-						<h2 className='text-xl font-bold text-[var(--color-text-primary)]'>Data Removal Request</h2>
+						<h2 className='pop-title text-xl font-bold text-[var(--color-text-primary)]'>Data Removal Request</h2>
 					</div>
 					<button
 						onClick={handleClose}

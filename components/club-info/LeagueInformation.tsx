@@ -956,7 +956,7 @@ export default function LeagueInformation() {
 						) : (
 							<div
 								ref={stickyNavRef}
-								className={`sticky top-0 z-20 py-2 -mx-3 md:-mx-4 lg:-mx-6 transition-all duration-200 ${isSticky ? "bg-[#617867]" : ""}`}>
+								className={`sticky top-0 z-20 py-2 -mx-3 md:-mx-4 lg:-mx-6 transition-all duration-200 ${isSticky ? (matchday ? "bg-[#0f3a20]" : "bg-[#617867]") : ""}`}>
 								<div className={`flex flex-wrap justify-center md:gap-3 px-2 ${matchday ? "gap-1" : "gap-2"}`}>
 									{(() => {
 										// Priority: 1st XI (P1), 2nd XI (P2), then others in order (P3)

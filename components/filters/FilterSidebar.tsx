@@ -1145,7 +1145,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 											onClick={handleClose} 
 											className='min-w-[44px] min-h-[44px] p-3 flex items-center justify-center text-[var(--color-text-primary)]/60 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent' 
 											aria-label='Close filter sidebar'>
-											<XMarkIcon className='w-5 h-5' />
+											<XMarkIcon className='pop-x w-5 h-5' />
 										</button>
 									</HoverTooltip>
 								</div>

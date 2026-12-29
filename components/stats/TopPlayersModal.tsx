@@ -6,6 +6,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
 import TopPlayersTable from "@/components/stats/TopPlayersTable";
+import { RanksSketch, Sketch } from "@/components/skeletons/Sketches";
 import { TopPlayersTableSkeleton } from "@/components/skeletons";
 import { ErrorState, EmptyState } from "@/components/ui/StateComponents";
 import { glideTo } from "@/lib/motion/glide";
@@ -223,7 +224,7 @@ export default function TopPlayersModal({
 				</div>
 
 				<div className='flex-1 overflow-y-auto p-4' style={{ WebkitOverflowScrolling: "touch" }}>
-					{loading && <TopPlayersTableSkeleton />}
+					{loading && <Sketch as={<RanksSketch />} old={<TopPlayersTableSkeleton />} />}
 
 					{error && (
 						<ErrorState
@@ -271,7 +272,7 @@ export default function TopPlayersModal({
 					<button
 						type='button'
 						onClick={onClose}
-						className='min-h-[44px] px-6 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors'>
+						className='pop-close min-h-[44px] px-6 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors'>
 						Close
 					</button>
 				</div>

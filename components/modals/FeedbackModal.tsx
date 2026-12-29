@@ -148,7 +148,7 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 								<LightBulbIcon className='w-5 h-5 text-dorkinians-yellow' />
 							)}
 						</div>
-						<h2 className='text-xl font-bold text-[var(--color-text-primary)]'>{feedbackType === "bug" ? "Report a Bug" : "Request a Feature"}</h2>
+						<h2 className='pop-title text-xl font-bold text-[var(--color-text-primary)]'>{feedbackType === "bug" ? "Report a Bug" : "Request a Feature"}</h2>
 					</div>
 					<button
 						onClick={handleClose}

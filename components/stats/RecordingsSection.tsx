@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import VeoWatchMatchButtons from "@/components/club-info/VeoWatchMatchButtons";
+import { useMatchday } from "@/lib/motion/preference";
 import Reveal from "@/components/motion/Reveal";
 import { HoverTooltip } from "@/components/ui/Tooltip";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
@@ -73,6 +74,7 @@ export default function RecordingsSection({
 		});
 	}, [enableSeasonFilter, seasonOptions]);
 
+	const matchday = useMatchday();
 	if (fixtures.length === 0) return null;
 
 	const total = fixtures.length;
@@ -140,6 +142,60 @@ export default function RecordingsSection({
 				) : null}
 			</div>
 			<p className='text-white/70 text-xs md:text-sm mb-3'>{subtitle}</p>
+			{matchday ? (
+				<table className='rec-table'>
+					<colgroup>
+						<col className='rec-date' />
+						<col className='rec-chips' />
+						<col />
+						<col className='rec-res' />
+						<col className='rec-watch' />
+					</colgroup>
+					<thead>
+						<tr>
+							<th>Date</th>
+							<th>
+								<span className='sr-only'>Home or away, and competition</span>
+							</th>
+							<th>Opponent</th>
+							<th>Result</th>
+							<th className='text-center'>Match</th>
+						</tr>
+					</thead>
+					<tbody>
+						{visibleFixtures.map((fx, idx) => (
+							<tr key={fx.fixtureId || `${fx.date}-${fx.opposition}-${idx}`} style={{ "--i": Math.min(idx, 14) } as CSSProperties}>
+								<td className='whitespace-nowrap tabular-nums'>
+									{formatRecordingDateMobile(fx.date)}
+									{teamColumn && fx.team ? <span className='block text-white/75'>{fx.team}</span> : null}
+								</td>
+								<td>
+									<span className='sr-only'>
+										{recordingLocLabelDesktop(fx.homeOrAway)}, {recordingCompLabelDesktop(fx.compType)}
+									</span>
+									<span className='rec-pair' aria-hidden='true'>
+										<HoverTooltip content={fx.homeOrAway || undefined}>
+											<span className={`rec-chip ${recordingLocBadgeClass(fx.homeOrAway)}`}>{recordingLocLabelMobile(fx.homeOrAway)}</span>
+										</HoverTooltip>
+										<HoverTooltip content={fx.compType || undefined}>
+											<span className={`rec-chip ${recordingCompBadgeClass(fx.compType)}`}>{recordingCompLabelMobile(fx.compType)}</span>
+										</HoverTooltip>
+									</span>
+								</td>
+								<td className='rec-opp'>{fx.opposition || "-"}</td>
+								<td className='whitespace-nowrap font-semibold tabular-nums'>
+									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded)}</span>
+								</td>
+								<td>
+									<div className='mo-veo-watch flex justify-center'>
+										<VeoWatchMatchButtons veoLink={fx.veoLink} testIdPrefix={`${testIdPrefix}-${fx.fixtureId || idx}`} hideLogo compact shortLabel />
+									</div>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			) : (
 			<div className='w-full overflow-x-auto'>
 				<table className='w-full max-w-full table-fixed text-white text-[10px] sm:text-xs md:text-sm'>
 					<colgroup>
@@ -150,18 +206,18 @@ export default function RecordingsSection({
 						<col
 							className={
 								teamColumn
-									? "rec-date w-[3.25rem] sm:w-[12%]"
-									: "rec-date w-[3.05rem] sm:w-[14%]"
+									? "w-[3.25rem] sm:w-[12%]"
+									: "w-[3.05rem] sm:w-[14%]"
 							}
 						/>
 						{/* Club: tighter team col on mobile so opponent gets more of the row */}
-						{teamColumn ? <col className='rec-team w-[2.85rem] sm:w-[11%]' /> : null}
-						<col className={teamColumn ? "rec-loc w-[1.28rem] sm:w-[9%]" : "rec-loc w-[1.35rem] sm:w-[9%]"} />
-						<col className={teamColumn ? "rec-comp w-[1.28rem] sm:w-[9%]" : "rec-comp w-[1.35rem] sm:w-[9%]"} />
+						{teamColumn ? <col className='w-[2.85rem] sm:w-[11%]' /> : null}
+						<col className={teamColumn ? "w-[1.28rem] sm:w-[9%]" : "w-[1.35rem] sm:w-[9%]"} />
+						<col className={teamColumn ? "w-[1.28rem] sm:w-[9%]" : "w-[1.35rem] sm:w-[9%]"} />
 						{/* Opponent: remainder; club view gets a larger sm % share */}
-						<col className={teamColumn ? "rec-opp min-w-0 sm:w-[28%]" : "rec-opp min-w-0 sm:w-[26%]"} />
-						<col className={teamColumn ? "rec-res w-[2.85rem] sm:w-[13%]" : "rec-res w-[3rem] sm:w-[14%]"} />
-						<col className={teamColumn ? "rec-watch w-[3.35rem] sm:w-[15%]" : "rec-watch w-[3.5rem] sm:w-[16%]"} />
+						<col className={teamColumn ? "min-w-0 sm:w-[28%]" : "min-w-0 sm:w-[26%]"} />
+						<col className={teamColumn ? "w-[2.85rem] sm:w-[13%]" : "w-[3rem] sm:w-[14%]"} />
+						<col className={teamColumn ? "w-[3.35rem] sm:w-[15%]" : "w-[3.5rem] sm:w-[16%]"} />
 					</colgroup>
 					<thead>
 						<tr className='border-b border-white/20 bg-white/5'>
@@ -273,6 +329,7 @@ export default function RecordingsSection({
 					</tbody>
 				</table>
 			</div>
+			)}
 			{collapsed || (expanded && collapseAfter != null && visibleTotal > collapseAfter) ? (
 				<div className='mt-2 flex justify-center'>
 					<button

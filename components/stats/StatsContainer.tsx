@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSideSwipe } from "@/lib/hooks/useSideSwipe";
 import { ShareStatsDialogHost } from "@/components/stats/share/ShareStatsButton";
@@ -8,16 +9,12 @@ import { useEffect, useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { preloadStatsSubPages, statsSubPages } from "./statsSubPages";
 import { prefetchPage } from "@/lib/utils/prefetchPage";
-import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { log } from "@/lib/utils/logger";
 
 export default function StatsContainer() {
 	const { currentStatsSubPage, setStatsSubPage, nextStatsSubPage, previousStatsSubPage, currentMainPage } = useNavigationStore();
 	const [showSwipeTooltip, setShowSwipeTooltip] = useState(false);
 	const swipeTooltipTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-	const swipeHintRef = React.useRef<HTMLDivElement>(null);
-	const swipeHintArrowRef = React.useRef<HTMLDivElement>(null);
-	useKeepInViewport(swipeHintRef, showSwipeTooltip, { arrowRef: swipeHintArrowRef });
 
 	const currentIndex = statsSubPages.findIndex((page) => page.id === currentStatsSubPage);
 
@@ -119,9 +116,7 @@ export default function StatsContainer() {
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
-					className='fixed inset-0 bg-black/20 z-40'
-					onClick={dismissSwipeTooltip}
-					onTouchStart={dismissSwipeTooltip}
+					className='pointer-events-none fixed inset-0 bg-black/20 z-40'
 				/>
 			)}
 
@@ -147,20 +142,20 @@ export default function StatsContainer() {
 						aria-label={`Go to ${page.label}`}
 					/>
 				))}
-				{/* Swipe Tooltip - appears below dots on mobile */}
-				{showSwipeTooltip && (
+				{/* Swipe hint: at the bottom, so it never covers the page title or its buttons */}
+				{showSwipeTooltip && createPortal(
+					<div className='pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center px-4'>
 					<motion.div
-						ref={swipeHintRef}
 						data-testid='stats-hint-swipe'
-						initial={{ opacity: 0, y: -10 }}
+						initial={{ opacity: 0, y: 10 }}
 						animate={{ opacity: 1, y: 0 }}
-						exit={{ opacity: 0, y: -10 }}
-						className='absolute top-full mt-2 px-3 py-2 bg-dorkinians-yellow text-black text-xs font-medium rounded-lg shadow-lg whitespace-nowrap z-50'
-						style={{ left: 'calc(50% - 40px)', transform: 'translateX(-50%)' }}
-						onClick={(e) => e.stopPropagation()}>
+						exit={{ opacity: 0, y: 10 }}
+						className='pointer-events-auto px-4 py-2.5 bg-dorkinians-yellow text-black text-xs font-medium rounded-lg shadow-lg whitespace-nowrap z-50'
+						onClick={dismissSwipeTooltip}>
 						Swipe left or right to navigate
-						<div ref={swipeHintArrowRef} className='absolute bottom-full -mb-1 border-4 border-transparent border-b-dorkinians-yellow' style={{ left: '50%', transform: 'translateX(-50%)' }} />
 					</motion.div>
+					</div>,
+					document.body,
 				)}
 			</div>
 

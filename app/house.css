@@ -59,22 +59,55 @@ html[data-matchday="true"] :is([class~="rounded-md"], [class~="rounded-xl"], [cl
 html[data-matchday="true"] .font-mono:not([data-own-look] *) { font-family: inherit; font-variant-numeric: tabular-nums; }
 html[data-matchday="true"] td.font-mono { font-weight: 600; }
 
-/* ---------- Recordings: room for a 12px date on a phone ---------- */
-@media (max-width: 639px) {
-	html[data-matchday="true"] col.rec-date { width: 3.9rem; }
-	html[data-matchday="true"] col.rec-team { width: 2.65rem; }
-}
+/* ---------- Recordings: the same table at every width, with room for the whole button ---------- */
+.rec-table { width: 100%; table-layout: fixed; color: #fff; font-size: 12px; line-height: 1.35; }
+.rec-table :is(th, td) { padding: 6px 2px; text-align: left; vertical-align: middle; }
+.rec-table :is(th, td):first-child { padding-left: 4px; }
+.rec-table th { background: rgba(255, 255, 255, 0.05); font-weight: 600; white-space: nowrap; }
+.rec-table th.text-center { text-align: center; }
+.rec-table tr { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.rec-table thead tr { border-color: rgba(255, 255, 255, 0.2); }
+.rec-date { width: 62px; }
+.rec-chips { width: 44px; }
+.rec-res { width: 52px; }
+.rec-watch { width: 64px; }
+.rec-opp { overflow-wrap: anywhere; }
+.rec-pair { display: flex; flex-wrap: wrap; gap: 2px; }
+.rec-chip { display: block; min-width: 18px; padding: 4px 0; border-radius: 4px; font-size: 12px; line-height: 1; font-weight: 500; text-align: center; }
+.rec-go { display: grid; place-items: center; min-height: 32px; padding: 0 7px; border: 1px solid rgba(249, 237, 50, 0.6); border-radius: 8px; background: rgba(249, 237, 50, 0.1); color: #f9ed32; font-size: 12px; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
+.rec-go:hover { background: rgba(249, 237, 50, 0.22); }
+@media (max-width: 359px) { .rec-chips { width: 24px; } .rec-res { width: 46px; } }
 
-@media (min-width: 640px) {
-	html[data-matchday="true"] col.rec-date { width: 5.7rem; }
-	html[data-matchday="true"] col.rec-team { width: 3.7rem; }
-	html[data-matchday="true"] col.rec-loc { width: 3.7rem; }
-	html[data-matchday="true"] col.rec-comp { width: 4.5rem; }
-	html[data-matchday="true"] col.rec-opp { width: auto; }
-	html[data-matchday="true"] col.rec-res { width: 4rem; }
-	html[data-matchday="true"] col.rec-watch { width: 4.6rem; }
-	html[data-matchday="true"] table .rec-long { display: none; }
+/* ---------- Small phones: nothing runs off the edge ---------- */
+@media (max-width: 359px) {
+	html[data-matchday="true"] button.dark-dropdown[aria-haspopup="listbox"] { padding: 0 26px 0 10px; font-size: 13px; }
+	html[data-matchday="true"] .small-fit { zoom: 0.78; }
+	html[data-matchday="true"] #player-achievement-badges .grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	html[data-matchday="true"] [data-testid="totw-player"] .truncate { white-space: normal; line-height: 1.15; letter-spacing: -0.02em; }
+	.mo-last li { gap: 6px; padding: 0 8px; }
+	.mo-last-stamp { margin-right: 6px; padding: 0 6px; font-size: 16px; }
+	html[data-matchday="true"] .house-seg.house-seg > button[class] { min-width: 46px; padding: 0 9px; }
 }
+html[data-matchday="true"] .house-seg { flex-shrink: 0; }
+html[data-matchday="true"] .house-seg.house-seg > button[class] { white-space: nowrap; }
+
+/* ---------- Small things to tap have a bigger area than they look ---------- */
+html[data-matchday="true"] :is([data-testid*="subpage-indicator-"], [data-testid$="edit-player-button"], .sc-huddle button) { position: relative; }
+html[data-matchday="true"] :is([data-testid*="subpage-indicator-"], [data-testid$="edit-player-button"], .sc-huddle button)::after { content: ""; position: absolute; inset: -12px -5px; }
+html[data-matchday="true"] [data-testid$="edit-player-button"]::after { inset: -8px; }
+
+html[data-matchday="true"] :is(#partnerships-section .mo-cards, #club-top-partnerships li) button { padding: 11px 5px; margin: -11px -5px; }
+
+/* ---------- Pop-ups: one size of title, one Close button ---------- */
+html[data-matchday="true"] .pop-title { font-size: 18px; line-height: 28px; font-weight: 600; }
+html[data-matchday="true"] .pop-scrim { background: rgba(0, 0, 0, 0.5); }
+html[data-matchday="true"] .pop-x { width: 24px; height: 24px; color: var(--color-text-primary); }
+html[data-matchday="true"] .pop-close.pop-close { border-color: #f9ed32; background: #f9ed32; color: #000; font-weight: 600; }
+
+/* ---------- Best Season Finish: whole team names, on two lines where they need it ---------- */
+html[data-matchday="true"] #team-best-season-finish table :is(th, td):nth-child(2) { max-width: none; }
+html[data-matchday="true"] #team-best-season-finish table .truncate { overflow: visible; white-space: normal; line-height: 1.25; }
+html[data-matchday="true"] #team-best-season-finish table :is(th, td):nth-child(n + 3) { width: 7.5%; padding-inline: 1px; }
 
 /* ---------- An odd box out fills its row, rather than leaving a gap (a season chart may be open after it) ---------- */
 @media (max-width: 639px) {
@@ -95,4 +128,43 @@ html[data-matchday="true"] td.font-mono { font-weight: 600; }
 	html[data-matchday="true"] [class*="md:grid-cols-2"].mo-kpis > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
 	html[data-matchday="true"] [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(3n + 1):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
 	html[data-matchday="true"] [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(3n + 2):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: span 2; }
+}
+html[data-matchday="true"] #totw-previous-weeks-strip p.truncate { overflow: visible; text-overflow: clip; letter-spacing: -0.02em; }
+
+/* ---------- Small laptops: two columns beside the menu, so each card has less room than on a tablet ---------- */
+@media (min-width: 1024px) and (max-width: 1239px) {
+	html[data-matchday="true"] .player-stats-masonry [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	html[data-matchday="true"] .player-stats-masonry [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(n):not(.mo-peek) { grid-column: auto; }
+	html[data-matchday="true"] .player-stats-masonry [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+	.player-stats-masonry .sc-fuses { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Drop-downs: every choice in full, and nothing on top of an open list ---------- */
+html[data-matchday="true"] [role="option"].dark-dropdown-option { padding-right: 12px; }
+html[data-matchday="true"] [role="option"].dark-dropdown-option .truncate { overflow: visible; white-space: normal; line-height: 1.25; }
+html[data-matchday="true"] body:has([role="listbox"]) .mo-top { opacity: 0; pointer-events: none; }
+/* Bars that stay put while the page scrolls under them, and notes that open over it, hide what is behind. */
+html[data-matchday="true"] .mo-jump { background: #0f3a20; }
+html[data-matchday="true"] { --tooltip-bg: #0b0b0b; }
+
+/* ---------- Players of the Month: the "more" arrow sits at the end of the row, clear of the place number ---------- */
+html[data-matchday="true"] .pom-line { padding-right: 26px; }
+html[data-matchday="true"] .pom-chev { left: auto; right: 6px; top: 13px; bottom: auto; }
+
+/* ---------- Comparison: the two headings level, and the clear button big enough to see and tap ---------- */
+html[data-matchday="true"] .pick-head { height: 32px; }
+html[data-matchday="true"] .pick-head label { margin: 0; }
+html[data-matchday="true"] .pick-clear { width: 24px; height: 24px; }
+html[data-matchday="true"] .pick-clear svg { width: 16px; height: 16px; }
+html[data-matchday="true"] .pick-clear::after { content: ""; position: absolute; inset: -10px; }
+
+/* ---------- Small round controls: a tap area well past their edge ---------- */
+html[data-matchday="true"] :is([data-testid^="wrapped-dot-"], [role="switch"]) { position: relative; }
+html[data-matchday="true"] [data-testid^="wrapped-dot-"]::after { content: ""; position: absolute; inset: -14px -4px; }
+html[data-matchday="true"] [role="switch"]::after { content: ""; position: absolute; inset: -8px; }
+html[data-matchday="true"] [id$="match-results"] button { position: relative; }
+html[data-matchday="true"] [id$="match-results"] button::after { content: ""; position: absolute; inset: -9px -2px; }
+@media (max-width: 359px) {
+	html[data-matchday="true"] .sc-opp-card { left: 50px; right: 10px; padding: 9px 6px; }
+	html[data-matchday="true"] .sc-opp-card dl { gap: 2px; }
 }

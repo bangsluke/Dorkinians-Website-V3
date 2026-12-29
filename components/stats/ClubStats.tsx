@@ -1,6 +1,6 @@
 "use client";
 
-import { BarsArt, ClubGamesSketch, ClubStatsSketch, PairsSketch, Sketch, StreamArt, StreamSketch, TeamCompareSketch, TenureSketch, TopFiveRows } from "@/components/skeletons/Sketches";
+import { BarsArt, ClubGamesSketch, ClubStatsSketch, PairsSketch, PeopleSketch, PositionsArt, Sketch, StreamArt, StreamSketch, TeamCompareSketch, TenureSketch, TopFiveRows } from "@/components/skeletons/Sketches";
 import InfoDot from "@/components/ui/InfoDot";
 import { teamPeeks } from "@/lib/motion/seasonPeek";
 import StatTiles from "@/components/motion/StatTiles";
@@ -412,7 +412,8 @@ export default function ClubStats() {
 	} = useNavigationStore();
 
 	const [teamData, setTeamData] = useState<TeamData | null>(null);
-	const [isLoadingTeamData, setIsLoadingTeamData] = useState(false);
+	// Loading until told otherwise, so "No team data" is never flashed before the first answer
+	const [isLoadingTeamData, setIsLoadingTeamData] = useState(true);
 	
 	// Top players table state
 	const [selectedStatType, setSelectedStatType] = useState<StatType>(() => {
@@ -2664,7 +2665,7 @@ export default function ClubStats() {
 											</div>
 										</div>
 										{isLoadingPositionStats && !(matchday && positionStatsData.length > 0) ? (
-											<ChartSkeleton />
+											<Sketch as={<PositionsArt />} old={<ChartSkeleton />} />
 										) : matchday && positionStatsData.length > 0 ? (
 											<PitchZones stats={positionStatsData} />
 										) : positionStatsData.length > 0 ? (
@@ -2798,7 +2799,7 @@ export default function ClubStats() {
 
 								{/* Unique Player Stats Section */}
 								{isLoadingUniqueStats && !(matchday && uniquePlayerStats) ? (
-									<div id='club-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
+									<Sketch as={<PeopleSketch />} old={<div id='club-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<Skeleton height={20} width="40%" className="mb-2" />
 										<Skeleton height={16} width="60%" className="mb-3" />
 										<div className='overflow-x-auto'>
@@ -2819,7 +2820,7 @@ export default function ClubStats() {
 												</tbody>
 											</table>
 										</div>
-									</div>
+									</div>} />
 								) : uniquePlayerStats && (
 									<div id='club-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Unique Player Stats</h3>

@@ -366,7 +366,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
 						onClick={onClose}
-						className='fixed inset-0 bg-black z-50'
+						className='pop-scrim fixed inset-0 bg-black z-50'
 					/>
 
 					{/* Menu */}
@@ -381,7 +381,7 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 						<div className='flex-1 overflow-y-auto p-4 md:p-6 pb-24'>
 							{/* Header */}
 							<div className='flex items-center justify-between mb-6'>
-								<h2 className='text-2xl font-bold text-[var(--color-text-primary)]'>Stats Navigation</h2>
+								<h2 className='pop-title text-2xl font-bold text-[var(--color-text-primary)]'>Stats Navigation</h2>
 								<motion.div
 									whileHover={{ scale: 1.1 }}
 									whileTap={{ scale: 0.9 }}>

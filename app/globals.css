@@ -576,6 +576,18 @@
 	}
 }
 
+/* Tablets: beside the menu there is only room for one column of cards. */
+@media (min-width: 768px) and (max-width: 1023px) {
+	.player-stats-masonry {
+		column-count: auto;
+		column-width: auto;
+	}
+
+	.player-stats-masonry:has(.single-column-section) {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+}
+
 /* Global Scrollbar Styling */
 ::-webkit-scrollbar {
 	width: 12px;

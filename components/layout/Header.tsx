@@ -276,17 +276,7 @@ export default function Header({
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
-					className='fixed inset-0 bg-black/20 z-40'
-					onClick={() => {
-						if (showMenuTooltip) dismissMenuTooltip();
-						if (showFilterTooltip) dismissFilterTooltip();
-						if (showProfileTooltip) dismissProfileTooltip();
-					}}
-					onTouchStart={() => {
-						if (showMenuTooltip) dismissMenuTooltip();
-						if (showFilterTooltip) dismissFilterTooltip();
-						if (showProfileTooltip) dismissProfileTooltip();
-					}}
+					className='pointer-events-none fixed inset-0 bg-black/20 z-40'
 				/>
 			)}
 			<motion.header
@@ -294,7 +284,7 @@ export default function Header({
 				initial={isSettingsPage ? { y: 0 } : { y: -100 }}
 				animate={{ y: 0 }}
 				transition={isSettingsPage ? {} : { type: "spring", stiffness: 300, damping: 30 }}>
-				<div className='flex items-center justify-between px-4 md:px-[15%] py-3 min-w-0'>
+				<div className='flex items-center justify-between px-2 min-[380px]:px-4 md:px-[15%] py-3 min-w-0'>
 					{/* Club Logo and Dorkinians FC Text */}
 					<HoverTooltip content='Click to return to homepage'>
 						<motion.button
@@ -306,7 +296,7 @@ export default function Header({
 						<div className='w-8 h-8 flex items-center justify-center flex-shrink-0'>
 							<Image src='/icons/icon-96x96.png' alt='Dorkinians FC Logo' width={32} height={32} loading='eager' className='rounded-full' />
 						</div>
-						<span className='font-bold text-xl text-[var(--color-text-primary)] whitespace-nowrap flex-shrink-0'>Dorkinians FC</span>
+						<span className='font-bold text-base min-[360px]:text-lg min-[380px]:text-xl text-[var(--color-text-primary)] whitespace-nowrap flex-shrink-0'>Dorkinians FC</span>
 						{showDevBadge ? (
 							<span
 								data-testid='home-dev-badge'
@@ -329,7 +319,7 @@ export default function Header({
 											dismissMenuTooltip();
 											onMenuClick();
 										}}
-										className={`p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
+										className={`p-1.5 min-[360px]:p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
 											showMenuTooltip ? "bg-dorkinians-yellow/20" : ""
 										}`}
 										whileHover={{ scale: 1.1 }}
@@ -386,7 +376,7 @@ export default function Header({
 											dismissFilterTooltip();
 											onFilterClick();
 										}}
-										className={`p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
+										className={`p-1.5 min-[360px]:p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-field-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
 											showFilterTooltip ? "bg-dorkinians-yellow/20" : ""
 										}`}
 										whileHover={{ scale: 1.1 }}
@@ -432,7 +422,7 @@ export default function Header({
 											handleProfileClick();
 										}}
 										disabled={isProfileNavPending}
-										className={`p-2 rounded-full transition-all duration-200 flex items-center justify-center ${
+										className={`p-1.5 min-[360px]:p-2 rounded-full transition-all duration-200 flex items-center justify-center ${
 											isProfileRoute
 												? "ring-[3px] ring-dorkinians-yellow ring-offset-2 ring-offset-[var(--color-bg)] bg-dorkinians-yellow/20"
 												: "hover:bg-[var(--color-surface)]"
@@ -467,7 +457,7 @@ export default function Header({
 							<motion.button
 								data-testid='header-settings'
 								onClick={onSettingsClick}
-								className='p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center'
+								className='p-1.5 min-[360px]:p-2 rounded-full hover:bg-[var(--color-surface)] transition-colors flex items-center justify-center'
 								whileHover={{ scale: 1.1 }}
 								whileTap={{ scale: 0.9 }}
 								aria-label={isSettingsPage ? "Close settings" : "Open settings"}>

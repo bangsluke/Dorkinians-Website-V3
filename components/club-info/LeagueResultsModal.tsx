@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
+import { GamesSketch, Sketch } from "@/components/skeletons/Sketches";
 import { FixturesListSkeleton } from "@/components/skeletons";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
@@ -190,7 +191,7 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 				<div className='flex-1 overflow-y-auto p-4' style={{ WebkitOverflowScrolling: "touch" }}>
 					<div className='space-y-4'>
 					{loading && (
-						<FixturesListSkeleton />
+						<Sketch as={<GamesSketch count={5} />} old={<FixturesListSkeleton />} />
 					)}
 
 					{error && <div className='p-4 bg-red-900/30 border border-red-500 rounded-lg text-red-200 text-center'>{error}</div>}

@@ -145,6 +145,9 @@ export default function PlayersOfMonth() {
 	const [seasonRankings, setSeasonRankings] = useState<Array<{rank: number; playerName: string; score: number}>>([]);
 	const [loadingMonthRankings, setLoadingMonthRankings] = useState(false);
 	const [loadingSeasonRankings, setLoadingSeasonRankings] = useState(false);
+	/** Which month and season have been answered, so "No rankings" is never said before the answer is in. */
+	const [monthAnswered, setMonthAnswered] = useState("");
+	const [seasonAnswered, setSeasonAnswered] = useState("");
 
 	const monthRows = useMemo(() => {
 		if (monthRankings.length === 0) return [];
@@ -459,6 +462,7 @@ export default function PlayersOfMonth() {
 				setMonthRankings([]);
 			} finally {
 				setLoadingMonthRankings(false);
+				setMonthAnswered(`${selectedSeason}|${selectedMonth}`);
 			}
 		};
 
@@ -496,6 +500,7 @@ export default function PlayersOfMonth() {
 				setSeasonRankings([]);
 			} finally {
 				setLoadingSeasonRankings(false);
+				setSeasonAnswered(selectedSeason);
 			}
 		};
 
@@ -1109,9 +1114,11 @@ export default function PlayersOfMonth() {
 			!isMonthValidatingRef.current,
 	);
 	/** With the new look, last month's podium stays up until the next one is known, so the players can change places. */
-	const monthRankingsChanging = matchday && monthRankings.length > 0 && (!monthSelectionReady || loadingMonthRankings);
+	const monthWaiting = !monthSelectionReady || loadingMonthRankings || monthAnswered !== `${selectedSeason}|${selectedMonth}`;
+	const seasonWaiting = Boolean(selectedPlayer) && seasonRankings.length === 0 && seasonAnswered !== selectedSeason;
+	const monthRankingsChanging = matchday && monthRankings.length > 0 && monthWaiting;
 	const shouldShowRankingsSkeleton =
-		appConfig.forceSkeletonView || ((!monthSelectionReady || loadingMonthRankings) && !monthRankingsChanging);
+		appConfig.forceSkeletonView || (monthWaiting && !monthRankingsChanging) || seasonWaiting;
 
 	const monthFtpHeading =
 		selectedMonth && selectedSeason ? `${selectedMonth} ${selectedSeason} FTP Ranking` : "FTP Ranking";
@@ -1341,7 +1348,7 @@ export default function PlayersOfMonth() {
 																>
 																	<td colSpan={3} className='p-0 relative'>
 																		<div className='flex flex-col'>
-																			<div className='flex items-center py-2 px-2'>
+																			<div className='pom-line flex items-center py-2 px-2'>
 																				<div className='w-1/12 text-base md:text-lg'>{row.rank}</div>
 																				<div className='flex-1 text-base md:text-lg'>{row.playerName}</div>
 																				<div className='w-1/12 text-center text-base md:text-lg font-bold'>
@@ -1384,7 +1391,7 @@ export default function PlayersOfMonth() {
 																				</div>
 																			)}
 																			{!isExpanded && (
-																				<div className='absolute bottom-1 left-2'>
+																				<div className='pom-chev absolute bottom-1 left-2'>
 																					<ChevronDownIcon className='h-4 w-4 text-yellow-300' />
 																				</div>
 																			)}
@@ -1503,7 +1510,7 @@ export default function PlayersOfMonth() {
 																				}}>
 																				<td colSpan={3} className='p-0 relative'>
 																					<div className='flex flex-col'>
-																						<div className='flex items-center py-2 px-2'>
+																						<div className='pom-line flex items-center py-2 px-2'>
 																							<div className='w-1/12 text-base md:text-lg'>{row.rank}</div>
 																							<div className='flex-1 text-base md:text-lg'>{row.playerName}</div>
 																							<div className='w-1/12 text-center text-base md:text-lg font-bold'>
@@ -1542,7 +1549,7 @@ export default function PlayersOfMonth() {
 																							</div>
 																						)}
 																						{!isExpanded && (
-																							<div className='absolute bottom-1 left-2'>
+																							<div className='pom-chev absolute bottom-1 left-2'>
 																								<ChevronDownIcon className='h-4 w-4 text-yellow-300' />
 																							</div>
 																						)}

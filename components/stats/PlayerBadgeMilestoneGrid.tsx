@@ -273,7 +273,7 @@ export default function PlayerBadgeMilestoneGrid({
 		const normalizedLength = name.replace(/\s+/g, "").length;
 		if (normalizedLength >= 22) return "text-[9px] leading-tight line-clamp-3";
 		if (normalizedLength >= 16) return "text-[10px] leading-tight line-clamp-3";
-		return "text-[11px] leading-tight line-clamp-2";
+		return "text-[11px] leading-tight line-clamp-3";
 	};
 
 	return (

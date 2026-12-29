@@ -1,7 +1,8 @@
 "use client";
 
 import { LineupSketch, Sketch } from "@/components/skeletons/Sketches";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { buildMatchRatingBreakdown } from "@/lib/utils/matchRatingBreakdown";
 import { matchRatingCircleStyle, playerSurnameOrAfterFirstName } from "@/lib/utils/matchRatingDisplay";
 import { LineupRunsOut } from "@/components/motion/scenes/match";
@@ -146,6 +147,8 @@ export default function FixtureExpandedDetails({
 	const matchday = useMatchday();
 	const [showLineupTable, setShowLineupTable] = useState(false);
 	const [activeTooltipPlayer, setActiveTooltipPlayer] = useState<string | null>(null);
+	const tooltipRef = useRef<HTMLDivElement>(null);
+	useKeepInViewport(tooltipRef, activeTooltipPlayer != null, { positionKey: activeTooltipPlayer, gap: 16 });
 
 	const sortedLineup = useMemo(() => sortLineupByPositionAndMinutes(lineup || []), [lineup]);
 	const starters = useMemo(() => {
@@ -239,6 +242,7 @@ export default function FixtureExpandedDetails({
 		const breakdown = breakdownForPlayer(player);
 		return (
 		<TooltipSurface
+			ref={tooltipRef}
 			className='absolute left-1/2 top-full z-20 mt-1 w-64 -translate-x-1/2 text-left'
 			data-testid={`${testIdPrefix}-rating-tooltip`}>
 			<p className='font-semibold text-white/90 mb-1'>{player.playerName}</p>

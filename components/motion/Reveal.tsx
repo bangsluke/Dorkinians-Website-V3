@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type HTMLAttributes, type ReactNode } from "react";
 import { isMotionOn, useMotionOn } from "@/lib/motion/preference";
 import { enoughShowing, onScreen } from "@/lib/motion/inView";
+import { chalkLeft } from "@/lib/motion/rubOut";
 import { claimEntrance } from "@/lib/motion/seen";
 
 /**
@@ -74,6 +75,14 @@ export default function Reveal({ playKey, length = 2600, children, ...rest }: Re
 		const play = (): void => {
 			obs?.disconnect();
 			sized?.disconnect();
+			// The chalk goes first, then this arrives.
+			const chalk = chalkLeft();
+			if (chalk > 0) {
+				go("armed");
+				clearTimeout(timer);
+				timer = setTimeout(play, chalk);
+				return;
+			}
 			if (!claimEntrance(playKey)) {
 				go("done");
 				return;

@@ -14,6 +14,8 @@ type Options = {
 	anchorRef?: RefObject<HTMLElement | null>;
 	/** Anything that changes when the pop-up is moved (e.g. its top/left on scroll), to re-measure. */
 	positionKey?: unknown;
+	/** How far to stay from the edge of the screen, for one inside something that is itself inset. */
+	gap?: number;
 };
 
 /**
@@ -24,7 +26,7 @@ type Options = {
  * @param active Measure while this is true (pass the "is open" flag).
  */
 export function useKeepInViewport(ref: RefObject<HTMLElement | null>, active: boolean, options: Options = {}) {
-	const { arrowRef, anchorRef, positionKey } = options;
+	const { arrowRef, anchorRef, positionKey, gap = EDGE_GAP } = options;
 	useLayoutEffect(() => {
 		if (!active) return;
 		const el = ref.current;
@@ -40,18 +42,18 @@ export function useKeepInViewport(ref: RefObject<HTMLElement | null>, active: bo
 			const vh = window.innerHeight;
 
 			let dx = 0;
-			if (rect.right > vw - EDGE_GAP) dx = vw - EDGE_GAP - rect.right;
-			if (rect.left + dx < EDGE_GAP) dx = EDGE_GAP - rect.left;
+			if (rect.right > vw - gap) dx = vw - gap - rect.right;
+			if (rect.left + dx < gap) dx = gap - rect.left;
 
 			let dy = 0;
-			if (rect.bottom > vh - EDGE_GAP) {
+			if (rect.bottom > vh - gap) {
 				const anchor = anchorRef?.current?.getBoundingClientRect();
 				const gap = anchor ? rect.top - anchor.bottom : 0;
 				const flippedTop = anchor ? anchor.top - gap - rect.height : -1;
 				// Open above the anchor if it fits there; otherwise slide up just enough to fit.
-				dy = anchor && flippedTop >= EDGE_GAP ? flippedTop - rect.top : vh - EDGE_GAP - rect.bottom;
+				dy = anchor && flippedTop >= gap ? flippedTop - rect.top : vh - gap - rect.bottom;
 			}
-			if (rect.top + dy < EDGE_GAP) dy = EDGE_GAP - rect.top;
+			if (rect.top + dy < gap) dy = gap - rect.top;
 
 			if (dx) el.style.marginLeft = `${dx}px`;
 			if (dy) el.style.marginTop = `${dy}px`;
@@ -66,5 +68,5 @@ export function useKeepInViewport(ref: RefObject<HTMLElement | null>, active: bo
 			cancelAnimationFrame(raf);
 			window.removeEventListener("resize", apply);
 		};
-	}, [ref, active, arrowRef, anchorRef, positionKey]);
+	}, [ref, active, arrowRef, anchorRef, positionKey, gap]);
 }

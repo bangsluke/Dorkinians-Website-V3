@@ -86,7 +86,9 @@ describe("rubbing the chalk out", () => {
 		return all("#bone")[0];
 	};
 	it("leaves a copy where the chalk was, and fades it", async () => {
-		rubOut(chalk(), 1200);
+		const bone = chalk();
+		rubOut(bone, 1200);
+		bone.remove();
 		await act(async () => void jest.runAllTicks());
 		const layer = all(".chalk-rub");
 		expect(layer).toHaveLength(1);

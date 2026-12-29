@@ -1081,8 +1081,8 @@ export default function TeamOfTheWeek() {
 
 			{/* Filters */}
 			{!(loading || !totwData || appConfig.forceSkeletonView) && (
-				<div className='flex flex-row justify-center gap-4 mb-6 w-full'>
-					<div className='w-1/3 md:w-full md:max-w-[14rem]'>
+				<div className='flex flex-row justify-center gap-2 min-[380px]:gap-4 mb-6 w-full'>
+					<div className='w-[34%] shrink-0 md:w-full md:max-w-[14rem] md:shrink'>
 						<Listbox value={selectedSeason} onChange={setSelectedSeason}>
 							<div className='relative'>
 								<Listbox.Button data-testid="totw-season-selector" className='relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-[0.65rem] md:text-sm'>
@@ -1113,7 +1113,7 @@ export default function TeamOfTheWeek() {
 							</div>
 						</Listbox>
 					</div>
-					<div className='flex-1 md:w-full md:max-w-[18.2rem]'>
+					<div className='min-w-0 flex-1 md:w-full md:max-w-[18.2rem]'>
 						<Listbox
 							value={selectedWeek || 0}
 							onChange={(newWeek) => {
@@ -1213,7 +1213,7 @@ export default function TeamOfTheWeek() {
 					<div className='min-w-0'>
 					<div ref={shareCaptureRef} data-testid='totw-share-capture' aria-busy={loading} data-points-shell className={`relative ${loading ? "pointer-events-none" : ""}`}>
 						{/* Summary Statistics */}
-						<div className={`flex flex-row flex-nowrap ${matchday ? "gap-4" : "gap-8"} md:gap-20 mb-6 justify-center`}>
+						<div className={`flex flex-row flex-nowrap ${matchday ? "gap-4" : "gap-8"} md:gap-20 mb-6 justify-center small-fit`}>
 							<div className={`text-center flex flex-col md:w-auto ${matchday ? "justify-center" : ""}`}>
 								<div className='h-5 mb-2 flex items-center justify-center'>
 									<p className='text-gray-300 font-bold text-xs md:text-sm'>TOTW TOTAL POINTS</p>

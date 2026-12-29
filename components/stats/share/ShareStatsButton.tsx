@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import SharePlane from "@/components/motion/SharePlane";
-import { isMotionOn } from "@/lib/motion/preference";
+import { isMotionOn, useMatchday } from "@/lib/motion/preference";
 import { createPortal } from "react-dom";
 import { ArrowDownTrayIcon, FunnelIcon, ShareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Button from "@/components/ui/Button";
@@ -227,6 +227,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 	};
 
 	const ready = state.status === "ready" ? state.image : null;
+	const matchday = useMatchday();
 
 	const openFilters = () => {
 		const { currentStatsSubPage, setStatsSubPage, openFilterSidebar } = useNavigationStore.getState();
@@ -251,7 +252,7 @@ function ShareDialog({ kind = "player", name, secondPlayer, filters: fixedFilter
 				className='flex h-[100dvh] w-full flex-col bg-[#0f0f0f] pt-[env(safe-area-inset-top)] text-white md:h-full md:max-h-[1000px] md:max-w-6xl md:rounded-xl md:pt-0'
 				onClick={(event) => event.stopPropagation()}>
 				<div className='flex shrink-0 items-center justify-between border-b border-white/20 px-4 py-2'>
-					<h2 id='share-stats-title' className='text-lg font-bold text-dorkinians-yellow'>
+					<h2 id='share-stats-title' className={`pop-title text-lg font-bold ${matchday ? "text-white" : "text-dorkinians-yellow"}`}>
 						{heading({ kind, secondPlayer })}
 					</h2>
 					<div className='flex items-center gap-1'>

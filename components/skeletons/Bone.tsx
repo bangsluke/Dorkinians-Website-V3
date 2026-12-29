@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import Skeleton, { type SkeletonProps } from "react-loading-skeleton";
 import { CockerelMark } from "@/components/motion/Cockerel";
-import { rubOut } from "@/lib/motion/rubOut";
+import { chalkUp } from "@/lib/motion/rubOut";
 import { useMatchday } from "@/lib/motion/preference";
 import { cn } from "@/lib/utils/cn";
 
@@ -25,11 +25,7 @@ export default function Bone(props: SkeletonProps) {
 	const ref = useRef<HTMLSpanElement>(null);
 	// The chalk stays for a moment and fades, so the real thing is seen to take its place.
 	useLayoutEffect(() => {
-		const el = ref.current;
-		const since = performance.now();
-		return () => {
-			if (el) rubOut(el, performance.now() - since);
-		};
+		if (ref.current) return chalkUp(ref.current);
 	}, [matchday]);
 	// Each piece keeps its own time, so the page is never rubbed out all at once.
 	const late = [...useId()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 900, 0);

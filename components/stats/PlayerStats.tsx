@@ -4562,7 +4562,7 @@ export default function PlayerStats() {
 								cur: "currentScoringStreak",
 								seasonBest: "seasonBestScoringStreak",
 								allTimeBest: "allTimeBestScoringStreak",
-								tip: "Counts consecutive games where you scored (goals or penalties). A blank scores resets the run.",
+								tip: "Counts consecutive games where you scored (goals or penalties). A game without scoring resets the run.",
 								singularUnit: "game",
 								pluralUnit: "games",
 							},
@@ -4841,7 +4841,7 @@ export default function PlayerStats() {
 			)}
 			<div data-testid='player-stats-table-controls' className='mb-3 flex w-full justify-end'>
 				<div
-					className='inline-flex shrink-0 rounded-md overflow-hidden border border-white/20'
+					className='house-seg inline-flex shrink-0 rounded-md overflow-hidden border border-white/20'
 					data-testid='player-stats-table-mode-tabs'>
 					{tableModeTabOptions.map((mode) => (
 						<button

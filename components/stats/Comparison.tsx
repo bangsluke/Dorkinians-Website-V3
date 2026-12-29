@@ -905,7 +905,7 @@ export default function Comparison() {
 				<div className='flex flex-row gap-3 md:gap-4 mb-4'>
 					{/* Player 1 (Current Selection) - 40% width */}
 					<div className='flex-1' style={{ flexBasis: '40%', minWidth: 0 }}>
-						<div className='flex items-center gap-2 mb-2'>
+						<div className='pick-head flex items-center gap-2 mb-2'>
 							<label className='text-sm md:text-base font-medium text-white/90'>First Player</label>
 							<Button
 								variant="icon"
@@ -923,13 +923,13 @@ export default function Comparison() {
 
 					{/* Player 2 Selection - 60% width */}
 					<div className='flex-1' style={{ flexBasis: '60%', minWidth: 0 }}>
-						<div className='flex items-center gap-2 mb-2'>
+						<div className='pick-head flex items-center gap-2 mb-2'>
 							<label className='text-sm md:text-base font-medium text-white/90 mt-1 mb-2'>Select Second Player</label>
 							{secondPlayer && (
 								<HoverTooltip content='Clear player 2 selection'>
 									<button
 										onClick={handleClearSecondPlayer}
-										className='flex items-center justify-center w-5 h-5 md:w-6 md:h-6 text-yellow-300 hover:text-yellow-200 hover:bg-yellow-400/10 rounded-full transition-colors flex-shrink-0'
+										className='pick-clear relative flex items-center justify-center w-5 h-5 md:w-6 md:h-6 text-yellow-300 hover:text-yellow-200 hover:bg-yellow-400/10 rounded-full transition-colors flex-shrink-0'
 										aria-label='Clear player 2 selection'>
 									<XMarkIcon className='h-3 w-3 md:h-4 md:w-4' />
 									</button>
@@ -1115,7 +1115,7 @@ export default function Comparison() {
 															
 															// Aggressive wrapping for mobile - split on spaces and limit characters per line
 															const splitText = (str: string, maxChars: number): string[] => {
-																if (!radarCompactLabels) return [str];
+																if (!radarCompactLabels && !matchday) return [str];
 																const words = str.split(' ');
 																const lines: string[] = [];
 																let currentLine = '';
@@ -1135,8 +1135,8 @@ export default function Comparison() {
 																return lines.length > 0 ? lines : [str];
 															};
 															
-															const lines = splitText(text, radarCompactLabels ? 8 : 20);
-															const lineHeight = radarCompactLabels ? 10 : 12;
+															const lines = splitText(text, radarCompactLabels ? (matchday ? 14 : 8) : matchday ? 14 : 20);
+															const lineHeight = radarCompactLabels ? (matchday ? 13 : 10) : 12;
 															const startY = -(lines.length - 1) * lineHeight / 2;
 															
 															return (

@@ -60,7 +60,7 @@ function Card({ badge, onClose }: { badge: FlipBadge; onClose: () => void }) {
 							<i style={{ width: `${Math.round(Math.min(1, Math.max(0, badge.progress)) * 100)}%` }} />
 						</div>
 					) : null}
-					<button ref={close} type='button' className='mt-4 min-h-[44px] w-full rounded-lg border border-white/20 text-sm font-medium text-white hover:bg-white/10' onClick={onClose}>
+					<button ref={close} type='button' className='pop-close mt-4 min-h-[44px] w-full rounded-lg border border-white/20 text-sm font-medium text-white hover:bg-white/10' onClick={onClose}>
 						Close
 					</button>
 				</div>

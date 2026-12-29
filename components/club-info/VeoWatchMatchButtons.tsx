@@ -1,5 +1,6 @@
 "use client";
 
+import { useMatchday } from "@/lib/motion/preference";
 import { parseVeoLinks } from "@/lib/utils/veoLinks";
 
 type VeoWatchMatchButtonsProps = {
@@ -22,6 +23,7 @@ export default function VeoWatchMatchButtons({
 	compact = false,
 	shortLabel = false,
 }: VeoWatchMatchButtonsProps) {
+	const matchday = useMatchday();
 	const urls = parseVeoLinks(veoLink);
 	if (urls.length === 0) return null;
 
@@ -34,7 +36,7 @@ export default function VeoWatchMatchButtons({
 		: "flex w-full flex-wrap items-center justify-center gap-1 sm:gap-2";
 
 	return (
-		<div className={`${layoutClass} ${className}`.trim()}>
+		<div className={matchday && compact ? "flex flex-col gap-1" : `${layoutClass} ${className}`.trim()}>
 			{urls.map((href, index) => (
 				<a
 					key={`${href}-${index}`}
@@ -42,7 +44,7 @@ export default function VeoWatchMatchButtons({
 					target='_blank'
 					rel='noopener noreferrer'
 					aria-label={urls.length > 1 ? `Watch match ${index + 1}` : "Watch match"}
-					className={linkClass}
+					className={matchday && compact ? "rec-go" : linkClass}
 					data-testid={urls.length > 1 ? `${testIdPrefix}-watch-veo-${index}` : `${testIdPrefix}-watch-veo`}>
 					{hideLogo ? null : (
 						<span className='h-4 shrink-0 w-[52px]' aria-hidden>
@@ -50,10 +52,12 @@ export default function VeoWatchMatchButtons({
 							<img src='/icons/veo.svg' alt='' className='h-4 w-auto brightness-0 invert' />
 						</span>
 					)}
-					{shortLabel ? (
+					{shortLabel && matchday ? (
+						<span>WATCH</span>
+					) : shortLabel ? (
 						<>
 							<span className='sm:hidden'>WATCH</span>
-							<span className='hidden sm:inline'>WATCH<span className='rec-long'> MATCH</span></span>
+							<span className='hidden sm:inline'>WATCH MATCH</span>
 						</>
 					) : (
 						<span>WATCH MATCH</span>

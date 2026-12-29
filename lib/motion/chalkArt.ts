@@ -59,7 +59,7 @@ export function partnerFan(): string {
 	const at = [[46, 86], [96, 50], [161, 37], [226, 50], [276, 86]];
 	return box(0, 0, 336, 170) + ring(161, 170, 58, -88, 88) + ring(161, 134, 19) + at.map(([x, y]) => ring(x, y, 15) + wordsMid(x, y - 20, 40) + line(x + (161 - x) * 0.2, y + (134 - y) * 0.2, x + (161 - x) * 0.78, y + (134 - y) * 0.78)).join("") + many(7, (i) => box(0, 180 + i * 41, 336, 33) + words(12, 200 + i * 41, 94) + words(212, 200 + i * 41, 112));
 }
-export const impactBars = (): string => words(0, 12, 296) + box(44, 104, 92, 122) + box(192, 66, 92, 160) + face(238, 56, 24) + words(78, 82, 74) + words(80, 90, 70) + line(174, 68, 174, 104) + [90, 238].map((x) => wordsMid(x, 248, 40) + wordsMid(x, 264, 60)).join("") + words(8, 296, 160);
+export const impactBars = (): string => words(0, 12, 312) + box(34, 135, 102, 122) + box(200, 90, 102, 167) + face(251, 78, 24) + words(74, 104, 86) + words(76, 112, 80) + line(180, 91, 180, 134) + [85, 251].map((x) => wordsMid(x, 280, 48) + wordsMid(x, 300, 66)).join("") + words(0, 319, 178);
 
 const goal = (h: number, ground: number): string => box(0, 0, 336, h) + line(0, ground, 336, ground);
 export const cleanSheetGoal = (): string => goal(218, 154) + box(36, 28, 264, 142) + wordsMid(168, 78, 116) + wordsMid(168, 88, 112) + wordsMid(168, 98, 116) + wordsMid(168, 146, 154) + ring(282, 193, 14);

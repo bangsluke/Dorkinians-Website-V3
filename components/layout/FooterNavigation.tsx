@@ -39,7 +39,7 @@ export default function FooterNavigation() {
 			initial={{ y: 100 }}
 			animate={{ y: 0 }}
 			transition={{ type: "spring", stiffness: 300, damping: 30 }}>
-			<div className='flex items-center px-2 md:px-[15%] py-2 pb-[calc(1rem+5px)] md:pb-[calc(0.75rem+5px)] gap-[5px] mx-5'>
+			<div className='flex items-center px-2 md:px-[15%] py-2 pb-[calc(1rem+5px)] md:pb-[calc(0.75rem+5px)] gap-[5px] mx-0 min-[380px]:mx-5'>
 				{navigationItems.map((item) => {
 					const Icon = item.icon;
 					const isActive = !isProfileRoute && currentMainPage === item.id;
@@ -49,7 +49,7 @@ export default function FooterNavigation() {
 							key={item.id}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
-							className="flex-1 flex items-center justify-center">
+							className="flex min-w-0 flex-1 items-center justify-center">
 							<button
 								data-testid={`nav-footer-${item.id}`}
 								onPointerDown={() => prefetchPage(item.id)}
@@ -63,12 +63,12 @@ export default function FooterNavigation() {
 								}}
 								aria-label={`Navigate to ${item.label}`}
 								aria-current={isActive ? "page" : undefined}
-								className={`w-full flex flex-col items-center justify-center space-y-1.5 md:space-y-0 md:space-x-2 md:flex-row px-4 py-2 rounded-xl border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
+								className={`w-full flex flex-col items-center justify-center space-y-1.5 md:space-y-0 md:space-x-2 md:flex-row px-1 min-[380px]:px-4 py-2 rounded-xl border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${
 									isActive ? "text-dorkinians-yellow-text" : "text-[var(--color-text-primary)] hover:text-dorkinians-yellow-text-hover hover:bg-[var(--color-surface)]"
 								}`}
 								style={isActive ? { backgroundColor: 'rgba(249, 237, 50, 0.2)' } : undefined}>
 								<Icon className={`w-6 h-6 ${isActive ? "text-dorkinians-yellow-text" : "text-[var(--color-text-primary)]"}`} />
-								<span className={`text-sm font-medium whitespace-nowrap ${isActive ? "text-dorkinians-yellow-text" : "text-[var(--color-text-primary)]"}`}>{item.label}</span>
+								<span className={`text-xs min-[380px]:text-sm font-medium whitespace-nowrap ${isActive ? "text-dorkinians-yellow-text" : "text-[var(--color-text-primary)]"}`}>{item.label}</span>
 							</button>
 						</motion.div>
 					);

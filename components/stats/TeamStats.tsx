@@ -1,6 +1,6 @@
 "use client";
 
-import { BarsArt, FinishSketch, ListSketch, Sketch, TeamStatsSketch, TopFiveRows } from "@/components/skeletons/Sketches";
+import { BarsArt, FinishSketch, ListSketch, PeopleSketch, Sketch, TeamStatsSketch, TopFiveRows } from "@/components/skeletons/Sketches";
 import { teamPeeks } from "@/lib/motion/seasonPeek";
 import StatTiles from "@/components/motion/StatTiles";
 import { FormationDots, HeadCount, MaybeFinishStamp, SeasonClimb, uniquePlayerRows, type SeasonFinish } from "@/components/motion/scenes/club";
@@ -1981,7 +1981,7 @@ export default function TeamStats() {
 
 								{/* Unique Player Stats Section */}
 								{isLoadingUniqueStats && !(matchday && uniquePlayerStats) ? (
-									<div id='team-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
+									<Sketch as={<PeopleSketch />} old={<div id='team-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<Skeleton height={20} width="40%" className="mb-2" />
 										<Skeleton height={16} width="60%" className="mb-3" />
 										<div className='overflow-x-auto'>
@@ -2002,7 +2002,7 @@ export default function TeamStats() {
 												</tbody>
 											</table>
 										</div>
-									</div>
+									</div>} />
 								) : uniquePlayerStats && (
 									<div id='team-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Unique Player Stats</h3>
