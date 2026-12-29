@@ -53,7 +53,7 @@ export default function VeoWatchMatchButtons({
 					{shortLabel ? (
 						<>
 							<span className='sm:hidden'>WATCH</span>
-							<span className='hidden sm:inline'>WATCH MATCH</span>
+							<span className='hidden sm:inline'>WATCH<span className='rec-long'> MATCH</span></span>
 						</>
 					) : (
 						<span>WATCH MATCH</span>

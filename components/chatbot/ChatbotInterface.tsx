@@ -731,7 +731,7 @@ export default function ChatbotInterface() {
 									setShowExampleQuestionsModal(true);
 								}}
 								data-testid="chatbot-show-more-example-questions"
-								className="underline text-yellow-300 hover:text-yellow-200">
+								className="house-btn underline text-yellow-300 hover:text-yellow-200">
 								Show more example questions
 							</Button>
 						</div>
@@ -747,7 +747,7 @@ export default function ChatbotInterface() {
 								variant="ghost"
 								size="sm"
 								onClick={() => setShowExampleQuestions(!showExampleQuestions)}
-								className="underline text-yellow-300 hover:text-yellow-200">
+								className="house-btn underline text-yellow-300 hover:text-yellow-200">
 								{showExampleQuestions ? "Hide" : "Show"} example questions
 							</Button>
 						</div>
@@ -815,7 +815,7 @@ export default function ChatbotInterface() {
 									onClick={() => {
 										setShowExampleQuestionsModal(true);
 									}}
-									className="underline text-yellow-300 hover:text-yellow-200">
+									className="house-btn underline text-yellow-300 hover:text-yellow-200">
 									Show more example questions
 								</Button>
 							</div>

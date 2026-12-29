@@ -58,7 +58,7 @@ export default function SinceLastVisit({ playerName }: { playerName: string }) {
 	const labels = new Map<string, string>(TRACKED);
 	return (
 		<Reveal playKey={`since:${playerName}`} className='mo-since mx-auto mt-4 w-full max-w-lg rounded-xl bg-gradient-to-b from-white/[0.22] to-white/[0.05] p-3 text-left' data-testid='since-last-visit'>
-			<h3 className='text-sm font-semibold text-dorkinians-yellow'>Since your last visit</h3>
+			<h3 className='section-title text-sm font-semibold text-dorkinians-yellow'>Since your last visit</h3>
 			<div className='mt-2 grid grid-cols-3 gap-2'>
 				{result.gains.slice(0, 6).map((g, i) => (
 					<div key={g.key} className='relative rounded-lg bg-black/20 px-2 py-2'>

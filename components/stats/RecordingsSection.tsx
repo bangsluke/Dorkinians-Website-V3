@@ -97,7 +97,7 @@ export default function RecordingsSection({
 				<div className='flex items-center gap-2 flex-shrink-0 min-w-0'>
 					{/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from public */}
 					<img src='/icons/veo.svg' alt='Veo' className='h-5 w-auto opacity-90 brightness-0 invert md:h-6 shrink-0' />
-					<h3 className='text-white font-semibold text-sm md:text-base truncate'>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base truncate'>
 						{title} ({total})
 					</h3>
 				</div>
@@ -150,18 +150,18 @@ export default function RecordingsSection({
 						<col
 							className={
 								teamColumn
-									? "w-[3.25rem] sm:w-[12%]"
-									: "w-[3.05rem] sm:w-[14%]"
+									? "rec-date w-[3.25rem] sm:w-[12%]"
+									: "rec-date w-[3.05rem] sm:w-[14%]"
 							}
 						/>
 						{/* Club: tighter team col on mobile so opponent gets more of the row */}
-						{teamColumn ? <col className='w-[2.85rem] sm:w-[11%]' /> : null}
-						<col className={teamColumn ? "w-[1.28rem] sm:w-[9%]" : "w-[1.35rem] sm:w-[9%]"} />
-						<col className={teamColumn ? "w-[1.28rem] sm:w-[9%]" : "w-[1.35rem] sm:w-[9%]"} />
+						{teamColumn ? <col className='rec-team w-[2.85rem] sm:w-[11%]' /> : null}
+						<col className={teamColumn ? "rec-loc w-[1.28rem] sm:w-[9%]" : "rec-loc w-[1.35rem] sm:w-[9%]"} />
+						<col className={teamColumn ? "rec-comp w-[1.28rem] sm:w-[9%]" : "rec-comp w-[1.35rem] sm:w-[9%]"} />
 						{/* Opponent: remainder; club view gets a larger sm % share */}
-						<col className={teamColumn ? "min-w-0 sm:w-[28%]" : "min-w-0 sm:w-[26%]"} />
-						<col className={teamColumn ? "w-[2.85rem] sm:w-[13%]" : "w-[3rem] sm:w-[14%]"} />
-						<col className={teamColumn ? "w-[3.35rem] sm:w-[15%]" : "w-[3.5rem] sm:w-[16%]"} />
+						<col className={teamColumn ? "rec-opp min-w-0 sm:w-[28%]" : "rec-opp min-w-0 sm:w-[26%]"} />
+						<col className={teamColumn ? "rec-res w-[2.85rem] sm:w-[13%]" : "rec-res w-[3rem] sm:w-[14%]"} />
+						<col className={teamColumn ? "rec-watch w-[3.35rem] sm:w-[15%]" : "rec-watch w-[3.5rem] sm:w-[16%]"} />
 					</colgroup>
 					<thead>
 						<tr className='border-b border-white/20 bg-white/5'>
@@ -277,7 +277,7 @@ export default function RecordingsSection({
 				<div className='mt-2 flex justify-center'>
 					<button
 						type='button'
-						className='text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white md:text-sm'
+						className='house-btn text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white md:text-sm'
 						onClick={() => setExpanded(collapsed)}
 						aria-expanded={!collapsed}
 						data-testid={`${testIdPrefix}-see-all`}

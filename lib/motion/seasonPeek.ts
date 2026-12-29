@@ -1,3 +1,5 @@
+import { statIconSrc } from "@/lib/motion/statIcons";
+
 export type Peek = { label: string; icon: string; total: number; seasons: { season: string; value: number }[] };
 type Want = { key: string; label: string; icon: string; total: number; of: (row: Record<string, unknown>) => number };
 
@@ -43,6 +45,6 @@ export function teamPeeks(rows: Record<string, unknown>[], team: object): Record
 				["Goals", "goalsScored", "goalsScored", "Goals-Icon"],
 				["Clean Sheets", "cleanSheets", "teamCleanSheets", "CleanSheet-Icon"],
 			] as const
-		).map(([key, whole, part, icon]) => ({ key, label: key, icon: `/stat-icons/${icon}.svg`, total: num(all[whole]), of: (row) => num(row[part] ?? row[whole]) })),
+		).map(([key, whole, part, icon]) => ({ key, label: key, icon: statIconSrc(icon, true), total: num(all[whole]), of: (row) => num(row[part] ?? row[whole]) })),
 	);
 }

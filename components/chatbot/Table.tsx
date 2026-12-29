@@ -194,7 +194,7 @@ export default function Table({ visualization }: TableProps) {
 				<div className='mt-3 text-center'>
 					<button
 						onClick={() => setIsExpanded(true)}
-						className='text-yellow-300 hover:text-yellow-200 underline text-sm md:text-base transition-colors cursor-pointer'>
+						className='house-btn text-yellow-300 hover:text-yellow-200 underline text-sm md:text-base transition-colors cursor-pointer'>
 						{allData.length <= expandableLimit 
 							? `Show all ${allData.length}` 
 							: `Show the top ${expandableLimit}`}

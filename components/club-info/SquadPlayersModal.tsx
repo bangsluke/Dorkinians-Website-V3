@@ -184,13 +184,13 @@ export default function SquadPlayersModal({
 						<>
 							{captains.length > 0 && (
 								<div className="bg-gray-800/50 rounded-lg p-4 border border-white/10">
-									<h3 className="text-base font-semibold text-dorkinians-yellow mb-2">Captains</h3>
+									<h3 className="section-title text-base font-semibold text-dorkinians-yellow mb-2">Captains</h3>
 									<div className="text-sm text-gray-300">{captains.join(", ")}</div>
 								</div>
 							)}
 
 							<div className="bg-gray-800/50 rounded-lg p-4 border border-white/10">
-								<h3 className="text-base font-semibold text-dorkinians-yellow mb-4">Squad Players</h3>
+								<h3 className="section-title text-base font-semibold text-dorkinians-yellow mb-4">Squad Players</h3>
 								{players.length > 0 ? (
 									<div className="space-y-3">
 										{sortedAppearanceGroups.map(([appsStr, names]) => {

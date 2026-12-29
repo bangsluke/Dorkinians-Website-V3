@@ -41,9 +41,9 @@ export function Art({ d, h, md = h, w = 336, wide = false, className, style }: {
 function Card({ title, select = false, switcher = false, top = false, gap = "mb-2", children }: { title: string; select?: boolean; switcher?: boolean; /** Starts the second column on wide screens, as it does once loaded. */ top?: boolean; gap?: string; children: ReactNode }) {
 	return (
 		<div className={cn("mb-4 rounded-lg bg-white/10 p-2 backdrop-blur-sm md:break-inside-avoid md:p-4", top ? "md:break-before-column" : "")}>
-			<div className={cn("flex items-center justify-between gap-2", select ? "min-h-[34px]" : switcher ? "min-h-[26px]" : "", gap)}>
-				<h3 className='text-sm font-semibold text-white md:text-base'>{title}</h3>
-				{select ? <Bone height={34} width={152} /> : switcher ? <Bone height={29} width={108} /> : null}
+			<div className={cn("flex items-center justify-between gap-2", select ? "min-h-[44px]" : switcher ? "min-h-[44px]" : "", gap)}>
+				<h3 className='section-title text-sm font-semibold text-white md:text-base'>{title}</h3>
+				{select ? <Bone height={44} width={152} /> : switcher ? <Bone height={44} width={124} /> : null}
 			</div>
 			{children}
 		</div>
@@ -53,7 +53,7 @@ function Card({ title, select = false, switcher = false, top = false, gap = "mb-
 /** Headline boxes: a round icon, a label, a number and its underline. */
 function Tiles({ count, cols = "md:grid-cols-3" }: { count: number; cols?: string }) {
 	return (
-		<div className={cn("grid grid-cols-2 gap-2 md:gap-4", cols)}>
+		<div className={cn("fill-row grid grid-cols-2 gap-2 md:gap-4", cols)}>
 			{times(count, (i) => (
 				<div key={i} className={cn("flex items-center gap-3 rounded-lg bg-white/5 p-2 md:p-3", count === 8 && (i === 4 || i === 5) ? "h-[91px]" : "h-[71px]", count === 8 ? "md:h-[96px]" : "md:h-[75px]")}>
 					<Bone circle height={34} width={34} className='shrink-0' />
@@ -70,7 +70,7 @@ function Tiles({ count, cols = "md:grid-cols-3" }: { count: number; cols?: strin
 /** Small boxes with a label over a number. */
 function Pairs({ count, h = 61, middle = false }: { count: number; h?: number; middle?: boolean }) {
 	return (
-		<div className='mt-3 grid grid-cols-2 gap-2'>
+		<div className='fill-row mt-3 grid grid-cols-2 gap-2'>
 			{times(count, (i) => (
 				<div key={i} className={cn("flex flex-col justify-center rounded-lg bg-white/5 px-3", middle ? "items-center" : "")} style={{ height: h }}>
 					<Bone height={11} width={82} className='mb-2' />
@@ -225,17 +225,42 @@ const RunsSketch = ({ title }: { title: string }) => (
 
 /* ---------- Stats: whole pages, in the order they load ---------- */
 
-function Masonry({ children }: { children: ReactNode }) {
+function Masonry({ top, children }: { top?: ReactNode; children: ReactNode }) {
 	return (
 		<div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4 md:px-4'>
+			{top}
 			<div className='player-stats-masonry'>{children}</div>
 		</div>
 	);
 }
 
+/** All Games: a line of bars for each season, then the button. */
+export const SeasonStripsSketch = () => (
+	<div data-testid='season-strips-sketch'>
+		<Bone height={14} width={250} className='mb-3 mt-1' />
+		<div className='space-y-2'>
+			{times(5, (i) => (
+				<div key={i} className='flex h-14 items-center gap-2 rounded-lg bg-black/20 px-2.5'>
+					<Bone height={34} width={56} className='shrink-0' />
+					<Art d={art.gameBars(i)} w={220} h={44} wide className='min-w-0 flex-1' />
+				</div>
+			))}
+		</div>
+		<Bone height={44} width='100%' className='mt-3' />
+	</div>
+);
+
+const jumpBar = (
+	<div className='mb-3 flex gap-2 overflow-hidden py-1.5 md:hidden'>
+		{[92, 66, 88, 78, 90].map((width) => (
+			<Bone key={width} height={44} width={width} containerClassName='shrink-0' />
+		))}
+	</div>
+);
+
 export function PlayerStatsSketch() {
 	return (
-		<Masonry>
+		<Masonry top={jumpBar}>
 			<div className='player-stats-kpi-form-group md:break-inside-avoid'>
 				<Card title='Key Performance Stats' switcher gap='mb-3'><Tiles count={9} /></Card>
 				<FormCardSketch />
@@ -276,7 +301,7 @@ export function PlayerStatsSketch() {
 				<Pairs count={5} middle />
 			</Card>
 			<RecordingsSketch title='Player Recordings' count={10} />
-			<Card title='All Games'><Bone height={16} width={210} className='mx-auto mt-3' /></Card>
+			<Card title='All Games' gap='mb-3'><SeasonStripsSketch /></Card>
 			<Card title='Streaks'>
 				<div className='grid grid-cols-2 gap-2 md:grid-cols-4'>
 					{times(11, (i) => (
@@ -308,7 +333,7 @@ export function TeamStatsSketch() {
 			<Card title='Formations Used' gap='mb-4'><Art d={art.formations()} h={315} wide /></Card>
 			<Card title='Goals Scored vs Conceded'><Art d={art.goalsFor()} h={132} md={110} wide /></Card>
 			<Card title='Home vs Away Performance'><Art d={art.gauge()} h={130} md={119} /></Card>
-			<Card title='Key Team Stats' gap='mb-3'><Tiles count={8} cols='md:grid-cols-4' /></Card>
+			<Card title='Key Team Stats' gap='mb-3'><Tiles count={8} /></Card>
 			<TopFiveSketch />
 			<PeopleSketch />
 			<RecordingsSketch title='Team Recordings' />
@@ -321,9 +346,9 @@ export function TeamStatsSketch() {
 export function TeamCompareSketch() {
 	return (
 		<Card title='Team Comparison'>
-			<div className='mb-1 flex h-[70px] flex-wrap content-center items-center justify-center gap-x-4 gap-y-3 rounded-lg bg-white/25 px-4'>
+			<div className='mb-3 flex flex-wrap justify-center gap-2'>
 				{times(8, (i) => (
-					<Bone key={i} height={13} width={56} />
+					<Bone key={i} height={44} width={98} className='rounded-full' />
 				))}
 			</div>
 			<RadarArt />
@@ -411,7 +436,7 @@ export function PodiumSketch({ podium = true }: { podium?: boolean }) {
 
 /* ---------- Club information ---------- */
 
-const Dropdown = ({ w = 224, h = 32 }: { w?: number; h?: number }) => <Bone height={h} width={w} className='mx-auto mb-6' />;
+const Dropdown = ({ w = 224, h = 44 }: { w?: number; h?: number }) => <Bone height={h} width={w} className='mx-auto mb-6' />;
 export { Dropdown as DropdownSketch };
 
 export const CaptainsSketch = () => (
@@ -516,7 +541,7 @@ export const RecordsSketch = () => (
 );
 export const LeagueTableSketch = () => (
 	<div className='w-full' data-testid='league-sketch'>
-		<Bone height={20} width={74} className='mx-auto mb-3 mt-2' />
+		<Bone height={20} width={74} className='mb-3 mt-2' />
 		<Bone height={14} width={128} className='mx-auto mb-2' />
 		<Bone height={14} width={164} className='mx-auto mb-4' />
 		<div className='overflow-hidden rounded-lg bg-white/10'>
@@ -546,15 +571,22 @@ export const LatestResultSketch = () => (
 /* ---------- Pop-ups ---------- */
 
 export const SquadSketch = () => (
-	<div className='sc-squad' data-testid='squad-sketch'>
+	<div data-testid='squad-sketch'>
+	<div className='mo-sorts'>
+		{times(3, (i) => (
+			<Bone key={i} height={44} width={160} className='min-w-0 flex-1 rounded-full' />
+		))}
+	</div>
+	<div className='sc-squad'>
 		{times(16, (i) => (
-			<div key={i} className='flex min-h-[168px] flex-col items-center gap-2 rounded-[9px] border-2 border-white/30 bg-white/5 px-1 pt-2.5'>
+			<div key={i} className='flex min-h-[168px] flex-col items-center gap-2 rounded-lg border-2 border-white/30 bg-white/5 px-1 pt-2.5'>
 				<Art d={art.captain()} w={52} h={52} className='w-[52px]' />
 				<Bone height={12} width={48} />
 				<Bone height={12} width={36} />
 				<Bone height={13} width={52} className='mt-3' />
 			</div>
 		))}
+	</div>
 	</div>
 );
 export const LineupSketch = () => (
@@ -692,12 +724,12 @@ const clubPage = (title: string, body: ReactNode): ReactNode => (
 const toggle = <Bone height={14} width={136} className='mx-auto mb-3 lg:hidden' />;
 const PAGES: Record<string, ReactNode> = {
 	"player-stats": statsPage("Player Stats", <><Bone height={120} width={120} className='mx-auto mb-3' />{toggle}</>, <PlayerStatsSketch />),
-	"team-stats": statsPage("Team Stats", <><Dropdown w={144} h={34} />{toggle}</>, <TeamStatsSketch />),
+	"team-stats": statsPage("Team Stats", <><Dropdown w={144} />{toggle}</>, <TeamStatsSketch />),
 	"club-stats": statsPage("Club Stats", toggle, <ClubStatsSketch />),
 	comparison: statsPage("Player Comparison", null, null),
 	"league-information": clubPage("League Information", <><Dropdown w={320} h={44} /><LeagueTableSketch /></>),
 	"club-awards": clubPage("Club Captains and Awards", <div className='rounded-lg bg-white/10 p-3'><Dropdown /><CaptainsSketch /></div>),
-	"players-of-month": clubPage("Players of the Month", <><Dropdown w={330} h={32} /><div className='rounded-lg bg-white/10 p-2'><PodiumSketch /></div></>),
+	"players-of-month": clubPage("Players of the Month", <><Dropdown w={330} /><div className='rounded-lg bg-white/10 p-2'><PodiumSketch /></div></>),
 };
 
 export const hasPageSketch = (page: string): boolean => page in PAGES;

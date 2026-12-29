@@ -138,15 +138,15 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 		<div className={embedded ? "rounded-lg bg-white/10 backdrop-blur-sm p-3 md:p-4" : "h-full flex flex-col overflow-hidden"}>
 			<div className={embedded ? "md:max-w-2xl md:mx-auto w-full" : "flex-shrink-0 p-2 md:p-4 md:max-w-2xl md:mx-auto w-full"}>
 				{embedded ? (
-					<h3 className='text-lg md:text-xl font-semibold text-white mb-3 text-center'>Club Captains</h3>
+					<h3 className='section-title text-lg md:text-xl font-semibold text-white mb-3 text-center'>Club Captains</h3>
 				) : (
-					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Captains</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Captains</h2>
 				)}
 
 				<div className='mb-6'>
 					{loading || seasons.length === 0 ? (
 						<div className='w-full max-w-[14rem] mx-auto'>
-							<Skeleton height={matchday ? 32 : 48} className='rounded-md' />
+							<Skeleton height={matchday ? 44 : 48} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox

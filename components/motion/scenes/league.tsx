@@ -7,6 +7,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import { Burst, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
 import { useMotionOn } from "@/lib/motion/preference";
+import { RESULT_COLOURS } from "@/lib/motion/resultColours";
 import { useEncore } from "@/lib/motion/useEncore";
 
 export type SeasonGame = { fixtureId?: string; opposition?: string; result: string; dorkiniansGoals: number; conceded: number; compType?: string };
@@ -29,8 +30,6 @@ export function bestUnbeaten(games: Pick<SeasonGame, "result">[]): number {
 	return best;
 }
 
-const TONE = { W: "#43c55e", D: "#737a86", L: "#e5484d" };
-
 /* ---------- A latest result as a TV score graphic ---------- */
 
 export function BroadcastScore({ team, opposition, ours, theirs, result, scorers, playKey }: { team: string; opposition: string; ours: number; theirs: number; result: string; scorers: string; playKey: string }) {
@@ -38,7 +37,7 @@ export function BroadcastScore({ team, opposition, ours, theirs, result, scorers
 	const word = { W: "WIN", D: "DRAW", L: "LOSS" }[outcome];
 	return (
 		<Reveal playKey={`broadcast:${playKey}`} length={2600} className='sc-tv'>
-			<p className='sc-tv-chip' style={{ background: TONE[outcome] }}>
+			<p className='sc-tv-chip' style={{ background: RESULT_COLOURS[outcome], color: outcome === "L" ? "#fff" : undefined }}>
 				{word}
 			</p>
 			<div className='sc-tv-bar sc-tv-us'>
@@ -77,7 +76,8 @@ export function SeasonTiles({ games, playKey, onPick }: { games: SeasonGame[]; p
 					<button
 						key={g.fixtureId || i}
 						type='button'
-						style={step(i, { background: TONE[g.o] })}
+						data-o={g.o}
+						style={step(i, { background: RESULT_COLOURS[g.o] })}
 						aria-label={`${{ W: "Won", D: "Drew", L: "Lost" }[g.o]} ${g.dorkiniansGoals}-${g.conceded} against ${g.opposition || "unknown"}, show this game`}
 						onClick={() => g.fixtureId && onPick(g.fixtureId)}>
 						<b>{g.o}</b>
@@ -89,7 +89,7 @@ export function SeasonTiles({ games, playKey, onPick }: { games: SeasonGame[]; p
 				{(["W", "D", "L"] as const).map((o) => {
 					const t = tally(o);
 					return (
-						<div key={o} className='border-t-4 pt-2' style={{ borderColor: TONE[o] }}>
+						<div key={o} className='border-t-4 pt-2' style={{ borderColor: RESULT_COLOURS[o] }}>
 							<StepCount className='sc-big text-5xl leading-none' value={String(t.value)} steps={t.steps} start={150} gap={gap} />
 							<p className='mt-1 text-sm'>{{ W: "Won", D: "Drawn", L: "Lost" }[o]}</p>
 						</div>

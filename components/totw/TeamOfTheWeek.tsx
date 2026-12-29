@@ -1049,7 +1049,7 @@ export default function TeamOfTheWeek() {
 			{/* Header */}
 			<div className='text-center mb-3 flex items-center justify-center gap-2'>
 				<h1 
-					className='text-xl md:text-2xl font-bold text-dorkinians-yellow'
+					className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow'
 				>
 					{loading ? "Team of the Week" : isAllTimeSelected ? "Team of All Time" : isSeasonTOTWSelected ? "Team of the Season" : "Team of the Week"}
 				</h1>
@@ -1338,15 +1338,15 @@ export default function TeamOfTheWeek() {
 										<div 
 											className='bg-green-600 text-white rounded text-center' 
 											style={{ 
-												backgroundColor: 'rgba(28, 136, 65, 0.95)',
-												width: `${dimensions.width}px`,
-												minWidth: `${dimensions.width}px`,
-												maxWidth: `${dimensions.width}px`,
+												backgroundColor: matchday ? 'rgba(6, 32, 15, 0.82)' : 'rgba(28, 136, 65, 0.95)',
+												width: `${dimensions.width - (matchday ? 4 : 0)}px`,
+												minWidth: `${dimensions.width - (matchday ? 4 : 0)}px`,
+												maxWidth: `${dimensions.width - (matchday ? 4 : 0)}px`,
 												height: `${dimensions.height}px`,
 												overflow: 'hidden',
 												wordWrap: 'break-word',
-												paddingLeft: '6px',
-												paddingRight: '6px',
+												paddingLeft: matchday ? '3px' : '6px',
+												paddingRight: matchday ? '3px' : '6px',
 												paddingTop: '4px',
 												paddingBottom: '4px',
 												display: 'flex',
@@ -1355,9 +1355,10 @@ export default function TeamOfTheWeek() {
 												alignItems: 'center',
 											}}
 										>
-											<div className='whitespace-nowrap leading-tight text-[0.625rem] overflow-hidden'>
+											<div className={matchday ? "w-full truncate text-xs leading-tight" : "whitespace-nowrap leading-tight text-[0.625rem] overflow-hidden"}>
 												{(() => {
 													const formattedName = formatPlayerName(player.name);
+													if (matchday) return formattedName;
 													// For 4-player rows, truncate to 11 characters with ".."
 													if (rowData && rowData.playerCount === 4 && formattedName.length > 11) {
 														return formattedName.substring(0, 11) + "..";
@@ -1398,7 +1399,7 @@ export default function TeamOfTheWeek() {
 					{/* Previous 10 weeks score strip (Feature 15) - right column on lg, full width below on smaller screens */}
 					{showPreviousWeeksStrip && (
 						<div id='totw-previous-weeks-strip' data-testid='totw-previous-weeks-strip' className='mb-6 lg:mb-0 min-w-0 mt-2 lg:mt-0'>
-							<h3 className='text-center lg:text-left text-gray-200 font-semibold text-xs md:text-sm mb-2'>Previous 10 Weeks</h3>
+							<h3 className='section-title text-center lg:text-left text-gray-200 font-semibold text-xs md:text-sm mb-2'>Previous 10 Weeks</h3>
 							<Reveal
 								playKey={`totw-strip:${previousTenWeeks.map((w) => `${w.week}-${w.totwScore}`).join("/")}`}
 								length={flapEnd(previousTenWeeks.length) + 900}
@@ -1419,7 +1420,7 @@ export default function TeamOfTheWeek() {
 										<p className='text-sm md:text-base lg:text-sm font-semibold text-dorkinians-yellow leading-tight'>
 											{matchday ? <FlapScore value={Math.round(Number(weekItem.totwScore || 0))} index={weekIndex} /> : Math.round(Number(weekItem.totwScore || 0))}
 										</p>
-										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{weekItem.dateLookup || ""}</p>
+										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{matchday ? (weekItem.dateLookup ?? "").replace(/^\(?W\/C\s*|\)$/g, "") : weekItem.dateLookup || ""}</p>
 										{matchday && weekItem === bestPreviousWeek ? <Burst at={flapEnd(previousTenWeeks.length) + 120} count={36} speed={420} /> : null}
 									</button>
 								))}

@@ -194,9 +194,12 @@ function ClimbLine({ finishes }: { finishes: SeasonFinish[] }) {
 			{finishes.map((f, i) => (
 				<g key={f.season}>
 					<circle className='sc-climb-dot' cx={x(i)} cy={y(f.position)} r={f.position === 1 ? 7 : 4} fill={f.position === 1 ? "#f9ed32" : "#fff"} stroke='#0c2314' strokeWidth='1.5' />
-					<text x={x(i)} y={H - 4} textAnchor='middle'>
-						{f.season.slice(2)}
-					</text>
+					{/* Every other season once they would run into each other, always with the latest */}
+					{finishes.length < 7 || (finishes.length - 1 - i) % 2 === 0 ? (
+						<text x={x(i)} y={H - 4} textAnchor='middle'>
+							{f.season.slice(2)}
+						</text>
+					) : null}
 				</g>
 			))}
 			<g className='sc-climb-crest' style={{ transform: `translate(${last.x}px, ${last.y}px)` }}>
@@ -215,7 +218,7 @@ export function SeasonClimb({ finishes, team }: { finishes: SeasonFinish[]; team
 	const titles = finishes.filter((f) => f.position === 1);
 	return (
 		<Reveal playKey={`climb:${team}:${finishes.length}`} length={3400} className='mt-6'>
-			<h4 className='text-white font-semibold text-xs md:text-sm'>Season by season</h4>
+			<h4 className='sub-title text-white font-semibold text-xs md:text-sm'>Season by season</h4>
 			<p className='mb-2 text-xs text-white/60'>Where the {team} finished each year, in whichever division they were in</p>
 			<ClimbLine finishes={finishes} />
 			{titles.length > 0 ? (

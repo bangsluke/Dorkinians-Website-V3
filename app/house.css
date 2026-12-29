@@ -1,0 +1,98 @@
+/*
+ * The house style, written down once. Every page uses it, so pages look like one site. It is only for devices that
+ * have the matchday look (see MotionRoot), and it wins over the utility classes because it is not in a layer.
+ *
+ *   Page title        20px bold, club yellow, in the middle        .page-title
+ *   Section title     16px semibold, white, on the left            .section-title
+ *   Smaller title     14px semibold, white, on the left            .sub-title
+ *   Smallest text     12px, anywhere
+ *   Buttons           44px tall, 14px corners, 14px semibold       .house-btn, the shared Button, .house-seg
+ *   Drop-downs        the same size as buttons
+ *   Pills to choose   44px tall and round                          .house-pill
+ *   Cards and boxes   8px corners
+ *   Results           green won, gold drew, grey lost              --won --drew --lost, and lib/motion/resultColours.ts
+ *   Yellow            your best, your place, or something to tap
+ *   Engraved letters  plaques and honours only
+ *
+ * Wrapped keeps its own bold look (.own-look), and Settings is plain on purpose.
+ */
+:root { --won: #23a94f; --drew: #c9b93a; --lost: #76817c; }
+
+/* ---------- Titles ---------- */
+html[data-matchday="true"] .page-title { font-size: 20px; line-height: 30px; font-weight: 700; text-align: center; }
+html[data-matchday="true"] .section-title { font-size: 16px; line-height: 24px; font-weight: 600; text-align: left; color: #fff; }
+html[data-matchday="true"] .sub-title { font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; color: #fff; }
+
+/* ---------- Nothing smaller than 12px ---------- */
+@media (max-width: 767px) {
+	html[data-matchday="true"] :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[0.6"], [class*="text-[0.7rem]"]):not(.own-look *, [data-own-look] *) { font-size: 12px; line-height: 1.3; }
+}
+@media (min-width: 768px) {
+	html[data-matchday="true"] :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[0.6"], [class*="text-[0.7rem]"]):not([class*="md:text-"], .own-look *, [data-own-look] *) { font-size: 12px; line-height: 1.3; }
+	html[data-matchday="true"] :is([class*="md:text-[0.7rem]"], [class*="md:text-[10px]"], [class*="md:text-[11px]"], [class*="lg:text-[10px]"]):not(.own-look *) { font-size: 12px; line-height: 1.3; }
+}
+html[data-matchday="true"] svg text:is([font-size="9"], [font-size="10"], [font-size="11"]):not(.own-look *) { font-size: 12px; }
+
+/* ---------- Buttons, drop-downs and pills ---------- */
+html[data-matchday="true"] .house-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; max-width: 100%; min-height: 44px; margin-inline: auto; padding: 0 18px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 14px; background: none; color: #fff; font-size: 14px; line-height: 20px; font-weight: 600; text-align: center; text-decoration: none; }
+html[data-matchday="true"] .house-btn:hover { border-color: #f9ed32; color: #f9ed32; }
+html[data-matchday="true"] .house-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+html[data-matchday="true"] .house-btns > .house-btn { margin-inline: 0; }
+html[data-matchday="true"] .house-seg { min-height: 44px; border-radius: 14px; }
+html[data-matchday="true"] .house-seg.house-seg > button[class] { min-width: 52px; padding: 0 12px; font-size: 14px; }
+html[data-matchday="true"] button.dark-dropdown[aria-haspopup="listbox"] { min-height: 44px; padding: 0 34px 0 14px; border-radius: 14px; font-size: 14px; line-height: 20px; }
+html[data-matchday="true"] .dark-dropdown[role="listbox"] { font-size: 14px; line-height: 20px; }
+html[data-matchday="true"] .dark-dropdown[role="listbox"] > [role="option"] { min-height: 44px; }
+.house-pill { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 15px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); color: #fff; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+html[data-matchday="true"] :is(.house-solid, .house-size:not(.rounded-full, .own-look *, [data-own-look] *)) { min-height: 44px; border-radius: 14px; }
+.house-pill[aria-pressed="true"], .house-pill[aria-current="location"]:not(.mo-jump *) { background: #f9ed32; box-shadow: none; color: #111; }
+
+/* ---------- Cards and boxes ---------- */
+html[data-matchday="true"] :is([class~="rounded-md"], [class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"]):not(button, a, input, textarea, select, .dark-dropdown, .own-look, .own-look *, [data-own-look] *) { border-radius: 8px; }
+
+/* ---------- Results ---------- */
+.res-W { background: var(--won); color: #fff; }
+.res-D { background: var(--drew); color: #111; }
+.res-L { background: var(--lost); color: #fff; }
+
+/* ---------- Numbers: the site's own lettering, in columns that line up ---------- */
+html[data-matchday="true"] .font-mono:not([data-own-look] *) { font-family: inherit; font-variant-numeric: tabular-nums; }
+html[data-matchday="true"] td.font-mono { font-weight: 600; }
+
+/* ---------- Recordings: room for a 12px date on a phone ---------- */
+@media (max-width: 639px) {
+	html[data-matchday="true"] col.rec-date { width: 3.9rem; }
+	html[data-matchday="true"] col.rec-team { width: 2.65rem; }
+}
+
+@media (min-width: 640px) {
+	html[data-matchday="true"] col.rec-date { width: 5.7rem; }
+	html[data-matchday="true"] col.rec-team { width: 3.7rem; }
+	html[data-matchday="true"] col.rec-loc { width: 3.7rem; }
+	html[data-matchday="true"] col.rec-comp { width: 4.5rem; }
+	html[data-matchday="true"] col.rec-opp { width: auto; }
+	html[data-matchday="true"] col.rec-res { width: 4rem; }
+	html[data-matchday="true"] col.rec-watch { width: 4.6rem; }
+	html[data-matchday="true"] table .rec-long { display: none; }
+}
+
+/* ---------- An odd box out fills its row, rather than leaving a gap (a season chart may be open after it) ---------- */
+@media (max-width: 639px) {
+	html[data-matchday="true"] :is(.grid-cols-2:is(.mo-kpis, .fill-row), .sc-tiles) > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+	html[data-matchday="true"] .grid-cols-2:is(.mo-kpis, .fill-row):not([class*="sm:grid-cols-"]) > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+	html[data-matchday="true"] [class*="sm:grid-cols-3"].fill-row > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+	html[data-matchday="true"] [class*="sm:grid-cols-3"].fill-row > :last-child:nth-child(3n + 2) { grid-column: span 2; }
+}
+@media (min-width: 640px) {
+	html[data-matchday="true"] .sc-tiles > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+	html[data-matchday="true"] [class*="sm:grid-cols-2"].mo-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+	html[data-matchday="true"] [class*="md:grid-cols-2"].mo-kpis > :nth-child(odd):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+	html[data-matchday="true"] [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(3n + 1):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: 1 / -1; }
+	html[data-matchday="true"] [class*="md:grid-cols-3"]:is(.mo-kpis, .fill-row) > :nth-child(3n + 2):is(:last-child, :has(+ .mo-peek:last-child)):not(.mo-peek) { grid-column: span 2; }
+}

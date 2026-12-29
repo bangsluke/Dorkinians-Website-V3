@@ -37,7 +37,7 @@ export default function UsefulLinks() {
 
 	return (
 		<div className='flex w-full flex-col px-3 py-2 pb-6 md:px-4 md:py-4 lg:px-6'>
-			<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 md:mb-6 text-center'>Useful Links</h2>
+			<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 md:mb-6 text-center'>Useful Links</h2>
 
 			<div className='grid grid-cols-1 gap-6 pb-4 pr-2 lg:grid-cols-2 lg:gap-8'>
 				{categoryOrder.map((category, categoryIndex) => {
@@ -51,7 +51,7 @@ export default function UsefulLinks() {
 							animate={{ opacity: 1, y: 0 }}
 							transition={{ delay: categoryIndex * 0.1 }}
 							className='space-y-4'>
-							<h3 className='text-base md:text-lg font-semibold text-yellow-300 border-b border-yellow-400/30 pb-2'>
+							<h3 className='section-title text-base md:text-lg font-semibold text-yellow-300 border-b border-yellow-400/30 pb-2'>
 								{categoryLabels[category as keyof typeof categoryLabels]}
 							</h3>
 
@@ -87,7 +87,7 @@ export default function UsefulLinks() {
 										<LinkKick kicked={kicked?.id === String(link.id) ? kicked.count : 0}>
 										<div className='relative flex items-start justify-between'>
 											<div className='flex-1'>
-												<h4 className='text-sm md:text-base font-medium text-white group-hover:text-yellow-300 transition-colors'>{link.title}</h4>
+												<h4 className='sub-title text-sm md:text-base font-medium text-white group-hover:text-yellow-300 transition-colors'>{link.title}</h4>
 												<p className='text-xs md:text-sm text-yellow-100 mt-1'>{link.description}</p>
 											</div>
 											<svg

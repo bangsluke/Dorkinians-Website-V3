@@ -136,11 +136,11 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 	return (
 		<div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6">
 			<div className='mb-4 flex min-h-7 items-center justify-between gap-3'>
-				<h3 className="text-white font-semibold text-sm md:text-base">Opposition Performance</h3>
+				<h3 className="section-title text-white font-semibold text-sm md:text-base">Opposition Performance</h3>
 				{best && !showBest ? (
 					<button
 						type='button'
-						className='text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white'
+						className='house-btn shrink-0 text-xs font-medium text-dorkinians-yellow underline decoration-dorkinians-yellow/50 underline-offset-2 hover:text-white'
 						onClick={() => {
 							setAgain(true);
 							setCleared(null);

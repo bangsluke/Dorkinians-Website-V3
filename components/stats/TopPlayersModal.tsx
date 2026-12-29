@@ -260,7 +260,7 @@ export default function TopPlayersModal({
 						<button
 							type='button'
 							onClick={() => setShowAllPlayers(true)}
-							className='text-white underline text-sm hover:text-white/80 min-h-[44px] px-4'>
+							className='house-btn text-white underline text-sm hover:text-white/80 min-h-[44px] px-4'>
 							Show all players
 							{typeof totalCount === "number" ? ` (${totalCount})` : ""}
 						</button>

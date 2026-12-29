@@ -1139,7 +1139,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 
 	return (
 		<div
-			className='relative h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-[100dvw] overflow-x-hidden overflow-y-hidden overscroll-x-none flex flex-col text-white px-4 py-6 md:py-10 touch-pan-y bg-[#12180e] bg-[radial-gradient(ellipse_100%_70%_at_50%_-5%,rgba(72,92,48,0.45)_0%,transparent_55%),linear-gradient(180deg,#1a2212_0%,#0f140c_50%,#1a2212_100%)]'
+			className='own-look relative h-[100dvh] max-h-[100dvh] min-h-0 w-full max-w-[100dvw] overflow-x-hidden overflow-y-hidden overscroll-x-none flex flex-col text-white px-4 py-6 md:py-10 touch-pan-y bg-[#12180e] bg-[radial-gradient(ellipse_100%_70%_at_50%_-5%,rgba(72,92,48,0.45)_0%,transparent_55%),linear-gradient(180deg,#1a2212_0%,#0f140c_50%,#1a2212_100%)]'
 			data-testid='wrapped-page'>
 			<header className='max-w-xl mx-auto w-full mb-6 shrink-0 relative pr-14 sm:pr-24'>
 				<Link

@@ -346,7 +346,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 	if (error) {
 		return (
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 mb-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Recent Form</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Recent Form</h3>
 				<p className='text-white/70 text-xs md:text-sm'>{error}</p>
 			</div>
 		);
@@ -356,10 +356,10 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 mb-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Recent Form</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Recent Form</h3>
 			<button
 				onClick={() => setShowDetailBoxes(!showDetailBoxes)}
-				className='text-white/70 hover:text-white text-xs md:text-sm mb-2 underline cursor-pointer w-full text-center'
+				className='house-btn text-white/70 hover:text-white text-xs md:text-sm mb-2 underline cursor-pointer w-full text-center'
 			>
 				{matchday ? (showDetailBoxes ? "Hide details" : "Show details") : showDetailBoxes ? 'Hide detail boxes' : 'Show detail boxes'}
 			</button>
@@ -367,7 +367,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 				<FormBoxes
 					playKey={`form:${boxesToShow.map((f) => f?.result ?? "-").join("")}`}
 					open={showDetailBoxes}
-					boxes={boxesToShow.map((f) => (f?.result ? { ...f, colour: getBoxColor(f.result) } : null))}
+					boxes={boxesToShow.map((f) => (f?.result ? { ...f, colour: `res-${f.result}` } : null))}
 					boxProps={(index) => ({
 						ref: (el) => {
 							boxRefs.current[index] = el;

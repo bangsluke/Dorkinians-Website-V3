@@ -939,7 +939,7 @@ export default function Calendar({ visualization }: CalendarProps) {
 															style={{
 																left: `${left}px`,
 																width: `${width}px`,
-																fontSize: '10px',
+																fontSize: matchday ? '12px' : '10px',
 															}}>
 															{label.month}
 														</div>
@@ -987,7 +987,7 @@ export default function Calendar({ visualization }: CalendarProps) {
 				<div className='mt-4 text-center'>
 					<button
 						onClick={() => setShowFullCalendar(!showFullCalendar)}
-						className='text-sm text-yellow-300 hover:text-yellow-200 cursor-pointer underline transition-colors'>
+						className='house-btn text-sm text-yellow-300 hover:text-yellow-200 cursor-pointer underline transition-colors'>
 						{showFullCalendar ? 'Hide full calendar' : 'Show full calendar'}
 					</button>
 				</div>

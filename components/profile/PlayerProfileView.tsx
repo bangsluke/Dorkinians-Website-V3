@@ -17,7 +17,7 @@ import { useKeepInViewport } from "@/lib/hooks/useKeepInViewport";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import Skeleton from "@/components/skeletons/Bone";
 import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
-import { profileSlugToPlayerName } from "@/lib/profile/slug";
+import { profileSlugToPlayerName, properName } from "@/lib/profile/slug";
 import { generatePageCacheKey } from "@/lib/utils/pageCache";
 import { pickDefaultCalendarYear, wrappedFriendliesQuery } from "@/lib/wrapped/periodFilter";
 import ShareStatsButton, { ShareStatsDialogHost } from "@/components/stats/share/ShareStatsButton";
@@ -238,6 +238,8 @@ export default function PlayerProfileView({
 	}, [pastSeasonsOpen]);
 
 	const matchday = useMatchday();
+	// The address holds the name in small letters. Everything is looked up by that; people see it written properly.
+	const displayName = !matchday || !playerName ? playerName : properName(playerData?.playerName?.toLowerCase() === playerName.toLowerCase() ? playerData.playerName : playerName);
 	const friendliesToggleReleased = useFeatureRelease("wrappedFriendliesToggle");
 	const [includeWrappedFriendlies, setIncludeWrappedFriendlies] = useState(false);
 	const withWrappedFriendlies = useCallback(
@@ -502,8 +504,8 @@ export default function PlayerProfileView({
 				className={`mx-auto w-full max-w-5xl space-y-4 ${showPastWrappedFooter ? "" : "pb-6 md:pb-8"}`}>
 				<div className='flex flex-col items-center justify-center text-center gap-2'>
 					<div className='flex items-center justify-center space-x-2 md:space-x-3'>
-						<h1 className='text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
-							Profile{playerName ? ` - ${playerName}` : ""}
+						<h1 className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
+							Profile{displayName ? ` - ${displayName}` : ""}
 						</h1>
 						{playerName ? (
 							<HoverTooltip content='Edit player selection'>
@@ -568,7 +570,7 @@ export default function PlayerProfileView({
 											{calendarWrappedYear} Wrapped
 										</h3>
 										<p className='mt-1 text-white/90 text-sm leading-relaxed'>
-											View {playerName ? <span className='font-medium text-white'>{playerName}</span> : null}
+											View {displayName ? <span className='font-medium text-white'>{displayName}</span> : null}
 											{playerName ? "’s " : null}
 											<span className='font-medium text-white'>{calendarWrappedYear} </span>
 											story: every game from January to December.
@@ -623,7 +625,7 @@ export default function PlayerProfileView({
 										Season Wrapped
 									</h3>
 									<p className='mt-1 text-white/90 text-sm leading-relaxed'>
-										View {playerName ? <span className='font-medium text-white'>{playerName}</span> : null}
+										View {displayName ? <span className='font-medium text-white'>{displayName}</span> : null}
 										{playerName ? "’s " : null}
 										{wrappedSelectedSeason ? (
 											<span className='font-medium text-white'>{wrappedSelectedSeason} </span>
@@ -737,15 +739,15 @@ export default function PlayerProfileView({
 						<div
 							className='relative z-10 rounded-lg bg-white/10 backdrop-blur-sm p-4'
 							data-testid='player-profile-headline-stats'>
-							<h3 className='text-white font-semibold text-sm md:text-base'>Headline Stats</h3>
+							<h3 className='section-title text-white font-semibold text-sm md:text-base'>Headline Stats</h3>
 							<StatTiles playKey={`profile:${playerName}:${playerData?.appearances}`} className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2'>
-								<HeadlineStat label='Appearances' value={playerData?.appearances ?? 0} />
+								<HeadlineStat label={matchday ? "Apps" : "Appearances"} value={playerData?.appearances ?? 0} />
 								<HeadlineStat label='Goals' value={playerData?.allGoalsScored ?? 0} />
 								<HeadlineStat label='Assists' value={playerData?.assists ?? 0} />
-								<HeadlineStat label='Minutes' value={playerData?.minutes ?? 0} />
+								<HeadlineStat label={matchday ? "Mins" : "Minutes"} value={playerData?.minutes ?? 0} />
 								<HeadlineStat label='MoM' value={playerData?.mom ?? 0} />
 								<HeadlineStat label='Fantasy points' value={playerData?.fantasyPoints ?? 0} />
-								<HeadlineStat label='Avg rating' value={playerData?.averageMatchRating ?? "-"} />
+								<HeadlineStat label={matchday ? "Avg Rtg" : "Avg rating"} value={playerData?.averageMatchRating ?? "-"} />
 								<HeadlineStat label='Teams played for' value={playerData?.numberTeamsPlayedFor ?? 0} />
 							</StatTiles>
 						</div>
@@ -762,7 +764,7 @@ export default function PlayerProfileView({
 								id='player-profile-milestone-badges'
 								data-testid='player-profile-milestones'
 								className='rounded-lg bg-white/10 backdrop-blur-sm p-4'>
-								<h3 className='text-white font-semibold text-sm md:text-base'>Achievement Badges</h3>
+								<h3 className='section-title text-white font-semibold text-sm md:text-base'>Achievement Badges</h3>
 								{isLoadingBadges ? (
 									<Sketch as={<BadgesSketch />} old={<>
 										<div className='mt-3 rounded-xl border border-white/10 bg-black/15 p-3 mb-3'>
@@ -828,10 +830,10 @@ export default function PlayerProfileView({
 							<div className='pt-8 pb-12 text-center border-t border-white/10 mt-6 flex flex-col items-center gap-3'>
 								{matchday ? (
 									<>
-										<h4 className='text-sm font-semibold text-white' data-testid='player-profile-see-past-seasons-wrapped'>
+										<h4 className='sub-title text-sm font-semibold text-white' data-testid='player-profile-see-past-seasons-wrapped'>
 											Past seasons wrapped
 										</h4>
-										<SeasonShelf seasons={pastWrappedSeasons} name={playerName ?? ""} hrefFor={(s) => `/wrapped/${wrappedSlug}?season=${encodeURIComponent(s)}`} />
+										<SeasonShelf seasons={pastWrappedSeasons} name={displayName ?? ""} hrefFor={(s) => `/wrapped/${wrappedSlug}?season=${encodeURIComponent(s)}`} />
 										<p className='max-w-sm text-xs leading-relaxed text-white/60'>Tap a season to pull it out, then open it.</p>
 									</>
 								) : (
@@ -926,9 +928,10 @@ const WRAPPED_BOX =
 const WRAPPED_BOX_TICKET = "relative z-30 overflow-visible rounded-xl border border-[#E8C547]/40 bg-[#12180e]/80 px-3 pb-4 pt-5 md:p-5 shadow-lg shadow-black/30 isolate [&_h3]:mt-4 [&_img]:hidden";
 
 function HeadlineStat({ label, value }: { label: string; value: number | string }) {
+	const matchday = useMatchday();
 	return (
 		<div className='rounded-md border border-white/10 bg-black/15 p-2'>
-			<p className='text-[11px] uppercase tracking-wide text-white/60'>{label}</p>
+			<p className={matchday ? "text-sm text-white/70" : "text-[11px] uppercase tracking-wide text-white/60"}>{label}</p>
 			<p className='text-lg font-semibold text-white'><RollingNumber value={typeof value === "number" ? value.toLocaleString() : value} /></p>
 		</div>
 	);

@@ -55,7 +55,7 @@ html[data-motion="full"] .mo-sketch path { animation: mo-sketch 2.4s ease-in-out
 /* ---------- Tap a number to open its seasons ---------- */
 .mo-peekable { position: relative; cursor: pointer; }
 .mo-peekable::after { content: ""; position: absolute; right: 7px; bottom: 7px; width: 13px; height: 11px; background: linear-gradient(#f9ed32, #f9ed32) 0 100% / 3px 5px no-repeat, linear-gradient(#f9ed32, #f9ed32) 5px 100% / 3px 11px no-repeat, linear-gradient(#f9ed32, #f9ed32) 10px 100% / 3px 7px no-repeat; opacity: 0.75; }
-.mo-peek { position: absolute; z-index: 5; display: flex; flex-direction: column; overflow: hidden; padding: 12px; border: 2px solid #f9ed32; border-radius: 10px; background: #0b130e; color: #fff; text-align: left; cursor: pointer; }
+.mo-peek { position: absolute; z-index: 5; display: flex; flex-direction: column; overflow: hidden; padding: 12px; border: 2px solid #f9ed32; border-radius: 8px; background: #0b130e; color: #fff; text-align: left; cursor: pointer; }
 .mo-peek-bars { display: flex; flex: 1; align-items: flex-end; gap: 5px; min-height: 0; margin-top: 10px; }
 .mo-peek-bars > span { display: flex; flex: 1 1 0; flex-direction: column; justify-content: flex-end; min-width: 0; height: 100%; text-align: center; font-size: 11px; line-height: 1.5; }
 .mo-peek-bars i { display: block; flex-shrink: 1; min-height: 2px; border-radius: 4px 4px 0 0; background: #dfe6e0; transform-origin: 50% 100%; }
@@ -74,7 +74,7 @@ html[data-motion="full"] :is(.mo-unfold[data-open="true"] > *, .mo-unfolded[data
 .mo-card { width: min(100%, 290px); padding: 30px 22px 20px; border-radius: 16px; background: #f9ed32; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); color: #0f0f0f; text-align: center; }
 .mo-card h2 { font-size: 32px; line-height: 1.02; }
 .mo-card p { margin: 14px 0 24px; font-size: 15px; font-weight: 500; line-height: 1.45; }
-.mo-card button { display: block; width: 100%; min-height: 46px; border-radius: 10px; font-weight: 700; }
+.mo-card button { display: block; width: 100%; min-height: 46px; border-radius: 14px; font-weight: 700; }
 .mo-card button:focus-visible { outline: 3px solid #1c8841; outline-offset: 2px; }
 html[data-motion="full"] .mo-card { animation: mo-card-flick 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes mo-card-flick { from { transform: translateY(70vh) rotate(-38deg) scale(0.6); } 70% { transform: translateY(-14px) rotate(5deg); } to { transform: none; } }
@@ -96,17 +96,17 @@ html[data-motion="full"] .mo-signal[data-flat="false"] .mo-signal-roll { transfo
 
 /* ---------- Results open out ---------- */
 .mo-form-open { display: flex; flex-direction: column-reverse; gap: 5px; }
-.mo-form-row { display: flex; align-items: center; min-width: 0; color: #fff; }
+.mo-form-row { display: flex; align-items: center; min-width: 0; }
 .mo-form-row > .mo-form-more { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-right: 10px; font-size: 13px; }
 
 /* ---------- Down onto the pitch ---------- */
 .mo-pixham { width: 100%; max-width: 380px; margin-inline: auto; }
-.mo-pixham > a { display: block; border-radius: 12px; color: #111; }
-.mo-pixham > a > svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.mo-pixham > a { display: block; border-radius: 8px; color: #111; }
+.mo-pixham > a > svg { display: block; width: 100%; height: auto; border-radius: 8px; }
 .mo-pixham text { fill: #fff; font-size: 17px; font-weight: 700; text-anchor: middle; }
 .mo-pixham .mo-pixham-road { fill: #3a3a30; font-size: 13px; }
 .mo-pixham-ring { opacity: 0; }
-.mo-pixham-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin-top: 14px; border-radius: 12px; background: #f9ed32; font-size: 17px; font-weight: 700; }
+.mo-pixham-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin-top: 14px; border-radius: 14px; background: #f9ed32; font-size: 17px; font-weight: 700; }
 .mo-pixham > a:hover .mo-pixham-go { background: #fff36b; }
 .mo-pixham-town { opacity: 1; transform: rotate(0deg) scale(14.061); }
 .mo-pixham-lane { opacity: 1; transform: rotate(0deg) scale(3.632); }

@@ -5,18 +5,18 @@
         <g id="Pitch" transform="translate(-101.500000, -0.000851)">
             <g>
                 <g id="Mowing-pattern" transform="translate(0.000000, 57.927033)">
-                    <polygon id="Base-green-colour" fill="#01BA5C" fill-rule="nonzero" points="527.028063 0 8.70495082e-15 1732.07382 2433 1732.07382 1899.97109 0"></polygon>
-                    <polygon id="Rectangle-Copy-9" fill="#00AE55" points="207.778258 1202.11218 2216.36676 1202.11218 2287 1448.07382 131 1448.07382"></polygon>
-                    <polygon id="Rectangle-Copy-8" fill="#01BA5C" points="258.980419 1022.71878 2165.27973 1022.71878 2217.88835 1202.11218 206.364989 1202.11218"></polygon>
-                    <polygon id="Rectangle-Copy-7" fill="#00AE55" points="306.886201 859.360537 2119.91706 859.360537 2170.05477 1022.71878 258.054765 1022.71878"></polygon>
-                    <polygon id="Rectangle-Copy-6" fill="#01BA5C" points="350.576176 711.035262 2074.88506 711.035262 2117.90046 859.360537 307.461622 859.360537"></polygon>
-                    <polygon id="Rectangle-Copy-5" fill="#00AE55" points="387.792957 575.738559 2036.14032 575.738559 2075.57789 711.035262 351.458625 711.035262"></polygon>
-                    <polygon id="Rectangle-Copy-5" fill="#01BA5C" points="424.133298 452.468229 2000.06401 452.468229 2036.43289 575.738559 389.395239 575.738559"></polygon>
-                    <polygon id="Rectangle-Copy-4" fill="#00AE55" points="457.920179 340.222075 1970.33547 340.222075 2003.35668 452.468229 425.356681 452.468229"></polygon>
-                    <polygon id="Rectangle-3" fill="#01BA5C" points="487.706134 237.997899 1937.52388 237.997899 1964.55655 340.222075 461.068644 340.222075"></polygon>
-                    <polygon id="Rectangle-2" fill="#00AE55" fill-rule="nonzero" points="514.747211 144.793504 1914.91502 144.793504 1941.02194 237.997899 489.021938 237.997899"></polygon>
-                    <polygon id="Rectangle-1" fill="#01BA5C" points="539.521189 58.6044927 1887.26931 58.6044927 1910.16623 144.793504 516.360891 144.793504"></polygon>
-                    <polygon id="Rectangle-1" fill="#01BA5C" points="539.521189 58.6044927 1887.26931 58.6044927 1910.16623 144.793504 516.360891 144.793504"></polygon>
+                    <polygon id="Base-green-colour" fill="#1a7a3a" fill-rule="nonzero" points="527.028063 0 8.70495082e-15 1732.07382 2433 1732.07382 1899.97109 0"></polygon>
+                    <polygon id="Rectangle-Copy-9" fill="#177034" points="207.778258 1202.11218 2216.36676 1202.11218 2287 1448.07382 131 1448.07382"></polygon>
+                    <polygon id="Rectangle-Copy-8" fill="#1a7a3a" points="258.980419 1022.71878 2165.27973 1022.71878 2217.88835 1202.11218 206.364989 1202.11218"></polygon>
+                    <polygon id="Rectangle-Copy-7" fill="#177034" points="306.886201 859.360537 2119.91706 859.360537 2170.05477 1022.71878 258.054765 1022.71878"></polygon>
+                    <polygon id="Rectangle-Copy-6" fill="#1a7a3a" points="350.576176 711.035262 2074.88506 711.035262 2117.90046 859.360537 307.461622 859.360537"></polygon>
+                    <polygon id="Rectangle-Copy-5" fill="#177034" points="387.792957 575.738559 2036.14032 575.738559 2075.57789 711.035262 351.458625 711.035262"></polygon>
+                    <polygon id="Rectangle-Copy-5" fill="#1a7a3a" points="424.133298 452.468229 2000.06401 452.468229 2036.43289 575.738559 389.395239 575.738559"></polygon>
+                    <polygon id="Rectangle-Copy-4" fill="#177034" points="457.920179 340.222075 1970.33547 340.222075 2003.35668 452.468229 425.356681 452.468229"></polygon>
+                    <polygon id="Rectangle-3" fill="#1a7a3a" points="487.706134 237.997899 1937.52388 237.997899 1964.55655 340.222075 461.068644 340.222075"></polygon>
+                    <polygon id="Rectangle-2" fill="#177034" fill-rule="nonzero" points="514.747211 144.793504 1914.91502 144.793504 1941.02194 237.997899 489.021938 237.997899"></polygon>
+                    <polygon id="Rectangle-1" fill="#1a7a3a" points="539.521189 58.6044927 1887.26931 58.6044927 1910.16623 144.793504 516.360891 144.793504"></polygon>
+                    <polygon id="Rectangle-1" fill="#1a7a3a" points="539.521189 58.6044927 1887.26931 58.6044927 1910.16623 144.793504 516.360891 144.793504"></polygon>
                 </g>
                 <g id="goal" transform="translate(1026.707177, 0.000000)">
                     <g id="goal-shadow" transform="translate(0.000000, 57.924780)" fill="#000000" fill-rule="nonzero" opacity="0.102">

@@ -32,10 +32,10 @@ export default function TOTWPitchSkeleton() {
 		<div className='w-full'>
 			<div className={`${matchday ? "mt-1 mb-5" : "mb-6"} flex flex-row justify-center gap-4 w-full`}>
 				<div className='w-1/3 md:w-full md:max-w-[14rem]'>
-					<Skeleton height={32} width="100%" />
+					<Skeleton height={matchday ? 44 : 32} width="100%" />
 				</div>
 				<div className='flex-1 md:w-full md:max-w-[18.2rem]'>
-					<Skeleton height={32} width="100%" />
+					<Skeleton height={matchday ? 44 : 32} width="100%" />
 				</div>
 			</div>
 

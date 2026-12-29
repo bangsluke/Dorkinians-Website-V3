@@ -20,7 +20,7 @@ export function FantasyReceipt({ entries, total }: { entries: { stat: string; po
 	const signed = (n: number): string => `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
 	return (
 		<Reveal playKey={`fantasy:${total}:${entries.length}`} length={end + 900} className='sc-receipt mb-6' style={step(0, { "--gap": `${gap}ms` })}>
-			<h4 className='text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
+			<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
 			<ul className='space-y-1.5'>
 				{entries.map((e, i) => (
 					<li key={e.stat} className='sc-row sc-receipt-row' style={step(i, { "--fall": `${(entries.length - i) * ROW}px` })}>

@@ -123,7 +123,7 @@ html[data-motion="full"] .mo-feathers path { animation: mo-feather 2s infinite b
 	flex-direction: column;
 	align-items: center;
 	gap: 4px;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	color: #fff;
 	white-space: nowrap;
@@ -136,7 +136,7 @@ html[data-motion="full"] .mo-feathers path { animation: mo-feather 2s infinite b
 .mo-var { width: min(260px, 74vw); }
 .mo-var-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 5px solid #0b0b0b; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 16px 34px rgba(0, 0, 0, 0.45); }
 .mo-var-stand { margin: 0 auto; width: 34%; height: 12px; background: linear-gradient(#0b0b0b, #333); clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); }
-.mo-var-tag { position: absolute; left: 8px; top: 7px; padding: 1px 7px; border-radius: 3px; background: #f9ed32; color: #0f0f0f; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
+.mo-var-tag { position: absolute; left: 8px; top: 7px; padding: 1px 7px; border-radius: 3px; background: #f9ed32; color: #0f0f0f; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
 .mo-var-checking, .mo-var-decision { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 0; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .mo-var-checking { background: rgba(15, 15, 15, 0.85); color: #f9ed32; opacity: 0; }
 .mo-var-decision { background: #b3261e; color: #fff; }
@@ -147,7 +147,7 @@ html[data-motion="full"] .mo-var-decision { animation: mo-rise 0.35s var(--mo-ou
 @keyframes mo-var-checking { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- Substitution board ---------- */
-.mo-board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 12px; background: #0b0b0b; box-shadow: inset 0 0 0 2px #2d2d2d; font: 800 24px/1 ui-monospace, Menlo, Consolas, monospace; }
+.mo-board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 8px; background: #0b0b0b; box-shadow: inset 0 0 0 2px #2d2d2d; font: 800 24px/1 ui-monospace, Menlo, Consolas, monospace; }
 .mo-board > span { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 4px; border-radius: 7px; background: #191919; background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px); background-size: 5px 5px; white-space: nowrap; }
 .mo-board b { font-size: 14px; }
 .mo-board-off { color: #ff5a4f; text-shadow: 0 0 10px rgba(255, 70, 60, 0.65); }
@@ -277,7 +277,7 @@ html[data-motion="full"] .mo-tape-right { animation: mo-tape-right 0.62s cubic-b
 html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.32s backwards; }
 
 /* ---------- Club info ---------- */
-.mo-cabinet { border-radius: 12px; background: linear-gradient(180deg, #221a10 0%, #33261a 70%, #241a11 100%); border: 3px solid #4a3622; }
+.mo-cabinet { border-radius: 8px; background: linear-gradient(180deg, #221a10 0%, #33261a 70%, #241a11 100%); border: 3px solid #4a3622; }
 .mo-shelf { position: relative; }
 .mo-shelf::before { content: ""; position: absolute; left: 0; right: 0; top: 148px; height: 9px; background: linear-gradient(#80603c, #4c361f); box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45); }
 .mo-shelf::after { content: ""; position: absolute; inset: 0 8% auto; height: 150px; background: radial-gradient(ellipse 60% 100% at 50% 0, rgba(255, 233, 160, 0.42), transparent 75%); pointer-events: none; }
@@ -347,7 +347,7 @@ html[data-matchday="true"] .mo-kpis .mo-num::after {
 .mo-bar-shine { fill: rgba(255, 255, 255, 0.85); opacity: 0; transform-box: fill-box; pointer-events: none; }
 .mo-best-tag { transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; }
 .mo-best-tag rect { fill: #0f1410; stroke: #f9ed32; stroke-width: 1.2; }
-.mo-best-tag text { fill: #f9ed32; font-size: 11px; font-weight: 700; }
+.mo-best-tag text { fill: #f9ed32; font-size: 12px; font-weight: 700; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-best-bar { animation: mo-best-colour 0.35s linear 0.75s backwards, mo-best-bounce 0.45s ease-in-out 0.75s; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-bar-shine { animation: mo-bar-shine 0.7s ease-in-out 1s backwards; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-best-tag { animation: mo-pop 0.4s var(--mo-spring) 1.05s backwards; }

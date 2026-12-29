@@ -20,13 +20,13 @@ export default function FormBoxes({ boxes, open: wanted, playKey, boxProps }: { 
 			transition={{ type: "spring", stiffness: 330, damping: 27, delay: motionOn ? (open ? boxes.length - 1 - index : index) * 0.025 : 0 }}
 			style={{ borderRadius: 5 }}
 			className={`${game?.colour ?? "bg-gray-700"} ${open ? "mo-form-row" : "aspect-square min-w-0 flex-1"}`}>
-			<div {...boxProps(index)} className={`mo-form-box flex cursor-help items-center justify-center text-sm font-bold text-white md:text-base ${open ? "h-9 w-9 shrink-0" : "h-full w-full"}`} style={{ ["--i" as string]: index }}>
+			<div {...boxProps(index)} className={`mo-form-box flex cursor-help items-center justify-center text-sm font-bold md:text-base ${open ? "h-9 w-9 shrink-0" : "h-full w-full"}`} style={{ ["--i" as string]: index }}>
 				{game ? <motion.span layout={motionOn ? "position" : false}>{game.result}</motion.span> : null}
 			</div>
 			{open && game ? (
 				<motion.div className='mo-form-more' initial={motionOn ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
 					<span className='truncate font-semibold'>{game.opposition || "Unknown"}</span>
-					<span className='ml-auto whitespace-nowrap text-xs text-white/85'>{[game.homeOrAway, game.compType].filter(Boolean).join(", ")}</span>
+					<span className='ml-auto whitespace-nowrap text-xs opacity-85'>{[game.homeOrAway, game.compType].filter(Boolean).join(", ")}</span>
 					<b className='whitespace-nowrap text-base tabular-nums'>
 						{game.goalsScored}-{game.goalsConceded}
 					</b>

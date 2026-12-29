@@ -20,6 +20,8 @@ import { nextReplay } from "@/lib/motion/seen";
 import { bestTag, TAG_SPACE, useSpringBars } from "@/components/motion/SpringBar";
 import { pour } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
+import { statIconSrc } from "@/lib/motion/statIcons";
+import { resultColour } from "@/lib/motion/resultColours";
 import SankeyStream from "@/components/motion/SankeyStream";
 import TitleCards from "@/components/motion/TitleCards";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
@@ -88,7 +90,8 @@ type StatType = Extract<
 	| "distance"
 >;
 
-function StatRow({ stat, value, teamData }: { stat: any; value: any; teamData: TeamData }) {
+function StatRow({ statKey, stat, value, teamData }: { statKey: string; stat: any; value: any; teamData: TeamData }) {
+	const matchday = useMatchday();
 	const [showTooltip, setShowTooltip] = useState(false);
 	const [tooltipPosition, setTooltipPosition] = useState<{ top: number; left: number; placement: 'above' | 'below' } | null>(null);
 	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -267,7 +270,7 @@ function StatRow({ stat, value, teamData }: { stat: any; value: any; teamData: T
 				<td className='px-3 md:px-4 py-2 md:py-3'>
 					<div className='flex items-center justify-center w-6 h-6 md:w-8 md:h-8'>
 						<Image
-							src={`/stat-icons/${stat.iconName}.svg`}
+							src={statIconSrc(stat.iconName, matchday, statKey)}
 							alt={stat.displayText}
 							width={24}
 							height={24}
@@ -390,6 +393,7 @@ function formatStreakRange(startDate: string | null | undefined, endDate: string
 }
 
 export default function ClubStats() {
+	const matchday = useMatchday();
 	const {
 		selectedPlayer,
 		cachedPlayerData,
@@ -520,11 +524,11 @@ export default function ClubStats() {
 		const losses = teamData.losses || 0;
 		
 		return [
-			{ name: "Wins", value: wins, color: "#22c55e" },
-			{ name: "Draws", value: draws, color: "#60a5fa" },
-			{ name: "Losses", value: losses, color: "#ef4444" },
+			{ name: "Wins", value: wins, color: resultColour("W", matchday) },
+			{ name: "Draws", value: draws, color: resultColour("D", matchday) },
+			{ name: "Losses", value: losses, color: resultColour("L", matchday) },
 		].filter(item => item.value > 0);
-	}, [teamData]);
+	}, [teamData, matchday]);
 
 	// Save selectedStatType to localStorage when it changes
 	useEffect(() => {
@@ -635,8 +639,8 @@ export default function ClubStats() {
 				});
 				const validResults: any[] = data.teams ?? [];
 				setTeamComparisonData(validResults);
-				// Initialize visible teams with all teams
-				setVisibleTeams(new Set(validResults.map((r: any) => r.team)));
+				// Eight shapes on top of each other cannot be told apart, so it starts with two
+				setVisibleTeams(new Set(validResults.slice(0, matchday ? 2 : undefined).map((r: any) => r.team)));
 			} catch (error) {
 				log("error", "Error fetching team comparison data:", error);
 				setTeamComparisonData([]);
@@ -1073,7 +1077,6 @@ export default function ClubStats() {
 	};
 
 	// Prepare chart data (must be at top level for hooks)
-	const matchday = useMatchday();
 	/** New filters: the numbers stay up (dimmed) and move to their new values, rather than starting the page again. */
 	const refreshing = matchday && isLoadingTeamData && teamData != null;
 	const seasonalSpringBars = useSpringBars(seasonalChartData, { tag: bestTag(seasonalSelectedStat) });
@@ -1480,7 +1483,7 @@ export default function ClubStats() {
 		<div className='h-full flex flex-col'>
 			<div className='relative flex-shrink-0 p-2 md:p-4'>
 				<div className='flex items-center justify-center mb-2 md:mb-4 relative'>
-					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>{pageHeading}</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow text-center'>{pageHeading}</h2>
 				</div>
 				{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
 				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
@@ -1491,7 +1494,7 @@ export default function ClubStats() {
 							const next = !isDataTableMode;
 							pour(next, () => setIsDataTableMode(next));
 						}}
-						className='underline'>
+						className='house-btn underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
 					</Button>
 				</div>
@@ -1533,12 +1536,12 @@ export default function ClubStats() {
 								{!isDataTableMode && (
 									<div id='club-key-performance-stats' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-							<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
+							<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Key Performance Stats</h3>
 							<StatTiles playKey='club-kpi' peeks={teamPeeks(seasonalStats, teamData)} className='grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-4'>
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/Teammates-Icon.svg'
+											src={statIconSrc("Teammates-Icon", matchday)}
 											alt='Players'
 											width={40}
 											height={40}
@@ -1553,7 +1556,7 @@ export default function ClubStats() {
 								<div data-peek='Games' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/TeamAppearance-Icon.svg'
+											src={statIconSrc("TeamAppearance-Icon", matchday)}
 											alt='Games'
 											width={40}
 											height={40}
@@ -1568,7 +1571,7 @@ export default function ClubStats() {
 								<div data-peek='Wins' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/Win-Icon.svg'
+											src={statIconSrc("Win-Icon", matchday)}
 											alt='Wins'
 											width={40}
 											height={40}
@@ -1583,7 +1586,7 @@ export default function ClubStats() {
 								<div data-peek='Goals' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/Goals-Icon.svg'
+											src={statIconSrc("Goals-Icon", matchday)}
 											alt='Goals'
 											width={40}
 											height={40}
@@ -1598,7 +1601,7 @@ export default function ClubStats() {
 								<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/Competition-Icon.svg'
+											src={statIconSrc("Competition-Icon", matchday)}
 											alt='Competitions'
 											width={40}
 											height={40}
@@ -1613,7 +1616,7 @@ export default function ClubStats() {
 								<div data-peek='Clean Sheets' className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 									<div className='flex-shrink-0'>
 										<Image
-											src='/stat-icons/CleanSheet-Icon.svg'
+											src={statIconSrc("CleanSheet-Icon", matchday)}
 											alt='Clean Sheets'
 											width={40}
 											height={40}
@@ -1636,9 +1639,9 @@ export default function ClubStats() {
 					) : teamComparisonData.length > 0 && (
 						<div id='club-team-comparison' className='md:break-inside-avoid md:mb-4'>
 							<Reveal playKey={`teams-spin:${teamComparisonData.length}:${teamData.gamesPlayed}`} length={4600} className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-								<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Team Comparison</h3>
+								<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Team Comparison</h3>
 								{/* Team visibility checkboxes */}
-								<div className='mb-3 flex flex-wrap gap-3 justify-center bg-white/25 rounded-lg p-2'>
+								<div className={matchday ? "mb-3 flex flex-wrap justify-center gap-2" : "mb-3 flex flex-wrap gap-3 justify-center bg-white/25 rounded-lg p-2"}>
 									{teamComparisonData.map(({ team }, index) => {
 										const teamColors = [
 											"#f9ed32", // 1s - yellow
@@ -1653,7 +1656,7 @@ export default function ClubStats() {
 										const color = teamColors[index % teamColors.length];
 										const isVisible = visibleTeams.has(team);
 										return (
-											<label key={team} className='sc-radar-team flex items-center gap-2 cursor-pointer' style={step(index, { "--gap": `${Math.min(620, 2800 / teamComparisonData.length)}ms` })}>
+											<label key={team} className={`sc-radar-team flex items-center gap-2 cursor-pointer ${matchday ? "house-pill" : ""}`} style={step(index, { "--gap": `${Math.min(620, 2800 / teamComparisonData.length)}ms` })}>
 												<input
 													type='checkbox'
 													checked={isVisible}
@@ -1672,7 +1675,7 @@ export default function ClubStats() {
 														backgroundColor: isVisible ? color : 'transparent',
 													}}
 												/>
-												<span className='text-white text-sm' style={{ color: color }}>
+												<span className='text-white text-sm' style={matchday ? undefined : { color: color }}>
 													{team}
 												</span>
 											</label>
@@ -1755,7 +1758,7 @@ export default function ClubStats() {
 									<div id='club-seasonal-performance' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<div className='flex items-center justify-between mb-2 gap-2'>
-												<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0'>Seasonal Performance</h3>
+												<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0'>Seasonal Performance</h3>
 												<div className='flex-1 max-w-[45%]'>
 													<Listbox
 														value={seasonalSelectedStat}
@@ -1860,7 +1863,7 @@ export default function ClubStats() {
 									
 									return (
 									<div id='club-match-results' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
 										<p className='text-white text-sm mb-2 text-center'>Points per game: {pointsPerGameFormatted}</p>
 										{matchday ? <ResultsRing data={pieChartData} playKey='club-results' /> : (
 										<div className='chart-container -my-2' style={{ touchAction: 'pan-y' }}>
@@ -1913,7 +1916,7 @@ export default function ClubStats() {
 									<Sketch as={<ClubGamesSketch />} old={<GameDetailsTableSkeleton />} />
 								) : gameDetails && (
 									<div id='club-game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
 										
 										{matchday ? (
 											<>
@@ -2050,7 +2053,7 @@ export default function ClubStats() {
 								{/* Goals Scored vs Conceded Waterfall Chart */}
 								{(toNumber(teamData.goalsScored) > 0 || toNumber(teamData.goalsConceded) > 0) && (
 									<div id='club-goals-scored-conceded' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Goals Scored vs Conceded</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Goals Scored vs Conceded</h3>
 										{matchday ? (
 											<GoalsTug
 												scored={toNumber(teamData.goalsScored)}
@@ -2125,7 +2128,7 @@ export default function ClubStats() {
 								{/* Home vs Away Performance Dual Gauge */}
 								{(toNumber(teamData.homeGames) > 0 || toNumber(teamData.awayGames) > 0) && (
 									<div id='club-home-away-performance' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Home vs Away Performance</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Home vs Away Performance</h3>
 										<HomeAwayGauge 
 											homeWinPercentage={toNumber(teamData.homeWinPercentage)} 
 											awayWinPercentage={toNumber(teamData.awayWinPercentage)} 
@@ -2136,14 +2139,14 @@ export default function ClubStats() {
 								{/* Big Club Numbers Section */}
 								{teamData && (
 									<div id='club-big-club-numbers' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Big Club Numbers</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Big Club Numbers</h3>
 										<TitleCards cards={bigNumberCards} playKey='club-big-numbers'>
 										<div className='grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4'>
 											{teamData.totalMinutes && toNumber(teamData.totalMinutes) > 0 && (
 												<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 													<div className='flex-shrink-0'>
 														<Image
-															src='/stat-icons/Minutes-Icon.svg'
+															src={statIconSrc("Minutes-Icon", matchday)}
 															alt='Total Minutes'
 															width={40}
 															height={40}
@@ -2165,7 +2168,7 @@ export default function ClubStats() {
 												<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 													<div className='flex-shrink-0'>
 														<Image
-															src='/stat-icons/DistanceTravelled-Icon.svg'
+															src={statIconSrc("DistanceTravelled-Icon", matchday)}
 															alt='Total Distance'
 															width={40}
 															height={40}
@@ -2188,7 +2191,7 @@ export default function ClubStats() {
 												<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 													<div className='flex-shrink-0'>
 														<Image
-															src='/stat-icons/RedCard-Icon.svg'
+															src={statIconSrc("RedCard-Icon", matchday)}
 															alt='Total Cards Cost'
 															width={40}
 															height={40}
@@ -2218,12 +2221,12 @@ export default function ClubStats() {
 								{/* Other Club Stats KPI Cards */}
 								{toNumber(teamData.gamesPlayed) > 0 && (
 									<div id='club-other-club-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Other Club Stats</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Other Club Stats</h3>
 										<StatTiles playKey='club-more' className='grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4'>
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/TeamAppearance-Icon.svg'
+														src={statIconSrc("TeamAppearance-Icon", matchday)}
 														alt='Games'
 														width={40}
 														height={40}
@@ -2238,7 +2241,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/CleanSheet-Icon.svg'
+														src={statIconSrc("CleanSheet-Icon", matchday)}
 														alt='Clean Sheets'
 														width={40}
 														height={40}
@@ -2253,7 +2256,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/PointsPerGame-Icon.svg'
+														src={statIconSrc("PointsPerGame-Icon", matchday)}
 														alt='Points/Game'
 														width={40}
 														height={40}
@@ -2268,7 +2271,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/GoalsPerAppearance-Icon.svg'
+														src={statIconSrc("GoalsPerAppearance-Icon", matchday)}
 														alt='Goals / Game'
 														width={40}
 														height={40}
@@ -2283,7 +2286,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/ConcededPerAppearance-Icon.svg'
+														src={statIconSrc("ConcededPerAppearance-Icon", matchday)}
 														alt='Conceded / Game'
 														width={40}
 														height={40}
@@ -2298,7 +2301,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/PercentageGamesWon-Icon.svg'
+														src={statIconSrc("PercentageGamesWon-Icon", matchday)}
 														alt='Win %'
 														width={40}
 														height={40}
@@ -2313,7 +2316,7 @@ export default function ClubStats() {
 											<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src='/stat-icons/GoalDifference-Icon.svg'
+														src={statIconSrc("GoalDifference-Icon", matchday)}
 														alt='Goal Difference'
 														width={40}
 														height={40}
@@ -2329,7 +2332,7 @@ export default function ClubStats() {
 												<div className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 													<div className='flex-shrink-0'>
 														<Image
-															src='/stat-icons/FantasyPoints-Icon.svg'
+															src={statIconSrc("FantasyPoints-Icon", matchday)}
 															alt='Fantasy Points'
 															width={40}
 															height={40}
@@ -2351,7 +2354,7 @@ export default function ClubStats() {
 								<div id='club-top-players' className='flex-shrink-0 md:break-inside-avoid md:mb-4'>
 									<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 										<div className='flex items-center justify-between mb-2 gap-2'>
-											<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0' data-testid="club-top-players-heading">Top 5</h3>
+											<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0' data-testid="club-top-players-heading">Top 5</h3>
 											<div className='flex-1 max-w-[45%]'>
 												<Listbox value={selectedStatType} onChange={handleStatTypeSelect}>
 													<div className='relative'>
@@ -2417,7 +2420,7 @@ export default function ClubStats() {
 												{featureFlags.statsTopPlayersShowAll && (
 													<button
 														type='button'
-														className='mt-3 w-full text-center text-white underline text-sm hover:text-white/80 min-h-[44px]'
+														className='house-btn mt-3 w-full text-center text-white underline text-sm hover:text-white/80 min-h-[44px]'
 														onClick={() => setIsTopPlayersModalOpen(true)}>
 														Show all
 													</button>
@@ -2544,7 +2547,7 @@ export default function ClubStats() {
 						return (
 						<div id='club-player-distribution' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-											<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Player Distribution</h3>
+											<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Player Distribution</h3>
 											<LazyWhenVisible
 												rootMargin="120px"
 												className="chart-container min-h-[320px]"
@@ -2596,7 +2599,7 @@ export default function ClubStats() {
 					) : tenureHistogramData.length > 0 && (
 						<div id='club-player-tenure' className='md:break-inside-avoid md:mb-4'>
 										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-											<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Player Tenure</h3>
+											<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Player Tenure</h3>
 											{matchday ? (
 												<TenureSteps bars={tenureHistogramData.map((b) => b.players)} mine={(selectedPlayer && tenureByPlayer[selectedPlayer]) || null} name={selectedPlayer || ""} />
 											) : (
@@ -2623,7 +2626,7 @@ export default function ClubStats() {
 								<div id='club-stats-distribution' className='md:break-inside-avoid md:mb-4'>
 									<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 										<div className='flex items-center justify-between mb-2 gap-2'>
-											<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0'>Stats Distribution</h3>
+											<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0'>Stats Distribution</h3>
 											<div className='flex-1 max-w-[45%]'>
 												<Listbox
 													value={selectedPositionStat}
@@ -2708,14 +2711,14 @@ export default function ClubStats() {
 										<div id='club-top-partnerships' className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 											<div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
 												<div className='flex items-center gap-2 min-w-0'>
-													<h3 className='text-white font-semibold text-sm md:text-base'>Top Partnerships</h3>
+													<h3 className='section-title text-white font-semibold text-sm md:text-base'>Top Partnerships</h3>
 													<InfoDot width='w-[min(100vw-2rem,22rem)]'>
 														Top 10 player pairs by win rate (or most shared games) in the current filters. Both players must have appeared
 														together in at least five fixtures.
 													</InfoDot>
 												</div>
 												{clubPartnershipsDisplay.length > 0 ? (
-													<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
+													<div className='house-seg inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
 														<button
 															type='button'
 															onClick={() => {
@@ -2819,7 +2822,7 @@ export default function ClubStats() {
 									</div>
 								) : uniquePlayerStats && (
 									<div id='club-unique-player-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-										<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Unique Player Stats</h3>
+										<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Unique Player Stats</h3>
 										<p className='text-white text-sm md:text-base mb-3'>
 											Unique players for the Club: <span className='font-bold'>{toNumber(teamData.numberOfPlayers).toLocaleString()}</span>
 										</p>
@@ -2930,11 +2933,11 @@ export default function ClubStats() {
 										(teamData.streakLeadersAllTime && teamData.streakLeadersAllTime.length > 0)) && (
 										<div id='club-streak-leaders' className='md:break-inside-avoid md:mb-4'>
 											<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-												<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Club Streaks</h3>
+												<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Club Streaks</h3>
 												{teamData.streakLeaders && teamData.streakLeaders.length > 0 && (
 													<>
 														<div className='flex items-center gap-2 mb-2'>
-															<h4 className='text-white/85 font-medium text-xs md:text-sm'>Longest Active Streaks</h4>
+															<h4 className='sub-title text-white/85 font-medium text-xs md:text-sm'>Longest Active Streaks</h4>
 															<FloatingTooltipTrigger
 																interaction={matchday ? 'press' : 'hover'}
 																className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'
@@ -3003,7 +3006,7 @@ export default function ClubStats() {
 												{teamData.streakLeadersAllTime && teamData.streakLeadersAllTime.length > 0 && (
 													<>
 														<div className='flex items-center gap-2 mb-2'>
-															<h4 className='text-white/85 font-medium text-xs md:text-sm'>Longest All Time Streaks</h4>
+															<h4 className='sub-title text-white/85 font-medium text-xs md:text-sm'>Longest All Time Streaks</h4>
 															<FloatingTooltipTrigger
 																interaction={matchday ? 'press' : 'hover'}
 																className='inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full border border-white/40 text-white/80 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow/80'
@@ -3080,7 +3083,7 @@ export default function ClubStats() {
 								{/* Team Stats Table */}
 								<div className='flex-1 min-h-0'>
 									<StatTable entries={filteredStatEntries} sortKey={`${"club"}:${teamData.gamesPlayed}:${teamData.goalsScored}`} playKey={`team:${"club"}`}>
-										{([key, stat]) => <StatRow key={key} stat={stat} value={teamData[stat.statName as keyof TeamData]} teamData={teamData} />}
+										{([key, stat]) => <StatRow key={key} statKey={key} stat={stat} value={teamData[stat.statName as keyof TeamData]} teamData={teamData} />}
 									</StatTable>
 								</div>
 							</div>

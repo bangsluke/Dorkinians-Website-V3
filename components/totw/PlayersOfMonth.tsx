@@ -1125,7 +1125,7 @@ export default function PlayersOfMonth() {
 		<div className='flex flex-col w-full px-3 pt-2 pb-6 md:px-4 md:pt-4 lg:px-6 relative'>
 			{/* Header */}
 			<div className='text-center mb-3'>
-				<h1 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-1'>Players of the Month</h1>
+				<h1 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-1'>Players of the Month</h1>
 			</div>
 
 			{/* Loading Skeleton - Show during initial load */}
@@ -1133,10 +1133,10 @@ export default function PlayersOfMonth() {
 				<>
 					<div className={`flex flex-row justify-center gap-4 w-full ${matchday ? "mb-4" : "mb-6"}`}>
 						<div className='w-full max-w-[14rem]'>
-							<Skeleton height={36} width="100%" className="rounded-md" />
+							<Skeleton height={matchday ? 44 : 36} width="100%" className="rounded-md" />
 						</div>
 						<div className='w-full max-w-[14rem]'>
-							<Skeleton height={36} width="100%" className="rounded-md" />
+							<Skeleton height={matchday ? 44 : 36} width="100%" className="rounded-md" />
 						</div>
 					</div>
 					<div data-testid="loading-skeleton" className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
@@ -1269,7 +1269,7 @@ export default function PlayersOfMonth() {
 								<div className='mb-4'>
 									<h2
 										data-testid='players-of-month-month-heading'
-										className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-1 text-center lg:text-left'>
+										className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-1 text-center lg:text-left'>
 										{monthFtpHeading}
 									</h2>
 								</div>
@@ -1411,7 +1411,7 @@ export default function PlayersOfMonth() {
 											<button
 												type='button'
 												data-testid='players-of-month-toggle-extra'
-												className='mt-4 w-full text-center text-sm text-white underline underline-offset-2'
+												className='house-btn mt-4 w-full text-center text-sm text-white underline underline-offset-2'
 												onClick={() => setShowSelectedPlayerContext((prev) => !prev)}>
 												{showSelectedPlayerContext ? "Hide extra players" : "Show selected player"}
 											</button>
@@ -1425,7 +1425,7 @@ export default function PlayersOfMonth() {
 								<div className='mb-4'>
 									<h2
 										data-testid='players-of-month-season-heading'
-										className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-1 text-center lg:text-left'>
+										className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-1 text-center lg:text-left'>
 										{seasonFtpHeading}
 									</h2>
 								</div>
@@ -1569,7 +1569,7 @@ export default function PlayersOfMonth() {
 															<button
 																type='button'
 																data-testid='players-of-month-toggle-extra-season'
-																className='mt-4 w-full text-center text-sm text-white underline underline-offset-2'
+																className='house-btn mt-4 w-full text-center text-sm text-white underline underline-offset-2'
 																onClick={() => setShowSeasonSelectedPlayerContext((prev) => !prev)}>
 																{showSeasonSelectedPlayerContext ? "Hide extra players" : "Show selected player"}
 															</button>

@@ -339,7 +339,7 @@ export default function FixtureExpandedDetails({
 						setShowLineupTable((prev) => !prev);
 						setActiveTooltipPlayer(null);
 					}}
-					className='text-center text-xs text-dorkinians-yellow hover:text-yellow-400 underline'
+					className='house-btn text-center text-xs text-dorkinians-yellow hover:text-yellow-400 underline'
 					data-testid={`${testIdPrefix}-toggle-full-details`}>
 					{showLineupTable ? "Show formation" : "Show full player details"}
 				</button>

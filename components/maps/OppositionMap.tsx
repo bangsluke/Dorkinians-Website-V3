@@ -303,7 +303,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 	if (!apiKey) {
 		return (
 			<div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6">
-				<h3 className="text-white font-semibold text-sm md:text-base mb-4">Opposition Locations</h3>
+				<h3 className="section-title text-white font-semibold text-sm md:text-base mb-4">Opposition Locations</h3>
 				<div className="text-white/60 text-sm">
 					Google Maps API key is not configured. Please add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to your environment variables.
 				</div>
@@ -315,7 +315,7 @@ function OppositionMapComponent({ oppositions, isLoading }: OppositionMapProps) 
 
 	return (
 		<div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6">
-			<h3 className="text-white font-semibold text-sm md:text-base mb-4">Opposition Locations</h3>
+			<h3 className="section-title text-white font-semibold text-sm md:text-base mb-4">Opposition Locations</h3>
 			{topOpponent && (
 				<div className="mb-4">
 					<p className="text-white text-sm mb-2">Most played against opposition:</p>

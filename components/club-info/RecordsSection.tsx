@@ -225,7 +225,7 @@ export default function RecordsSection() {
 	if (loading) {
 		return (
 			<div data-testid='records-section' className='flex-shrink-0 pb-6 w-full mt-0 lg:mt-0'>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
 				<Sketch as={<RecordsSketch />} old={<Skeleton count={4} className='rounded-lg mb-2' height={56} />} />
 			</div>
 		);
@@ -234,7 +234,7 @@ export default function RecordsSection() {
 	if (error) {
 		return (
 			<div data-testid='records-section' className='flex-shrink-0 pb-6 w-full mt-0 lg:mt-0'>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
 				<p className='text-white/60 text-xs md:text-sm'>{error}</p>
 			</div>
 		);
@@ -243,7 +243,7 @@ export default function RecordsSection() {
 	if (records.length === 0) {
 		return (
 			<div data-testid='records-section' className='flex-shrink-0 pb-6 w-full mt-0 lg:mt-0'>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
 				<p className='text-white/60 text-xs md:text-sm'>
 					No club records are stored yet. Run a full seed in database-dorkinians so ClubRecord nodes are built.
 				</p>
@@ -253,13 +253,13 @@ export default function RecordsSection() {
 
 	return (
 		<div data-testid='records-section' className='flex-shrink-0 pb-6 w-full mt-0 pt-0'>
-			<h3 id='club-records-heading' className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>
+			<h3 id='club-records-heading' className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>
 				Records
 			</h3>
 
 			{individual.length > 0 ? (
 				<div className='mb-6'>
-					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Individual Records</h4>
+					<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Individual Records</h4>
 					<div className={matchday ? "mo-stones" : "rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10"}>
 						{individual.map((rec, i) => (
 							<RecordRow key={rec.id} place={i} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />
@@ -270,7 +270,7 @@ export default function RecordsSection() {
 
 			{team.length > 0 ? (
 				<div>
-					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Team Records</h4>
+					<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Team Records</h4>
 					<div className={matchday ? "mo-stones" : "rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10"}>
 						{team.map((rec, i) => (
 							<RecordRow key={rec.id} place={i} rec={rec} onPlayerClick={goToPlayerStats} beaten={beaten[rec.id]} />

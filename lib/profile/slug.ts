@@ -17,3 +17,8 @@ export function profileSlugToPlayerName(slug: string): string | null {
 export function getPlayerProfileHref(playerName: string): string {
 	return `/profile/${playerNameToProfileSlug(playerName)}`;
 }
+
+/** A name from an address, written as a name: "luke bangs" is Luke Bangs, "sean o'brien-smith" is Sean O'Brien-Smith. */
+export function properName(name: string): string {
+	return name.replace(/(^|[\s'’-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+}

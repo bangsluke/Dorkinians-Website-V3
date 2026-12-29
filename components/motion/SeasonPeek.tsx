@@ -42,7 +42,7 @@ export default function SeasonPeek({ peek, tile, onClose }: { peek: Peek; tile: 
 			transition={{ duration: motionOn ? 0.38 : 0, ease: [0.22, 1, 0.36, 1] }}>
 			<span className='flex w-full items-center gap-3'>
 				{/* eslint-disable-next-line @next/next/no-img-element -- same small icon as the box it grew from */}
-				<img src={peek.icon} alt='' width={34} height={34} style={{ filter: "brightness(0) invert(1)" }} />
+				<img src={peek.icon} alt='' width={34} height={34} />
 				<span className='min-w-0'>
 					<span className='block text-sm text-white/75'>{peek.label}</span>
 					<b className='block text-2xl leading-tight tabular-nums'>{peek.total.toLocaleString()}</b>

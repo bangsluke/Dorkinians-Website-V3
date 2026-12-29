@@ -1,0 +1,48 @@
+/* All games: a line of bars for every season */
+.mo-strip { overflow: hidden; border-radius: 8px; background: rgba(0, 0, 0, 0.22); color: #fff; transition: background 0.3s; }
+.mo-strip[data-open="true"] { background: rgba(28, 136, 65, 0.55); }
+.mo-strip > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 5px 10px; }
+.mo-strip-bars { display: flex; flex: 1; align-items: flex-end; gap: 2px; min-width: 0; }
+.mo-strip-bars > span { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; min-width: 2px; max-width: 9px; }
+.mo-strip-bars > span > i { width: 100%; border-radius: 2px; transform-origin: 50% 100%; }
+.mo-strip-games { display: grid; gap: 6px; padding: 2px 10px 10px; }
+.mo-strip-games > li { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); font-size: 14px; font-variant-numeric: tabular-nums; }
+.mo-strip-games > li > i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+:is([data-mo="play"], [data-mo="armed"]).mo-strips .mo-strip-bars > span > i { animation: mo-strip-up 0.4s var(--mo-spring) calc(200ms + var(--row) * var(--rows) + var(--i) * var(--gap)) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-strips .mo-strip-bars > span > svg { animation: mo-strip-ball 0.3s ease-in calc(560ms + var(--row) * var(--rows) + var(--i) * var(--gap)) backwards; }
+html[data-motion="full"] .mo-unfold[data-open="true"] .mo-strip-games > li { transform-origin: 50% 0; animation: mo-strip-game 0.35s var(--mo-spring) calc(var(--i) * 60ms + 120ms) backwards; }
+@keyframes mo-strip-up { from { transform: scaleY(0); } }
+@keyframes mo-strip-ball { from { opacity: 0; translate: 0 -14px; } }
+@keyframes mo-strip-game { from { opacity: 0; transform: perspective(500px) rotateX(-80deg); } }
+
+/* Jump bar: sections of a long page */
+.mo-jump { position: sticky; top: 0; z-index: 45; margin: 0 -8px 12px; padding: 6px 0; background: rgba(15, 58, 32, 0.92); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14); }
+.mo-jump > div { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 0 8px; scrollbar-width: none; }
+.mo-jump > div::-webkit-scrollbar { display: none; }
+.mo-jump-pill { position: absolute; left: 0; top: 0; height: 44px; border-radius: 22px; background: #f9ed32; }
+.mo-jump .house-pill { position: relative; }
+.mo-jump .house-pill[aria-current] { box-shadow: none; color: #111; }
+html[data-motion="full"] .mo-jump-pill { transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.35s cubic-bezier(0.3, 0.9, 0.3, 1); }
+html[data-motion="full"] .mo-jump .house-pill { transition: color 0.2s 0.1s, box-shadow 0.2s; }
+
+/* League: last season, until there is a new table */
+.mo-last { max-width: 34rem; margin: 0 auto; color: #fff; }
+.mo-last-head { display: flex; justify-content: space-between; padding: 0 12px 6px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
+.mo-last ol { display: grid; gap: 4px; perspective: 700px; }
+.mo-last li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mo-last li[data-us] { background: #f9ed32; color: #111; font-weight: 800; }
+.mo-last-stamp { flex: none; margin-right: 14px; padding: 1px 10px; border: 3px solid #1c8841; border-radius: 8px; color: #1c8841; font-size: 19px; line-height: 24px; font-weight: 900; rotate: -8deg; }
+:is([data-mo="play"], [data-mo="armed"]).mo-last li { transform-origin: 50% 0; animation: mo-last-row 0.4s var(--mo-spring) calc(var(--i) * 70ms + 100ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-last .mo-last-stamp { animation: mo-last-stamp 0.28s cubic-bezier(0.6, 0, 0.9, 0.4) calc(var(--rows) * 70ms + 600ms) backwards; }
+@keyframes mo-last-row { from { opacity: 0; transform: rotateX(-90deg); } }
+@keyframes mo-last-stamp { from { opacity: 0; scale: 3; rotate: -24deg; } }
+
+/* Squads: put in order */
+.mo-sorts { display: flex; gap: 8px; margin-bottom: 14px; }
+.mo-sorts > .house-pill { flex: 1; max-width: 160px; }
+.mo-sorts + div .sc-squad [data-stat] { transition: color 0.25s, opacity 0.25s; }
+.sc-squad[data-by] [data-stat] { opacity: 0.6; }
+.sc-squad[data-by="appearances"] [data-stat="appearances"], .sc-squad[data-by="goals"] [data-stat="goals"], .sc-squad[data-by="assists"] [data-stat="assists"] { opacity: 1; color: #f9ed32; font-weight: 800; }
+
+/* Dark letters on gold and white on grey, so every result can be read */
+.sc-dominoes > button[data-o="D"] { color: #111; text-shadow: none; }

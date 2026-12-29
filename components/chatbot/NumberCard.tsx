@@ -1,5 +1,7 @@
 "use client";
 
+import { useMatchday } from "@/lib/motion/preference";
+import { statIconSrc } from "@/lib/motion/statIcons";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { statObject } from "@/config-and-release/config";
 import { findMetricByAlias } from "@/lib/config/chatbotMetrics";
@@ -12,6 +14,7 @@ interface NumberCardProps {
 }
 
 export default function NumberCard({ visualization, metricKey: propMetricKey }: NumberCardProps) {
+	const matchday = useMatchday();
 	if (!visualization) return null;
 
 	// Extract metric key from visualization data
@@ -115,7 +118,7 @@ export default function NumberCard({ visualization, metricKey: propMetricKey }: 
 	}
 
 	// Build icon path
-	const iconPath = iconName ? `/stat-icons/${iconName}.svg` : null;
+	const iconPath = iconName ? statIconSrc(iconName, matchday, stat && iconName === stat.iconName ? metricKey : undefined) : null;
 
 	return (
 		<div

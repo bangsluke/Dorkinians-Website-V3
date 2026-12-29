@@ -10,7 +10,7 @@
 [data-mo="play"].mo-top5 .overflow-x-auto { overflow: visible; }
 @keyframes mo-top-slam { 0% { opacity: 0; scale: 1.4; } 62% { opacity: 1; scale: 0.97; } 100% { scale: 1; } }
 @keyframes mo-top-win { 0% { opacity: 0; scale: 2; } 62% { opacity: 1; scale: 0.96; } 82% { scale: 1.03; } 100% { scale: 1; } }
-.mo-first-place { position: absolute; left: 0; right: 0; display: grid; place-items: center; border: 2px dashed rgba(255, 255, 255, 0.4); border-radius: 9px; color: #fff; font-size: 16px; font-weight: 700; pointer-events: none; }
+.mo-first-place { position: absolute; left: 0; right: 0; display: grid; place-items: center; border: 2px dashed rgba(255, 255, 255, 0.4); border-radius: 8px; color: #fff; font-size: 16px; font-weight: 700; pointer-events: none; }
 
 /* ---------- The full list: your own row ---------- */
 .mo-finding tbody tr { transition: opacity 0.3s; }
@@ -51,7 +51,7 @@ html[data-motion="full"] .mo-you { animation: mo-pop 0.4s var(--mo-spring) 0.15s
 /* ---------- Club records: carved in stone ---------- */
 .mo-stones { display: grid; gap: 12px; }
 @media (min-width: 768px) { .mo-stones { grid-template-columns: 1fr 1fr; } }
-.mo-stone { position: relative; overflow: hidden; padding: 13px 16px 14px; border-radius: 10px; background: linear-gradient(135deg, #b8beb9, #8f9791 55%, #a9b0ab); color: #1b231d; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
+.mo-stone { position: relative; overflow: hidden; padding: 13px 16px 14px; border-radius: 8px; background: linear-gradient(135deg, #b8beb9, #8f9791 55%, #a9b0ab); color: #1b231d; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
 .mo-stone-what { font-size: 14px; line-height: 1.3; font-weight: 600; }
 .mo-stone-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .mo-stone-name { display: inline-block; padding: 5px 0; text-align: left; font: 700 23px/1.15 Georgia, "Times New Roman", serif; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); }
@@ -75,8 +75,8 @@ button.mo-stone-name:hover { text-decoration: underline; }
 .mo-push-names > span + span::before { background: #f9ed32; }
 .mo-push-row { padding: 9px 0 10px; }
 .mo-push-title { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; color: #fff; font-size: 14px; font-weight: 600; }
-.mo-push { position: relative; height: 34px; border-radius: 9px; background: #f9ed32; }
-.mo-push-first { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px 0 0 9px; background: #1c8841; }
+.mo-push { position: relative; height: 34px; border-radius: 8px; background: #f9ed32; }
+.mo-push-first { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px 0 0 8px; background: #1c8841; }
 .mo-push-line { position: absolute; right: -3px; top: -4px; bottom: -4px; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); }
 .mo-push > b { position: absolute; top: 0; left: 10px; line-height: 34px; font-size: 16px; font-variant-numeric: tabular-nums; color: #fff; transform-origin: 0 50%; transition: scale 0.3s var(--mo-spring); }
 .mo-push > b + b { left: auto; right: 10px; color: #111; transform-origin: 100% 50%; }
@@ -121,7 +121,7 @@ html[data-motion="full"] .recharts-active-bar .mo-bar { animation: mo-bar-on 0.3
 @keyframes mo-bar-on { 40% { transform: scaleX(1.18); } }
 
 /* ---------- Pop-ups that grow out of the row tapped ---------- */
-.mo-grow-edge { position: fixed; z-index: 10040; border: 2px solid #f9ed32; border-radius: 12px; pointer-events: none; }
+.mo-grow-edge { position: fixed; z-index: 10040; border: 2px solid #f9ed32; border-radius: 8px; pointer-events: none; }
 
 /* ---------- Answers: the ball is passed down the list ---------- */
 .mo-pass-ball { position: absolute; left: 0; top: 0; z-index: 1; opacity: 0; pointer-events: none; }

@@ -108,7 +108,7 @@ function AchievementBox({ achievement, index = 0 }: { achievement: ClubAchieveme
 						<span className='block text-balance break-words'>{restOfText.slice(0, restOfText.length - achievement.season.length)}<span className='whitespace-nowrap'>{achievement.season}</span></span>
 						<button
 							onClick={handleClick}
-							className='mt-2 text-xs text-dorkinians-yellow underline decoration-dorkinians-yellow decoration-2 hover:text-yellow-400 transition-colors cursor-pointer'
+							className='house-btn mt-2 text-xs text-dorkinians-yellow underline decoration-dorkinians-yellow decoration-2 hover:text-yellow-400 transition-colors cursor-pointer'
 						>
 							Show squad
 						</button>
@@ -342,13 +342,13 @@ export default function ClubInformation() {
 		<div
 			className='w-full overflow-y-auto px-3 py-2 pb-6 md:px-4 md:py-4 lg:px-6'
 			style={{ WebkitOverflowScrolling: "touch" }}>
-			<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Information</h2>
+			<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Information</h2>
 
 			<div className='lg:grid lg:grid-cols-2 lg:items-start lg:gap-6'>
 				<div data-testid='club-information-left-column' className='min-w-0 space-y-8'>
 					{/* Info Section */}
 					<div data-depth>
-						<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4 text-center lg:text-left'>Club Details</h3>
+						<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4 text-center lg:text-left'>Club Details</h3>
 						{matchday ? (
 							<CornerFlag
 								facts={[
@@ -379,7 +379,7 @@ export default function ClubInformation() {
 
 					{/* Club Achievements Section */}
 					<div data-depth>
-						<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Club Achievements</h3>
+						<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Club Achievements</h3>
 				{achievementsLoading ? (
 					<Sketch as={<CabinetSketch />} old={<div className='flex overflow-x-auto gap-1 pb-2'>
 						{[1, 2, 3].map((i) => (
@@ -418,13 +418,13 @@ export default function ClubInformation() {
 
 					{/* Milestones Section - left column below Club Achievements */}
 					<div>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Milestones</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Milestones</h3>
 				
 				{/* Filter Dropdown */}
 				<div className='mb-4'>
 					{loading ? (
 						<div className='w-[60%] md:w-full md:max-w-xs mx-auto'>
-							<Skeleton height={matchday ? 36 : 40} className='rounded-md' />
+							<Skeleton height={matchday ? 44 : 40} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox value={selectedFilter} onChange={setSelectedFilter}>
@@ -462,7 +462,7 @@ export default function ClubInformation() {
 
 				{/* Milestones Achieved Section */}
 				<div className='mb-8'>
-					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Milestones Achieved</h4>
+					<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Milestones Achieved</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
 					<Sketch as={<RoadsSketch />} old={<MilestonesTableSkeleton />} />
 				) : filteredAchieved.length > 0 && matchday ? (
@@ -504,7 +504,7 @@ export default function ClubInformation() {
 
 				{/* Nearing Milestones Section */}
 				<div className='mb-8'>
-					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Nearing Milestones</h4>
+					<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Nearing Milestones</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
 					<Sketch as={<RoadsSketch />} old={<MilestonesTableSkeleton />} />
 				) : filteredNearing.length > 0 && matchday ? (

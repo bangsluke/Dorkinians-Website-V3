@@ -1,6 +1,6 @@
 "use client";
 
-import { BarsArt, FantasySketch, FormArt, FormSketch, GameSplitSketch, HonoursSketch, PlayerStatsSketch, RingArt, ScatterSketch, Sketch, TeamBarsArt } from "@/components/skeletons/Sketches";
+import { BarsArt, FantasySketch, FormArt, FormSketch, GameSplitSketch, HonoursSketch, PlayerStatsSketch, RingArt, ScatterSketch, Sketch, TeamBarsArt, SeasonStripsSketch } from "@/components/skeletons/Sketches";
 import { seasonPeeks } from "@/lib/motion/seasonPeek";
 import InfoDot from "@/components/ui/InfoDot";
 import StatTiles from "@/components/motion/StatTiles";
@@ -22,6 +22,8 @@ import { MedalsDrop } from "@/components/motion/scenes/honours";
 import { CardsDealt, DefenceShutter, FantasyReceipt, GameTypes, HonoursBoard, honoursOf, ImpactGap, PositionHeat, StopwatchMinutes } from "@/components/motion/scenes/player";
 import { pour } from "@/lib/motion/pour";
 import { useMatchday } from "@/lib/motion/preference";
+import { statIconSrc } from "@/lib/motion/statIcons";
+import { resultColour } from "@/lib/motion/resultColours";
 import { statObject, statsPageConfig, appConfig, calculateCardFineTotal, featureFlags } from "@/config-and-release/config";
 import Image from "next/image";
 import Link from "next/link";
@@ -57,6 +59,8 @@ import WeekDateTooltip from "@/components/ui/WeekDateTooltip";
 import { TooltipSurface, TooltipArrow, HoverTooltip, FloatingTooltipTrigger } from "@/components/ui/Tooltip";
 import { useToast } from "@/lib/hooks/useToast";
 import AllGamesModal from "@/components/stats/AllGamesModal";
+import AllGamesStrips from "@/components/stats/AllGamesStrips";
+import JumpBar, { type JumpSection } from "@/components/motion/JumpBar";
 import PlayerRecentFormBoxes, { type PlayerFormRecentMatch } from "@/components/stats/PlayerRecentFormBoxes";
 import { type EarnedBadgeRow, type ProgressRow } from "@/components/stats/PlayerBadgeMilestoneGrid";
 import { getPlayerProfileHref } from "@/lib/profile/slug";
@@ -196,16 +200,19 @@ function FantasyPointsSkeleton() {
 }
 
 function StatRow({
+	statKey,
 	stat,
 	value,
 	playerData,
 	tableMode,
 }: {
+	statKey: string;
 	stat: any;
 	value: any;
 	playerData: PlayerData;
 	tableMode: PlayerStatsTableMode;
 }) {
+	const matchday = useMatchday();
 	const [showTooltip, setShowTooltip] = useState(false);
 	const [tooltipPosition, setTooltipPosition] = useState<{ top: number; left: number; placement: 'above' | 'below' } | null>(null);
 	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -372,7 +379,7 @@ function StatRow({
 				<td className='px-3 md:px-4 py-2 md:py-3'>
 					<div className='flex items-center justify-center w-6 h-6 md:w-8 md:h-8'>
 						<Image
-							src={`/stat-icons/${stat.iconName}.svg`}
+							src={statIconSrc(stat.iconName, matchday, statKey)}
 							alt={stat.displayText}
 							width={24}
 							height={24}
@@ -559,7 +566,7 @@ function PenaltyStatsVisualization({ scored, missed, saved, conceded, penaltySho
 	
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Penalty Stats</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Penalty Stats</h3>
 			{/* lg+: keep the pitch graphic a fixed size instead of stretching with the card (P4). */}
 			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '200px', overflow: 'hidden' }}>
 				{/* Background SVG from TOTW - zoomed 3.5x, showing top center with less vertical height, trimmed more from bottom */}
@@ -1100,7 +1107,7 @@ function FantasyPointsSection({
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Fantasy Points</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Fantasy Points</h3>
 			
 			{/* Player Name and Total Score Display - Kit and info side by side */}
 			<div className='flex items-center justify-center gap-3 md:gap-4 mb-4'>
@@ -1127,7 +1134,7 @@ function FantasyPointsSection({
 				<FantasyReceipt entries={breakdownEntries} total={Math.round(fantasyBreakdown.totalFantasyPoints || 0)} />
 			) : breakdownEntries.length > 0 && (
 				<div className='mb-6'>
-					<h4 className='text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
+					<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>Total Points Breakdown</h4>
 					<div className='overflow-x-auto'>
 						<table className='w-full text-white text-sm'>
 							<thead>
@@ -1165,7 +1172,7 @@ function FantasyPointsSection({
 			{/* Highest Scoring Week */}
 			{fantasyBreakdown.highestScoringWeek && (
 				<div className='mb-6'>
-					<h4 className='text-white font-semibold text-xs md:text-sm mb-2'>
+					<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>
 						Highest Scoring Week
 					</h4>
 					<div className='bg-white/5 rounded-lg p-3 md:p-4'>
@@ -1221,7 +1228,7 @@ function FantasyPointsSection({
 			{/* Highest Scoring Month */}
 			{fantasyBreakdown.highestScoringMonth && (
 				<div>
-					<h4 className='text-white font-semibold text-xs md:text-sm mb-2'>
+					<h4 className='sub-title text-white font-semibold text-xs md:text-sm mb-2'>
 						Highest Scoring Month
 					</h4>
 					<div className='bg-white/5 rounded-lg p-3 md:p-4'>
@@ -1267,7 +1274,7 @@ function FantasyPointsSection({
 							{fantasyBreakdown.highestScoringMonth.matches.length > 5 && !isMonthExpanded && (
 								<button
 									onClick={() => setIsMonthExpanded(true)}
-									className='text-white/70 text-xs mt-2 hover:text-white cursor-pointer transition-colors underline underline-offset-2'
+									className='house-btn text-white/70 text-xs mt-2 hover:text-white cursor-pointer transition-colors underline underline-offset-2'
 								>
 									+ {fantasyBreakdown.highestScoringMonth.matches.length - 5} more match
 									{fantasyBreakdown.highestScoringMonth.matches.length - 5 !== 1 ? "es" : ""}
@@ -1319,7 +1326,7 @@ function DistanceTravelledSection({
 	if (matchday) {
 		return (
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
 				<DistanceDrive
 					distance={distance}
 					awayGames={awayGames}
@@ -1335,7 +1342,7 @@ function DistanceTravelledSection({
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Distance Travelled</h3>
 			{/* lg+: map and table stay together at a fixed width instead of spreading across a wide card (P5). */}
 			<div className='w-full lg:max-w-xl lg:mx-auto relative' style={{ height: '210px', overflow: 'hidden', borderRadius: '0.5rem' }}>
 				{/* Background Map Image */}
@@ -1417,7 +1424,7 @@ function DefensiveRecordSection({
 	if (matchday) {
 		return (
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Defensive Record</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Defensive Record</h3>
 				<DefenceShutter
 					cleanSheets={cleanSheets}
 					tiles={[
@@ -1441,7 +1448,7 @@ function DefensiveRecordSection({
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Defensive Record</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Defensive Record</h3>
 			<div className='w-full relative' style={{ height: sectionHeight, overflow: 'hidden', borderRadius: '0.5rem' }}>
 				{/* Background Brick Wall */}
 				<div className='absolute inset-0 w-full h-full' style={{ borderRadius: '0.5rem', overflow: 'hidden' }}>
@@ -1563,7 +1570,7 @@ function MinutesPerStatsSection({
 	if (matchday) {
 		return (
 			<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Minutes per Stats</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Minutes per Stats</h3>
 				<StopwatchMinutes
 					finish={finish}
 					format={formatMinutesPerStat}
@@ -1582,7 +1589,7 @@ function MinutesPerStatsSection({
 
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Minutes per Stats</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Minutes per Stats</h3>
 			<div className='w-full relative' style={{ minHeight: '200px', borderRadius: '0.5rem' }}>
 				{/* Background Stopwatch */}
 				<div className='absolute inset-0 w-full h-full' style={{ borderRadius: '0.5rem', overflow: 'hidden' }}>
@@ -1682,7 +1689,7 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 	
 	return (
 		<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-			<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Positional Stats</h3>
+			<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Positional Stats</h3>
 			{matchday ? (
 				<PositionHeat gk={gk} def={def} mid={mid} fwd={fwd} appearances={appearances} />
 			) : (
@@ -1857,6 +1864,23 @@ function PositionalStatsVisualization({ gk, def, mid, fwd, appearances, gkMinute
 		</div>
 	);
 }
+
+/** Where the jump bar can go, in the order the sections come on a phone. */
+const JUMP_SECTIONS: JumpSection[] = [
+	{ id: "key-performance-stats", label: "Key stats" },
+	{ id: "form-section", label: "Form" },
+	{ id: "seasonal-performance", label: "Seasons" },
+	{ id: "team-performance", label: "Teams" },
+	{ id: "positional-stats", label: "Positions" },
+	{ id: "match-results", label: "Results" },
+	{ id: "monthly-performance", label: "Months" },
+	{ id: "partnerships-section", label: "Partners" },
+	{ id: "defensive-record", label: "Defence" },
+	{ id: "fantasy-points", label: "Fantasy" },
+	{ id: "all-games", label: "All games" },
+	{ id: "streaks-section", label: "Streaks" },
+	{ id: "captaincies-awards-and-achievements", label: "Awards" },
+];
 
 export default function PlayerStats() {
 	const matchday = useMatchday();
@@ -2879,7 +2903,7 @@ export default function PlayerStats() {
 		return (
 			<div className='h-full flex items-center justify-center p-4'>
 				<div className='text-center'>
-					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-2 md:mb-4' data-testid="stats-page-heading">Stats</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-2 md:mb-4' data-testid="stats-page-heading">Stats</h2>
 					<p className='text-white text-sm md:text-base mb-4'>Select a player to display data here</p>
 					<HoverTooltip content='Select a player'>
 						<button
@@ -2905,7 +2929,7 @@ export default function PlayerStats() {
 				<div className='relative flex-shrink-0 p-2 md:p-4'>
 					<div className='flex items-center justify-center mb-2 md:mb-4 space-x-2 md:space-x-3'>
 						<h2
-							className='text-xl md:text-2xl font-semibold text-dorkinians-yellow text-center'
+							className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow text-center'
 							data-testid='stats-page-heading'>
 							Stats - {selectedPlayer}
 						</h2>
@@ -2928,7 +2952,7 @@ export default function PlayerStats() {
 								const next = !isDataTableMode;
 								pour(next, () => setIsDataTableMode(next));
 							}}
-							className='text-white underline hover:text-white/80 text-sm md:text-base cursor-pointer'>
+							className='house-btn text-white underline hover:text-white/80 text-sm md:text-base cursor-pointer'>
 							{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
 						</button>
 					</div>
@@ -3028,9 +3052,9 @@ export default function PlayerStats() {
 			// 	const draws = toNumber(validPlayerData.draws || 0);
 			// 	const losses = toNumber(validPlayerData.losses || 0);
 			// 	const pieData = [
-			// 		{ name: "Wins", value: wins, color: "#22c55e" },
-			// 		{ name: "Draws", value: draws, color: "#60a5fa" },
-			// 		{ name: "Losses", value: losses, color: "#ef4444" },
+			// 		{ name: "Wins", value: wins, color: resultColour("W", matchday) },
+			// 		{ name: "Draws", value: draws, color: resultColour("D", matchday) },
+			// 		{ name: "Losses", value: losses, color: resultColour("L", matchday) },
 			// 	].filter(item => item.value > 0);
 			// 	return {
 			// 		type: vizType,
@@ -3387,7 +3411,7 @@ export default function PlayerStats() {
 		].map(({ key, label, icon, statKey }) => ({
 			key,
 			label,
-			icon: `/stat-icons/${icon}.svg`,
+			icon: statIconSrc(icon, true),
 			total: toNumber(keyPerformanceData.find((k) => k.name === key)?.value),
 			of: (row) => getDropdownChartStatValue(row, statKey, toNumber),
 		})),
@@ -3400,7 +3424,7 @@ export default function PlayerStats() {
 	const formSectionInner = (
 		<>
 			<div className='flex items-center gap-2 mb-2'>
-				<h3 className='text-white font-semibold text-sm md:text-base'>Form</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base'>Form</h3>
 				<InfoDot width='w-72'>
 					Each point is your match rating for that game (with fantasy-points fallback when needed). The yellow line is current form (5-match Exponentially Weighted Moving Average (EWMA)) and the green line is the longer baseline (15-match EWMA). Grey dots are the raw rating for each match.
 				</InfoDot>
@@ -3512,8 +3536,8 @@ export default function PlayerStats() {
 					{showKpiBlock ? (
 						<div id='key-performance-stats' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:mb-4'>
 							<div className='flex items-center justify-between gap-2 mb-3'>
-								<h3 className='text-white font-semibold text-sm md:text-base'>Key Performance Stats</h3>
-								<div className='inline-flex rounded-md overflow-hidden border border-white/20'>
+								<h3 className='section-title text-white font-semibold text-sm md:text-base'>Key Performance Stats</h3>
+								<div className='house-seg inline-flex rounded-md overflow-hidden border border-white/20'>
 									<button
 										type='button'
 										onClick={() => setKeyPerformanceMode("totals")}
@@ -3560,7 +3584,7 @@ export default function PlayerStats() {
 											<div key={matchday ? index : item.name} data-peek={item.name} className='bg-white/5 rounded-lg p-2 md:p-3 flex items-center gap-3 md:gap-4'>
 												<div className='flex-shrink-0'>
 													<Image
-														src={`/stat-icons/${iconName}.svg`}
+														src={statIconSrc(iconName, matchday, item.name === "Form" ? "Form" : statKey)}
 														alt={stat?.displayText || item.name}
 														width={40}
 														height={40}
@@ -3622,7 +3646,7 @@ export default function PlayerStats() {
 			<div id='seasonal-performance' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 				{allSeasonsSelected && (
 					<div className='flex items-center justify-between mb-2 gap-2'>
-						<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0'>Seasonal Performance</h3>
+						<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0'>Seasonal Performance</h3>
 						<div className='flex-1 max-w-[45%]'>
 							<Listbox
 								value={seasonalSelectedStat}
@@ -3703,7 +3727,7 @@ export default function PlayerStats() {
 			<div id='team-performance' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 				{allTeamsSelected && (
 					<div className='flex items-center justify-between mb-2 gap-2'>
-						<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0'>Team Performance</h3>
+						<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0'>Team Performance</h3>
 						<div className='flex-1 max-w-[45%]'>
 							<Listbox
 								value={teamSelectedStat}
@@ -3789,9 +3813,9 @@ export default function PlayerStats() {
 				if (gamesPlayed === 0) return null;
 				
 				const pieChartData = [
-					{ name: "Wins", value: wins, color: "#22c55e" },
-					{ name: "Draws", value: draws, color: "#60a5fa" },
-					{ name: "Losses", value: losses, color: "#ef4444" },
+					{ name: "Wins", value: wins, color: resultColour("W", matchday) },
+					{ name: "Draws", value: draws, color: resultColour("D", matchday) },
+					{ name: "Losses", value: losses, color: resultColour("L", matchday) },
 				].filter(item => item.value > 0);
 				
 				if (pieChartData.length === 0) return null;
@@ -3801,7 +3825,7 @@ export default function PlayerStats() {
 				
 				return (
 					<div id='match-results' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-						<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
+						<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
 						<p className='text-white text-sm mb-2 text-center'>Points per game: {pointsPerGameFormatted}</p>
 						<LazyWhenVisible rootMargin="120px" className="min-h-[220px] -my-2" fallback={<Sketch as={<RingArt />} old={<PieChartSkeleton noContainer />} />}>
 							<MatchResultsPieChart data={pieChartData} tooltipContent={customTooltip} />
@@ -3813,7 +3837,7 @@ export default function PlayerStats() {
 			{/* Starting impact - uses filtered aggregates from player-data */}
 			{toNumber(validPlayerData.appearances) > 0 && featureFlags.playerStatsStartingImpact && (
 				<div id='starting-impact' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-					<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Starting impact</h3>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Starting impact</h3>
 					{matchday ? (
 						<StartBoard
 							playKey={`${selectedPlayer}`}
@@ -3862,7 +3886,7 @@ export default function PlayerStats() {
 				</div>} />
 			) : gameDetails && (
 				<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-					<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
 					
 					{matchday ? (
 						<GameTypes
@@ -4001,7 +4025,7 @@ export default function PlayerStats() {
 			{/* Monthly Performance Section */}
 			<div id='monthly-performance' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 				<div className='flex items-center justify-between mb-2 gap-2'>
-					<h3 className='text-white font-semibold text-sm md:text-base flex-shrink-0'>Monthly Performance</h3>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base flex-shrink-0'>Monthly Performance</h3>
 					<div className='flex-1 max-w-[45%]'>
 						<Listbox
 							value={monthlySelectedStat}
@@ -4057,14 +4081,14 @@ export default function PlayerStats() {
 					className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 						<div className='flex flex-wrap items-center justify-between gap-2 mb-2'>
 							<div className='flex items-center gap-2 min-w-0'>
-								<h3 className='text-white font-semibold text-sm md:text-base'>Partnerships</h3>
+								<h3 className='section-title text-white font-semibold text-sm md:text-base'>Partnerships</h3>
 								<InfoDot width='w-[min(100vw-2rem,22rem)]'>
 									Win rate in games where you and each teammate both played (minimum five shared games). The delta shows how your win
 									rate with that teammate compares to your games without them.
 								</InfoDot>
 							</div>
 							{partnershipList.length > 0 ? (
-								<div className='inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
+								<div className='house-seg inline-flex flex-wrap justify-end rounded-md overflow-hidden border border-white/20 shrink-0 max-w-full'>
 									<button
 										type='button'
 										onClick={() => {
@@ -4154,7 +4178,7 @@ export default function PlayerStats() {
 				<div
 					id='impact-section'
 					className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-					<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Impact</h3>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Impact</h3>
 					<>
 						<p className='text-white text-sm md:text-base font-medium mb-2'>
 							{(() => {
@@ -4273,7 +4297,7 @@ export default function PlayerStats() {
 			{/* Card Stats SVG Visualization */}
 			{(toNumber(validPlayerData.yellowCards) > 0 || toNumber(validPlayerData.redCards) > 0) && (
 				<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-					<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Card Stats</h3>
+					<h3 className='section-title text-white font-semibold text-sm md:text-base mb-2'>Card Stats</h3>
 					{matchday ? (
 						<CardsDealt yellow={toNumber(validPlayerData.yellowCards)} red={toNumber(validPlayerData.redCards)} appearances={toNumber(validPlayerData.appearances)} />
 					) : (
@@ -4389,7 +4413,7 @@ export default function PlayerStats() {
 				<div id='penalty-stats' className='md:break-inside-avoid md:mb-4'>
 				{matchday ? (
 					<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
-						<h3 className='text-white font-semibold text-sm md:text-base mb-3'>Penalty Stats</h3>
+						<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>Penalty Stats</h3>
 						<KeeperDives
 							scored={toNumber(validPlayerData.penaltiesScored)}
 							missed={toNumber(validPlayerData.penaltiesMissed)}
@@ -4445,7 +4469,12 @@ export default function PlayerStats() {
 
 			{/* All Games Section */}
 			<div id='all-games' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-3'>All Games</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-3'>All Games</h3>
+				{matchday && selectedPlayer ? (
+					<LazyWhenVisible rootMargin="300px" className="min-h-[160px]" fallback={<SeasonStripsSketch />}>
+						<AllGamesStrips playerName={selectedPlayer} stats={validPlayerData} filters={playerFilters} onAll={openAllGamesModal} />
+					</LazyWhenVisible>
+				) : (
 				<div className='flex justify-center pb-4'>
 					<button
 						type='button'
@@ -4455,13 +4484,14 @@ export default function PlayerStats() {
 						Click to show all games and details
 					</button>
 				</div>
+				)}
 			</div>
 
 			{/* Streaks - live computation for current filter set (foundation / chatbot rules) */}
 			{playerData && streakDisplaySource && featureFlags.playerStatsStreaks ? (
 				<div id='streaks-section' className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<div className='flex items-center gap-2 mb-2'>
-						<h3 className='text-white font-semibold text-sm md:text-base'>Streaks</h3>
+						<h3 className='section-title text-white font-semibold text-sm md:text-base'>Streaks</h3>
 						<InfoDot width='w-72'>
 							Streaks are tracked week-by-week using seasonWeek references. Appearance streaks increase for every match you play across any XI
 							(including multiple matches in one week), and only break when your most-played team for that season plays in that week and you do not
@@ -4597,7 +4627,7 @@ export default function PlayerStats() {
 							return Number(bVal > 0) - Number(aVal > 0);
 						});
 						return (
-							<Reveal playKey={`streaks:${selectedPlayer}`} className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
+							<Reveal playKey={`streaks:${selectedPlayer}`} className='fill-row grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2'>
 								{orderedCards.map(({ label, cur, seasonBest, allTimeBest, tip, singularUnit, pluralUnit }) => {
 									const currentValue = sn(cur);
 									const seasonBestValue = seasonBest ? sn(seasonBest) : 0;
@@ -4628,7 +4658,7 @@ export default function PlayerStats() {
 
 			{/* Captaincies, Awards and Achievements Section */}
 			<div id='captaincies-awards-and-achievements' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
-				<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Captaincies, Awards and Achievements</h3>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Captaincies, Awards and Achievements</h3>
 				{isLoadingAwards || isLoadingCaptainHistory || isLoadingAwardHistory || isLoadingBadges ? (
 					<Sketch as={<HonoursSketch />} old={<AwardsListSkeleton />} />
 				) : (
@@ -4648,7 +4678,7 @@ export default function PlayerStats() {
 							<>
 						{/* Captains Section */}
 						<div>
-							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>
+							<h4 className='sub-title text-white font-medium text-xs md:text-sm mb-2'>
 								Captains - Total Captaincies: <span className='font-bold text-dorkinians-yellow'>{totalCaptaincies}</span>
 							</h4>
 							{totalCaptaincies > 0 && captainHistory.length > 0 && (
@@ -4675,7 +4705,7 @@ export default function PlayerStats() {
 
 						{/* Awards Section */}
 						<div className='pt-2 border-t border-white/10'>
-							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>
+							<h4 className='sub-title text-white font-medium text-xs md:text-sm mb-2'>
 								Awards - Total Awards: <span className='font-bold text-dorkinians-yellow'>{totalAwards}</span>
 							</h4>
 							{totalAwards > 0 && awardHistory.length > 0 && (
@@ -4704,7 +4734,7 @@ export default function PlayerStats() {
 
 						{/* Achievements Section */}
 						<div className='pt-2 border-t border-white/10'>
-							<h4 className='text-white font-medium text-xs md:text-sm mb-2'>Achievements</h4>
+							<h4 className='sub-title text-white font-medium text-xs md:text-sm mb-2'>Achievements</h4>
 							
 							{matchday ? (
 								<MedalsDrop
@@ -4829,7 +4859,7 @@ export default function PlayerStats() {
 			</div>
 			<div className='overflow-x-auto'>
 				<StatTable entries={displayedStatEntries} sortKey={`${selectedPlayer}:${tableStatMode}:${validPlayerData.appearances}:${validPlayerData.minutes}`} playKey={`player:${selectedPlayer}`}>
-					{([key, stat]) => <StatRow key={key} stat={stat} value={validPlayerData[stat.statName as keyof PlayerData]} playerData={validPlayerData} tableMode={tableStatMode} />}
+					{([key, stat]) => <StatRow key={key} statKey={key} stat={stat} value={validPlayerData[stat.statName as keyof PlayerData]} playerData={validPlayerData} tableMode={tableStatMode} />}
 				</StatTable>
 			</div>
 		</div>
@@ -4847,7 +4877,7 @@ export default function PlayerStats() {
 							const next = !isDataTableMode;
 							pour(next, () => setIsDataTableMode(next));
 						}}
-						className='underline'>
+						className='house-btn underline'>
 						{isDataTableMode ? "Switch to data visualisation" : "Switch to data table"}
 					</Button>
 				</div>
@@ -4861,7 +4891,7 @@ export default function PlayerStats() {
 				<div className='flex flex-col items-center mb-2 md:mb-4 gap-2'>
 					<div className='flex items-center justify-center space-x-2 md:space-x-3'>
 						<h2
-							className='text-xl md:text-2xl font-semibold text-dorkinians-yellow text-center'
+							className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow text-center'
 							data-testid='stats-page-heading'>
 							Stats - {selectedPlayer}
 						</h2>
@@ -4891,6 +4921,7 @@ export default function PlayerStats() {
 						{underName}
 					</div>
 				) : null}
+				{matchday && !isDataTableMode ? <JumpBar sections={JUMP_SECTIONS} /> : null}
 				{!isDataTableMode && chartContent}
 				{isDataTableMode && (
 					keep(isLoadingPlayerData, refreshing) ? (

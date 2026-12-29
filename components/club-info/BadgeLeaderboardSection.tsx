@@ -88,7 +88,7 @@ export default function BadgeLeaderboardSection() {
 	if (matchday && (loading || appConfig.forceSkeletonView)) {
 		return (
 			<div data-testid='badge-leaderboard-section'>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
 				<RaceSketch />
 			</div>
 		);
@@ -115,7 +115,7 @@ export default function BadgeLeaderboardSection() {
 	if (error) {
 		return (
 			<div data-testid='badge-leaderboard-section'>
-				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
+				<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
 				<p className='text-white/70 text-sm'>{error}</p>
 			</div>
 		);
@@ -125,7 +125,7 @@ export default function BadgeLeaderboardSection() {
 
 	return (
 		<div data-testid='badge-leaderboard-section' data-depth>
-			<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
+			<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
 			{empty ? (
 				<p className='text-white/70 text-xs md:text-sm'>No badge data yet. Run a full database seed with Feature 9 enabled.</p>
 			) : matchday ? (
@@ -146,7 +146,7 @@ export default function BadgeLeaderboardSection() {
 				<div className='space-y-5 text-xs md:text-sm'>
 					{mostBadges.length > 0 && (
 						<div>
-							<h4 className='text-base md:text-lg font-bold text-white mb-4'>Most Badges Earned</h4>
+							<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Most Badges Earned</h4>
 							<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
 								{mostBadges.map((r) => (
 									<div key={r.playerName} className='flex items-baseline justify-between gap-2 px-2 py-2.5 md:px-3 md:py-3'>
@@ -166,7 +166,7 @@ export default function BadgeLeaderboardSection() {
 					)}
 					{mostDiamond.length > 0 && (
 						<div>
-							<h4 className='text-base md:text-lg font-bold text-white mb-4'>Most Diamond Badges</h4>
+							<h4 className='sub-title text-base md:text-lg font-bold text-white mb-4'>Most Diamond Badges</h4>
 							<div className='rounded-lg border border-white/10 bg-white/[0.03] overflow-hidden divide-y divide-white/10'>
 								{mostDiamond.map((r) => (
 									<div key={`d-${r.playerName}`} className='flex items-baseline justify-between gap-2 px-2 py-2.5 md:px-3 md:py-3'>

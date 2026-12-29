@@ -24,6 +24,8 @@ import FormBoxes from "@/components/motion/FormBoxes";
 import GoalsTug from "@/components/motion/GoalsTug";
 import GoldTicket from "@/components/motion/GoldTicket";
 import HomeAwayDial from "@/components/motion/HomeAwayDial";
+import JumpBar from "@/components/motion/JumpBar";
+import LastFinish, { NoTableYet } from "@/components/motion/LastFinish";
 import LineRace from "@/components/motion/LineRace";
 import MilestoneRoads from "@/components/motion/MilestoneRoads";
 import MotionRoot from "@/components/motion/MotionRoot";
@@ -42,6 +44,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import SankeyStream from "@/components/motion/SankeyStream";
 import SeasonPeek from "@/components/motion/SeasonPeek";
 import SeasonShelf from "@/components/motion/SeasonShelf";
+import SeasonStrips from "@/components/motion/SeasonStrips";
 import SharePlane from "@/components/motion/SharePlane";
 import ShrinkAway from "@/components/motion/ShrinkAway";
 import SignalBall from "@/components/motion/SignalBall";
@@ -109,6 +112,9 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	GoalsTug: () => el(GoalsTug, { scored: 30, conceded: 12, perGameFor: "2.1", perGameAgainst: "0.9", playKey: "a" }),
 	GoldTicket: () => el(GoldTicket, { href: "/wrapped", label: "2026", name: "Open 2026 Wrapped" }),
 	HomeAwayDial: () => inside(el(HomeAwayDial, { home: 60, away: 45 })),
+	JumpBar: () => h("div", { className: "overflow-y-auto" }, el(JumpBar, { sections: [{ id: "one", label: "One" }, { id: "two", label: "Two" }] }), h("div", { id: "one" }, "First"), h("div", { id: "two" }, "Second")),
+	LastFinish: () => el(LastFinish, { rows: [1, 2, 3].map((position) => ({ position, team: `Team ${position}`, points: 40 - position })), us: 2, last: "2025/26", playKey: "a" }),
+	NoTableYet: () => el(NoTableYet, { season: "2026/27" }, p("Tables")),
 	LineRace: () => inside(el(LineRace, {}, p("Lines"))),
 	MilestoneRoads: () => el(MilestoneRoads, { entries: [{ playerName: N[0], milestone: 100, statType: "Apps", currentValue: 92 }] }),
 	StatMark: () => el(StatMark, { stat: "Assists", size: 20 }),
@@ -128,6 +134,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	SankeyStream: () => inside(h("svg", {}, el(SankeyStream, { links: [{ index: 0, pos0: 1, pos1: 2, thickness: 5, value: 3, source: { y1: 0, color: "#0f0" }, target: { y0: 9 } }] }))),
 	SeasonPeek: () => el(SeasonPeek, { peek: { label: "Goals", icon: "/g.svg", total: 12, seasons: [{ season: "2023/24", value: 5 }, { season: "2024/25", value: 7 }] }, tile: document.body, onClose: none }),
 	SeasonShelf: () => el(SeasonShelf, { seasons: ["2024/25", "2023/24"], name: N[0], hrefFor: String }),
+	SeasonStrips: () => el(SeasonStrips, { seasons: [{ season: "2025/26", games: [{ id: "a", opposition: "Oxted", result: "W", scored: 3, conceded: 1, rating: 8.2, goals: 1 }] }], playKey: "a", onAll: none }),
 	SharePlane: () => el(SharePlane, { image: "x.png", ratio: 0.8, word: "Shared", onDone: none }),
 	ShrinkAway: () => el(ShrinkAway, {}, p("Photo")),
 	SignalBall: () => el(SignalBall),

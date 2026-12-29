@@ -19,7 +19,7 @@ export default function ProfilePageSkeleton() {
 				<HeadlineSketch />
 				<Skeleton height={44} width={136} className='mx-auto mt-4' />
 				<div className='mt-4 rounded-lg bg-white/10 p-4 backdrop-blur-sm'>
-					<h3 className='text-sm font-semibold text-white md:text-base'>Achievement Badges</h3>
+					<h3 className='section-title text-sm font-semibold text-white md:text-base'>Achievement Badges</h3>
 					<BadgesSketch />
 				</div>
 			</>

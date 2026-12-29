@@ -9,6 +9,7 @@ import Reveal from "@/components/motion/Reveal";
 import Unfold from "@/components/motion/Unfold";
 import { step } from "@/components/motion/scenes/shared";
 import { useMatchday } from "@/lib/motion/preference";
+import { RESULT_COLOURS } from "@/lib/motion/resultColours";
 import FullscreenModalContent from "@/components/modals/FullscreenModalContent";
 import ModalWrapper from "@/components/modals/ModalWrapper";
 import { useNavigationStore } from "@/lib/stores/navigation";
@@ -23,8 +24,6 @@ interface AllGamesModalProps {
 	playerName: string;
 	playerDisplayName: string;
 }
-
-const RESULT_COLOUR: Record<string, string> = { W: "#1c8841", D: "#8a7a2a", L: "#5b6470" };
 
 interface SeasonSummary {
 	season: string;
@@ -441,7 +440,7 @@ export default function AllGamesModal({
 														const lineupLoading = lineupLoadingByFixtureId[game.fixtureId];
 
 														return (
-															<div key={game.fixtureId} style={matchday ? step(Math.min(gameIndex, 12), { "--result": RESULT_COLOUR[game.result] ?? "transparent" }) : undefined} className={`bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden ${matchday ? "sc-edge" : ""}`}>
+															<div key={game.fixtureId} style={matchday ? step(Math.min(gameIndex, 12), { "--result": RESULT_COLOURS[game.result as "W" | "D" | "L"] ?? "transparent" }) : undefined} className={`bg-gray-800/50 rounded-lg border border-white/10 overflow-hidden ${matchday ? "sc-edge" : ""}`}>
 																<button
 																	type="button"
 																	onClick={() => toggleGame(game.fixtureId)}

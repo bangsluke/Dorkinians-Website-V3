@@ -7,5 +7,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 	if (!(await isAuthorized())) {
 		redirect("/api/auth/signin?callbackUrl=/admin");
 	}
-	return <SessionProvider>{children}</SessionProvider>;
+	return (
+		<SessionProvider>
+			<div data-own-look className='contents'>
+				{children}
+			</div>
+		</SessionProvider>
+	);
 }

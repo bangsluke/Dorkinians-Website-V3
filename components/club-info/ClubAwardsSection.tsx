@@ -195,15 +195,15 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 		<div className={embedded ? "rounded-lg bg-white/10 backdrop-blur-sm p-3 md:p-4" : "h-full flex flex-col overflow-hidden"}>
 			<div className={embedded ? "md:max-w-2xl md:mx-auto w-full" : "flex-shrink-0 p-2 md:p-4 md:max-w-2xl md:mx-auto w-full"}>
 				{embedded ? (
-					<h3 className='text-lg md:text-xl font-semibold text-white mb-3 text-center'>Club Awards</h3>
+					<h3 className='section-title text-lg md:text-xl font-semibold text-white mb-3 text-center'>Club Awards</h3>
 				) : (
-					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Awards</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Club Awards</h2>
 				)}
 
 				<div className='mb-6'>
 					{loading || seasons.length === 0 ? (
 						<div className='w-full max-w-[14rem] mx-auto'>
-							<Skeleton height={matchday ? 32 : 48} className='rounded-md' />
+							<Skeleton height={matchday ? 44 : 48} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox
@@ -253,7 +253,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 				{matchday && !loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.some((item) => item.receiver) && (
 					<Reveal playKey={`plates:${selectedSeason}`} length={6200} className='sc-plates-in'>
 						<table role='table' className='sc-plates w-full'>
-							<thead role='rowgroup'>
+							<thead role='rowgroup' className='sr-only'>
 								<tr role='row'>
 									<th role='columnheader'>Award Name</th>
 									<th role='columnheader'>Receiver</th>
@@ -285,7 +285,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 				{!matchday && !loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.filter((item) => item.receiver).length > 0 && (
 					<div className='overflow-x-auto -mx-6 px-6'>
 						<table className='w-full bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden'>
-							<thead className='sticky top-0 z-10'>
+							<thead className={matchday ? "sr-only" : "sticky top-0 z-10"}>
 								<tr className='bg-white/20'>
 									<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Award Name</th>
 									<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Receiver</th>
@@ -350,7 +350,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 					return (
 						<Ripple playKey='historical-awards' className='overflow-x-auto -mx-6 px-6'>
 							<table className='w-full bg-transparent' style={{ borderCollapse: "separate", borderSpacing: "0" }}>
-								<thead className='sticky top-0 z-10'>
+								<thead className={matchday ? "sr-only" : "sticky top-0 z-10"}>
 									<tr className='bg-white/20'>
 										<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Award Name</th>
 										<th className='px-2 md:px-4 py-2 md:py-3 text-left text-white font-semibold text-xs md:text-sm'>Receiver</th>

@@ -15,6 +15,7 @@ import RollingNumber from "@/components/motion/RollingNumber";
 import { BroadcastScore, DealtTable, LastColumnCell, LastColumnHead, SeasonReplay } from "@/components/motion/scenes/league";
 import { step } from "@/components/motion/scenes/shared";
 import LeagueResultsModal from "./LeagueResultsModal";
+import LastFinish, { NoTableYet } from "@/components/motion/LastFinish";
 import FullTimeLeagueTable from "./FullTimeLeagueTable";
 import { getFullTimeLeagueEmbedCode, getFullTimeLeagueTeamKeys } from "@/lib/config/fullTimeLeagueEmbeds";
 import { calculateCurrentSeason, includeCurrentSeason } from "@/lib/utils/leagueSeasonList";
@@ -121,6 +122,8 @@ export default function LeagueInformation() {
 		Record<string, { fixture: LatestResultFixture | null; lineup: FixtureLineupPlayer[] }>
 	>({});
 	const [loadingLatestResults, setLoadingLatestResults] = useState(false);
+	/** The season before the current one, only fetched when a team has nothing to show for this one yet. */
+	const [lastSeasonTables, setLastSeasonTables] = useState<SeasonLeagueData | null>(null);
 	const [fullTimeEmbedCodes, setFullTimeEmbedCodes] = useState<Record<string, string>>({});
 
 	// Fetch available seasons on mount
@@ -265,7 +268,8 @@ export default function LeagueInformation() {
 					getCachedPageData,
 					setCachedPageData,
 				});
-				setLeagueData(data.data);
+				const empty = Object.keys(data.data?.teams ?? {}).length === 0 && isCurrentSeason(selectedSeason);
+				setLeagueData(matchday && empty ? emptyLiveSeasonTables(selectedSeason) : data.data);
 			} catch (err: unknown) {
 				if (isCurrentSeason(selectedSeason)) {
 					setLeagueData(emptyLiveSeasonTables(selectedSeason));
@@ -596,6 +600,37 @@ export default function LeagueInformation() {
 		return teamMap[teamKey] || teamKey;
 	};
 
+	// Before a season's first league game there is no table, only an empty one from Full-Time
+	const waitingFor = (teamKey: string): boolean => {
+		const latest = latestResultsByTeam[teamKey];
+		const table = leagueData?.teams[teamKey]?.table ?? [];
+		return (
+			matchday && !loadingLatestResults && latest !== undefined && isCurrentSeason(selectedSeason) && formatSeason(leagueData?.season ?? "") === formatSeason(selectedSeason ?? "") &&
+			(!latest.fixture || latest.fixture.compType?.toLowerCase() === "friendly") && !table.some((entry) => entry.played > 0)
+		);
+	};
+	const waiting = Object.keys(leagueData?.teams ?? {}).filter(waitingFor);
+	const lastSeason = waiting.length > 0 ? seasons.find((s) => s < (selectedSeason ?? "").replace("/", "-") && s !== "2019-20") : undefined;
+	const lastTables = lastSeason && formatSeason(lastSeasonTables?.season ?? "") === formatSeason(lastSeason) ? lastSeasonTables?.teams : undefined;
+	const nobodyHasStarted = waiting.length > 0 && waiting.length === Object.keys(leagueData?.teams ?? {}).length && Boolean(lastTables);
+	useEffect(() => {
+		if (!lastSeason) return;
+		let gone = false;
+		cachedFetch(`/api/league-tables?season=${encodeURIComponent(lastSeason)}`, {
+			method: "GET",
+			cacheKey: generatePageCacheKey("club-info", "league-information", "league-tables", { season: lastSeason }),
+			getCachedPageData,
+			setCachedPageData,
+		})
+			.then((data) => {
+				if (!gone) setLastSeasonTables(data.data);
+			})
+			.catch(() => {});
+		return () => {
+			gone = true;
+		};
+	}, [lastSeason, getCachedPageData, setCachedPageData]);
+
 	// Convert team display name to team key (reverse of getTeamDisplayName)
 	const getTeamKeyFromDisplayName = (teamDisplayName: string): string => {
 		const teamNameLower = teamDisplayName.toLowerCase().trim();
@@ -835,13 +870,13 @@ export default function LeagueInformation() {
 			ref={containerRef}
 			className='w-full px-3 pt-2 pb-6 md:px-4 md:pt-4 lg:px-6'
 			style={{ WebkitOverflowScrolling: "touch" }}>
-			<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>League Information</h2>
+			<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>League Information</h2>
 
 			{/* Season Selector */}
 			<div>
 				{loading || seasons.length === 0 ? (
 					<div className='w-full max-w-xs mx-auto'>
-						<Skeleton height={48} className='rounded-md' />
+						<Skeleton height={matchday ? 44 : 48} className='rounded-md' />
 					</div>
 				) : (
 					<Listbox value={selectedSeason || ""} onChange={handleSeasonChange} disabled={loading || seasons.length === 0}>
@@ -912,9 +947,9 @@ export default function LeagueInformation() {
 					<>
 						{!leagueData || loading || appConfig.forceSkeletonView ? (
 							<div className='sticky top-0 z-20 py-2 -mx-3 md:-mx-4 lg:-mx-6'>
-								<div className='flex flex-wrap justify-center gap-2 md:gap-3 px-2'>
-									{["1s", "2s", "3s", "4s", "5s", "6s", "7s", "8s"].map((teamKey) => (
-										<Skeleton key={teamKey} height={24} width={32} className='rounded' />
+								<div className={`flex flex-wrap justify-center md:gap-3 px-2 ${matchday ? "gap-1" : "gap-2"}`}>
+									{["1s", "2s", "3s", "4s", "5s", "6s", "7s", "8s"].slice(0, matchday ? 7 : 8).map((teamKey) => (
+										<Skeleton key={teamKey} height={matchday ? 44 : 24} width={matchday ? 44 : 32} circle={matchday} className={matchday ? undefined : "rounded"} />
 									))}
 								</div>
 							</div>
@@ -922,7 +957,7 @@ export default function LeagueInformation() {
 							<div
 								ref={stickyNavRef}
 								className={`sticky top-0 z-20 py-2 -mx-3 md:-mx-4 lg:-mx-6 transition-all duration-200 ${isSticky ? "bg-[#617867]" : ""}`}>
-								<div className='flex flex-wrap justify-center gap-2 md:gap-3 px-2'>
+								<div className={`flex flex-wrap justify-center md:gap-3 px-2 ${matchday ? "gap-1" : "gap-2"}`}>
 									{(() => {
 										// Priority: 1st XI (P1), 2nd XI (P2), then others in order (P3)
 										const teamKeys = Object.keys(leagueData?.teams || {});
@@ -940,7 +975,8 @@ export default function LeagueInformation() {
 										<button
 											key={teamKey}
 											onClick={() => scrollToTeam(teamKey)}
-											className={`underline text-sm md:text-base font-medium transition-colors px-2 py-1 ${
+											aria-current={matchday && activeTeamLink === teamKey ? "location" : undefined}
+											className={matchday ? "house-pill w-11 !px-0" : `underline text-sm md:text-base font-medium transition-colors px-2 py-1 ${
 												activeTeamLink === teamKey ? "text-white" : "text-dorkinians-yellow-text hover:text-dorkinians-yellow-text-hover"
 											}`}>
 											{teamKey}
@@ -1055,7 +1091,7 @@ export default function LeagueInformation() {
 								<div className='w-full'>
 									<div className='text-center mb-2'>
 										<div className='text-lg md:text-xl font-bold text-white mb-1'>{formatSeason(season)}</div>
-										<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow'>
+										<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow'>
 											{teamDisplayName}
 											{teamData.division && teamData.division.trim() !== "" && (
 												<span className='ml-2 text-base text-gray-300 font-normal'>{teamData.division}</span>
@@ -1118,24 +1154,24 @@ export default function LeagueInformation() {
 											</table>
 										</DealtTable>
 									) : (
-										<div className='text-center text-gray-300 py-4 mb-4'>No table data available. Team was removed from the league.</div>
+										<div className='text-center text-gray-300 py-4 mb-4'>{matchday && currentSeason ? "No table yet. It appears after the first round of games." : "No table data available. Team was removed from the league."}</div>
 									)}
 									{matchday && hasTableData && !currentSeason ? (
 										<SeasonReplay table={teamData.table} us={teamData.table.findIndex((e) => matchesThisTeam(e.team))} teamKey={teamKey} season={season} />
 									) : null}
 									{/* League Table Link and Show Results */}
 									{((teamData.url && teamData.url.trim() !== "") || season) && (
-										<div className='mt-4 text-center'>
+										<div className='house-btns mt-4 text-center'>
 											{teamData.url && teamData.url.trim() !== "" && (
 												<>
 													<a
 														href={teamData.url}
 														target='_blank'
 														rel='noopener noreferrer'
-														className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
+														className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
 														League Table Link
 													</a>
-													{season && <span className='text-dorkinians-yellow mx-2'>|</span>}
+													{season && <span className={matchday ? "hidden" : "text-dorkinians-yellow mx-2"}>|</span>}
 												</>
 											)}
 											{season && (
@@ -1146,7 +1182,7 @@ export default function LeagueInformation() {
 														setSelectedSeason(season);
 														setIsModalOpen(true);
 													}}
-													className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
+													className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
 													Show Results
 												</button>
 											)}
@@ -1468,7 +1504,7 @@ export default function LeagueInformation() {
 
 					return (
 						<div className='bg-white/10 backdrop-blur-sm rounded-lg p-4 md:p-6 mb-4'>
-							<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4 text-center'>Season Progress</h3>
+							<h3 className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-4 text-center'>Season Progress</h3>
 							<p className='text-white text-sm md:text-base mb-4 text-center'>
 								{isSingleTeamSelected
 									? "Y-axis shows division and position (higher divisions appear higher). The numbers above dots show league position."
@@ -1699,7 +1735,7 @@ export default function LeagueInformation() {
 								// Others in natural order
 								return keyA.localeCompare(keyB);
 							});
-							return sortedTeams.map(([teamKey, teamData], teamIndex) => {
+							const teamSections = sortedTeams.map(([teamKey, teamData], teamIndex) => {
 								const hasTableData = teamData && teamData.table && teamData.table.length > 0;
 
 								// Find Dorkinians position (only if table data exists)
@@ -1750,6 +1786,8 @@ export default function LeagueInformation() {
 									? fullTimeEmbedCodes[teamKey] || getFullTimeLeagueEmbedCode(teamKey)
 									: undefined;
 
+								const lastTable = waiting.includes(teamKey) ? lastTables?.[teamKey]?.table : undefined;
+
 								const latestResultCard = featureFlags.leagueInfoLatestResult ? (
 									<div
 										className={
@@ -1758,7 +1796,7 @@ export default function LeagueInformation() {
 												: "mt-6 rounded-lg border border-white/10 bg-white/5 p-4"
 										}
 										data-testid={`latest-result-${teamKey}`}>
-										<h4 className='text-base font-semibold text-dorkinians-yellow mb-3'>Latest Result</h4>
+										<h4 className='sub-title text-base font-semibold text-dorkinians-yellow mb-3'>Latest Result</h4>
 										{loadingLatestResults ? (
 											<Sketch as={<LatestResultSketch />} old={<div className='text-sm text-gray-400'>Loading latest result...</div>} />
 										) : !latestFixture ? (
@@ -1829,13 +1867,20 @@ export default function LeagueInformation() {
 								return (
 									<div key={teamKey} className='w-full'>
 										<div className='w-full'>
-											<h3 id={`team-${teamKey}`} className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-2 text-center'>
+											<h3 id={`team-${teamKey}`} className='section-title text-lg md:text-xl font-bold text-dorkinians-yellow mb-2 text-center'>
 												{teamDisplayName}
 												{teamData.division && teamData.division.trim() !== "" && (
 													<span className='ml-2 text-base text-gray-300 font-normal'>{teamData.division}</span>
 												)}
 											</h3>
-											{hasTableData || fullTimeEmbedCode ? (
+											{lastTable?.length && lastSeason ? (
+												<>
+													{nobodyHasStarted ? null : (
+														<p className='mb-4 text-sm text-white/85'>No table yet for {formatSeason(selectedSeason ?? "")}. This is where last season finished.</p>
+													)}
+													<LastFinish rows={lastTable} us={lastTable.findIndex((entry) => matchesThisTeam(entry.team))} last={formatSeason(lastSeason)} playKey={`${lastSeason}:${teamKey}`} />
+												</>
+											) : hasTableData || fullTimeEmbedCode ? (
 												<div
 													className={
 														featureFlags.leagueInfoLatestResult
@@ -1906,24 +1951,24 @@ export default function LeagueInformation() {
 														) : null}
 														{/* League Table Link and Show Results - under table column only */}
 														{((teamData.url && teamData.url.trim() !== "") || selectedSeason) && (
-															<div className='mt-4 text-center'>
+															<div className='house-btns mt-4 text-center'>
 																{teamData.url && teamData.url.trim() !== "" && (
 																	<>
 																		<a
 																			href={teamData.url}
 																			target='_blank'
 																			rel='noopener noreferrer'
-																			className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
+																			className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
 																			League Table Link
 																		</a>
-																		{selectedSeason && <span className='text-dorkinians-yellow mx-2'>|</span>}
+																		{selectedSeason && <span className={matchday ? "hidden" : "text-dorkinians-yellow mx-2"}>|</span>}
 																	</>
 																)}
 																{selectedSeason && (
 																	<button
 																		type='button'
 																		onClick={() => handleShowResults(teamKey)}
-																		className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
+																		className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
 																		Show Results
 																	</button>
 																)}
@@ -1943,26 +1988,26 @@ export default function LeagueInformation() {
 															{dorkiniansEntry.position === 1 ? "st" : dorkiniansEntry.position === 2 ? "nd" : dorkiniansEntry.position === 3 ? "rd" : "th"}
 														</div>
 													)}
-													<div className='text-center text-gray-300 py-4 mb-4'>No table data available. Team was removed from the league.</div>
+													<div className='text-center text-gray-300 py-4 mb-4'>{matchday && currentSeason ? "No table yet. It appears after the first round of games." : "No table data available. Team was removed from the league."}</div>
 													{((teamData.url && teamData.url.trim() !== "") || selectedSeason) && (
-														<div className='mt-4 text-center'>
+														<div className='house-btns mt-4 text-center'>
 															{teamData.url && teamData.url.trim() !== "" && (
 																<>
 																	<a
 																		href={teamData.url}
 																		target='_blank'
 																		rel='noopener noreferrer'
-																		className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
+																		className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors'>
 																		League Table Link
 																	</a>
-																	{selectedSeason && <span className='text-dorkinians-yellow mx-2'>|</span>}
+																	{selectedSeason && <span className={matchday ? "hidden" : "text-dorkinians-yellow mx-2"}>|</span>}
 																</>
 															)}
 															{selectedSeason && (
 																<button
 																	type='button'
 																	onClick={() => handleShowResults(teamKey)}
-																	className='text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
+																	className='house-btn text-dorkinians-yellow hover:text-yellow-400 underline text-sm md:text-base transition-colors bg-transparent border-none cursor-pointer'>
 																	Show Results
 																</button>
 															)}
@@ -1976,6 +2021,7 @@ export default function LeagueInformation() {
 									</div>
 								);
 							});
+							return nobodyHasStarted && selectedSeason ? <NoTableYet season={formatSeason(selectedSeason)}>{teamSections}</NoTableYet> : teamSections;
 						})()}
 
 						{/* No teams message */}
@@ -1996,7 +2042,7 @@ export default function LeagueInformation() {
 					<div className='mt-8 flex justify-center'>
 						<button
 							onClick={scrollToTop}
-							className='px-4 py-2 bg-dorkinians-yellow text-black text-sm font-semibold rounded-lg hover:bg-dorkinians-yellow/90 transition-colors'>
+							className='house-solid px-4 py-2 bg-dorkinians-yellow text-black text-sm font-semibold rounded-lg hover:bg-dorkinians-yellow/90 transition-colors'>
 							Back to Top
 						</button>
 					</div>

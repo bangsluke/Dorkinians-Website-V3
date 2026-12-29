@@ -10,6 +10,8 @@ import "./motion.css";
 import "./scenes.css";
 import "./touches.css";
 import "./chalk.css";
+import "./picks.css";
+import "./house.css";
 import PWAUpdateNotification from "@/components/admin/PWAUpdateNotification";
 import UmamiAnalytics from "../components/admin/UmamiAnalytics";
 import ErrorBoundaryWrapper from "@/components/ErrorBoundaryWrapper";

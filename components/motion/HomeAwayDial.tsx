@@ -1,5 +1,6 @@
 "use client";
 
+import { RESULT_COLOURS } from "@/lib/motion/resultColours";
 import { motion } from "framer-motion";
 import { useRevealState } from "@/components/motion/Reveal";
 import { useMotionOn } from "@/lib/motion/preference";
@@ -29,7 +30,7 @@ export default function HomeAwayDial({ home, away }: { home: number; away: numbe
 	return (
 		<svg width='100%' height='80' viewBox='0 0 140 80' className='mb-2' preserveAspectRatio='xMidYMid meet' aria-hidden='true'>
 			<path d={ARC} fill='none' stroke='rgba(255,255,255,.1)' strokeWidth='8' strokeLinecap='round' />
-			{arc(home, "#22c55e", 0)}
+			{arc(home, RESULT_COLOURS.W, 0)}
 			{arc(away, "#f9ed32", 0.12)}
 			<g transform='translate(70 70)'>
 				<motion.g

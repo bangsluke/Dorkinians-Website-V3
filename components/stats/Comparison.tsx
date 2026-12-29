@@ -8,6 +8,7 @@ import Reveal from "@/components/motion/Reveal";
 import PushBar from "@/components/motion/PushBar";
 import { pushShare } from "@/lib/motion/push";
 import { useMatchday } from "@/lib/motion/preference";
+import { statIconSrc } from "@/lib/motion/statIcons";
 import { useNavigationStore, type PlayerData } from "@/lib/stores/navigation";
 import { PencilIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import PenOnPaperIcon from "@/components/icons/PenOnPaperIcon";
@@ -410,7 +411,7 @@ function ComparisonStatRow({
 				{matchday ? (
 					<Reveal playKey={`push:${player1Name}:${player2Name}:${statKey}`} length={1700} className='mo-push-row'>
 						<p className='mo-push-title'>
-							<Image src={`/stat-icons/${stat.iconName}.svg`} alt='' width={24} height={24} className='h-5 w-5 object-contain' />
+							<Image src={statIconSrc(stat.iconName, true, statKey)} alt='' width={24} height={24} className='h-5 w-5 object-contain' />
 							{stat.displayText}
 						</p>
 						<PushBar
@@ -870,7 +871,7 @@ export default function Comparison() {
 		return (
 			<div className='h-full flex items-center justify-center p-4'>
 				<div className='text-center'>
-					<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-2 md:mb-4'>Player Comparison</h2>
+					<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-2 md:mb-4'>Player Comparison</h2>
 					<p className='text-white text-sm md:text-base mb-4'>Select a player to display data here</p>
 					<HoverTooltip content='Select a player'>
 						<button
@@ -896,7 +897,7 @@ export default function Comparison() {
 	return (
 		<div className='h-full flex flex-col overflow-hidden'>
 			<div className='flex-shrink-0 p-2 md:p-4 md:max-w-2xl md:mx-auto w-full' style={{ overflow: 'visible' }}>
-				<h2 className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Player Comparison</h2>
+				<h2 className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-4 text-center'>Player Comparison</h2>
 				
 				<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
 				
@@ -1031,7 +1032,7 @@ export default function Comparison() {
 						<div className='space-y-1'>
 							{/* Radar Comparison Header and Radar Chart */}
 							<div id='comparison-radar-chart' className='mb-6'>
-							<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Radar Comparison</h3>
+							<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Radar Comparison</h3>
 									
 									{/* Stat Category Dropdown */}
 									<div className='mb-4'>
@@ -1175,7 +1176,7 @@ export default function Comparison() {
 							</div>
 
 							<div id='comparison-full-comparison'>
-								<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Full Comparison</h3>
+								<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Full Comparison</h3>
 
 								<div className='text-xs md:text-sm text-white/70 italic mb-4 text-center'>
 									<span className='md:hidden'>Press and hold on any stat row to see an explanation of the stat</span>

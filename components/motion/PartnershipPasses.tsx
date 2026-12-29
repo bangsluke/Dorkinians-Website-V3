@@ -86,11 +86,11 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 						animate={passing ? { scale: [1, 1.35, 1] } : { scale: 1 }}
 						transition={{ duration: 0.34, delay: 0.2 + i * LEG * 2 + LEG }}>
 						<circle r='15' fill='#0f0f0f' stroke='#f9ed32' strokeWidth='2' />
-						<text fill='#fff' fontSize='11' fontWeight='700' textAnchor='middle' dominantBaseline='central'>
+						<text fill='#fff' fontSize='12' fontWeight='700' textAnchor='middle' dominantBaseline='central'>
 							{initials(s.name)}
 						</text>
 					</motion.g>
-					<text y='-21' fill='#fff' fontSize='10' fontWeight='600' textAnchor='middle' paintOrder='stroke' stroke='#17622f' strokeWidth='3'>
+					<text y='-21' fill='#fff' fontSize='12' fontWeight='600' textAnchor='middle' paintOrder='stroke' stroke='#17622f' strokeWidth='3'>
 						{surname(s.name)}
 					</text>
 				</g>
@@ -104,7 +104,7 @@ function Pitch({ player, partners, measure }: { player: string; partners: Partne
 							animate={waiting ? { scale: 0 } : { scale: motionOn && state === "play" ? [0, 1.25, 1] : 1 }}
 							transition={motionOn ? { duration: 0.34, delay: 0.2 + i * LEG * 2 + LEG } : { duration: 0 }}>
 							<rect x={-wide / 2} y='-8.5' width={wide} height='17' rx='8.5' fill='#f9ed32' />
-							<text fill='#0f0f0f' fontSize='11' fontWeight='800' textAnchor='middle' dominantBaseline='central'>
+							<text fill='#0f0f0f' fontSize='12' fontWeight='800' textAnchor='middle' dominantBaseline='central'>
 								{label(s)}
 							</text>
 						</motion.g>

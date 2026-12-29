@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import Ball from "@/components/motion/Ball";
 import Reveal from "@/components/motion/Reveal";
@@ -99,7 +99,7 @@ export function BadgeRace({ title, rows, playKey, diamonds = false, onPick }: { 
 	const most = Math.max(1, ...rows.map((r) => r.count));
 	return (
 		<div>
-			<h4 className='mb-3 text-base font-bold text-white md:text-lg'>{title}</h4>
+			<h4 className='sub-title mb-3 text-base font-bold text-white md:text-lg'>{title}</h4>
 			<Reveal playKey={`badge-race:${playKey}`} length={3000}>
 				<ol className='space-y-2'>
 					{rows.map((r, i) => (
@@ -152,9 +152,9 @@ export function CareerTimeline({ items, playKey }: { items: { season: string; ti
 
 /* ---------- Title winning squads, dealt as cards ---------- */
 
-function Scored({ value, one, many, children }: { value: number; one: string; many: string; children: ReactNode }) {
+function Scored({ stat, value, one, many, children }: { stat: string; value: number; one: string; many: string; children: ReactNode }) {
 	return (
-		<span className={value > 0 ? undefined : "sc-squad-none"}>
+		<span data-stat={stat} className={value > 0 ? undefined : "sc-squad-none"}>
 			{children}
 			<b>{value}</b>
 			<span className='sr-only'> {value === 1 ? one : many}</span>
@@ -163,43 +163,100 @@ function Scored({ value, one, many, children }: { value: number; one: string; ma
 }
 
 type SquadPlayer = { playerName: string; appearances: number; goals?: number; assists?: number };
+type SquadSort = "appearances" | "goals" | "assists";
+const SQUAD_SORTS: { by: SquadSort; label: string }[] = [
+	{ by: "appearances", label: "Games" },
+	{ by: "goals", label: "Goals" },
+	{ by: "assists", label: "Assists" },
+];
+
+/** The squad with the most of something first. Level players go by games, then by name. */
+export function sortSquad<T extends SquadPlayer>(players: T[], by: SquadSort): T[] {
+	return [...players].sort((a, b) => (b[by] ?? 0) - (a[by] ?? 0) || b.appearances - a.appearances || a.playerName.localeCompare(b.playerName));
+}
 
 export function SquadDeal({ players, captains, playKey }: { players: SquadPlayer[]; captains: string[]; playKey: string }) {
-	const ordered = [...players].sort((a, b) => Number(captains.includes(b.playerName)) - Number(captains.includes(a.playerName)) || b.appearances - a.appearances);
+	const [by, setBy] = useState<SquadSort | null>(null);
+	const cards = useRef<HTMLDivElement>(null);
+	const from = useRef<Map<string, { x: number; y: number }> | null>(null);
+	const sortable = players.length > 1 && players.every((p) => p.goals != null && p.assists != null);
+	// As dealt, the captain leads. Once a stat is picked, it is strictly in that order.
+	const ordered = by ? sortSquad(players, by) : [...sortSquad(players, "appearances")].sort((a, b) => Number(captains.includes(b.playerName)) - Number(captains.includes(a.playerName)));
 	const gap = gapFor(ordered.length, 90, 1900);
+
+	const places = (): HTMLElement[] => Array.from(cards.current?.querySelectorAll<HTMLElement>("[data-player]") ?? []);
+	const pick = (next: SquadSort): void => {
+		from.current = new Map(places().map((el) => [el.dataset.player ?? "", { x: el.offsetLeft, y: el.offsetTop }]));
+		setBy(next);
+	};
+	useLayoutEffect(() => {
+		const was = from.current;
+		from.current = null;
+		if (!was || !isMotionOn()) return;
+		places().forEach((el, i) => {
+			const old = was.get(el.dataset.player ?? "");
+			if (!old) return;
+			const x = old.x - el.offsetLeft;
+			const y = old.y - el.offsetTop;
+			// Off the pile, across, and down in its new place. The new leader lands with a little more weight.
+			el.animate?.(
+				[
+					{ transform: `translate(${x}px, ${y}px)` },
+					{ transform: `translate(${x * 0.4}px, ${y * 0.4}px) scale(0.93)`, offset: 0.4 },
+					{ transform: `scale(${i === 0 ? 1.06 : 1})`, offset: 0.8 },
+					{ transform: "none" },
+				],
+				{ duration: 650, delay: Math.min(i, 15) * 25, easing: "cubic-bezier(.3,.9,.3,1)", fill: "backwards" },
+			);
+		});
+	}, [by]);
+
 	return (
-		<Reveal playKey={`squad:${playKey}`} length={gap * ordered.length + 1300} className='sc-squad' style={step(0, { "--gap": `${gap}ms` })}>
-			{ordered.map((p, i) => {
-				const captain = captains.includes(p.playerName);
-				return (
-					<div key={p.playerName} style={step(i, { "--dx": `${(1.5 - (i % 4)) * 80}px` })}>
-						<div className='sc-squad-card'>
-							<div className={captain ? "sc-squad-front sc-squad-captain" : "sc-squad-front"}>
-								<Face name={p.playerName} size={52} />
-								<b>{p.playerName}</b>
-								{captain ? <span className='sc-squad-chip'>Captain</span> : null}
-								<span>
-									{p.appearances} {p.appearances === 1 ? "app" : "apps"}
-								</span>
-								{p.goals != null && p.assists != null ? (
-									<span className='sc-squad-scored'>
-										<Scored value={p.goals} one='goal' many='goals'>
-											<Ball size={15} />
-										</Scored>
-										<Scored value={p.assists} one='assist' many='assists'>
-											<StatMark stat='Assists' size={15} light />
-										</Scored>
-									</span>
-								) : null}
+		<>
+			{sortable ? (
+				<div role='group' aria-label='Sort the squad' className='mo-sorts'>
+					{SQUAD_SORTS.map((s) => (
+						<button key={s.by} type='button' className='house-pill' aria-pressed={(by ?? "appearances") === s.by} onClick={() => pick(s.by)}>
+							{s.label}
+						</button>
+					))}
+				</div>
+			) : null}
+			<div ref={cards}>
+				<Reveal playKey={`squad:${playKey}`} length={gap * ordered.length + 1300} className='sc-squad' data-by={by ?? undefined} style={step(0, { "--gap": `${gap}ms` })}>
+					{ordered.map((p, i) => {
+						const captain = captains.includes(p.playerName);
+						return (
+							<div key={p.playerName} data-player={p.playerName} style={step(i, { "--dx": `${(1.5 - (i % 4)) * 80}px` })}>
+								<div className='sc-squad-card'>
+									<div className={captain ? "sc-squad-front sc-squad-captain" : "sc-squad-front"}>
+										<Face name={p.playerName} size={52} />
+										<b>{p.playerName}</b>
+										{captain ? <span className='sc-squad-chip'>Captain</span> : null}
+										<span data-stat='appearances'>
+											{p.appearances} {p.appearances === 1 ? "app" : "apps"}
+										</span>
+										{p.goals != null && p.assists != null ? (
+											<span className='sc-squad-scored'>
+												<Scored stat='goals' value={p.goals} one='goal' many='goals'>
+													<Ball size={15} />
+												</Scored>
+												<Scored stat='assists' value={p.assists} one='assist' many='assists'>
+													<StatMark stat='Assists' size={17} light />
+												</Scored>
+											</span>
+										) : null}
+									</div>
+									<div className='sc-squad-back' aria-hidden='true'>
+										<Crest size={48} color='#1c8841' />
+									</div>
+								</div>
 							</div>
-							<div className='sc-squad-back' aria-hidden='true'>
-								<Crest size={48} color='#1c8841' />
-							</div>
-						</div>
-					</div>
-				);
-			})}
-		</Reveal>
+						);
+					})}
+				</Reveal>
+			</div>
+		</>
 	);
 }
 

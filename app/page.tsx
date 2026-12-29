@@ -130,7 +130,7 @@ function PlayerHeading({ name, onLand }: { name: string; onLand: () => void }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [name]);
 	return (
-		<h2 ref={ref} className='text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
+		<h2 ref={ref} className='page-title text-xl md:text-2xl font-semibold text-dorkinians-yellow'>
 			{name}
 		</h2>
 	);
@@ -348,7 +348,7 @@ export default function HomePage() {
 										exit={{ opacity: 0, y: -50 }}
 										transition={{ duration: 0.5 }}
 										className='text-center mb-4 md:mb-8'>
-										<h1 data-testid="home-welcome-heading" className='text-xl md:text-2xl font-bold text-dorkinians-yellow mb-3 md:mb-6'>Welcome to the Dorkinians FC Statistics Website</h1>
+										<h1 data-testid="home-welcome-heading" className='page-title text-xl md:text-2xl font-bold text-dorkinians-yellow mb-3 md:mb-6'>Welcome to the Dorkinians FC Statistics Website</h1>
 										<p className='text-sm text-white max-w-md mx-auto'>
 											Your comprehensive source for club statistics, player performance, and team insights.
 										</p>
@@ -384,7 +384,7 @@ export default function HomePage() {
 									animate={{ opacity: 1, y: 0 }}
 									transition={{ duration: 0.5, delay: 0.2 }}
 									className='w-full max-w-md mx-auto mt-4 md:mt-6'>
-									<h3 className='text-sm md:text-base font-semibold text-white mb-3 text-center'>Recently Selected Players</h3>
+									<h3 className='section-title text-sm md:text-base font-semibold text-white mb-3 text-center'>Recently Selected Players</h3>
 									<div className='space-y-2 md:space-y-3'>
 										{recentPlayers.map((playerName, index) => (
 											<motion.div
