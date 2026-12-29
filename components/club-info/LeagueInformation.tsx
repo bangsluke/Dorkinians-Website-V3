@@ -1,5 +1,6 @@
 "use client";
 
+import { LatestResultSketch, LeagueTableSketch, ProgressSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef } from "react";
 import { Fragment } from "react";
 import { Listbox } from "@headlessui/react";
@@ -956,7 +957,7 @@ export default function LeagueInformation() {
 
 			{/* Loading State */}
 			{(loading || appConfig.forceSkeletonView) && (
-				<LeagueTableSkeleton />
+				<Sketch as={<LeagueTableSketch />} old={<LeagueTableSkeleton />} />
 			)}
 
 			{/* Covid-19 Message for 2019/20 Season */}
@@ -1161,11 +1162,11 @@ export default function LeagueInformation() {
 
 			{/* Loading state for My Seasons */}
 			{isMySeasonsMode && (loadingMySeasons || appConfig.forceSkeletonView) && (
-				<LeagueTableSkeleton />
+				<Sketch as={<LeagueTableSketch />} old={<LeagueTableSkeleton />} />
 			)}
 
 			{/* Loading state for Season Progress */}
-			{isSeasonProgressMode && (loadingSeasonProgress || appConfig.forceSkeletonView) && <ChartSkeleton />}
+			{isSeasonProgressMode && (loadingSeasonProgress || appConfig.forceSkeletonView) && <Sketch as={<ProgressSketch />} old={<ChartSkeleton />} />}
 
 			{/* Season Progress Chart */}
 			{isSeasonProgressMode &&
@@ -1759,7 +1760,7 @@ export default function LeagueInformation() {
 										data-testid={`latest-result-${teamKey}`}>
 										<h4 className='text-base font-semibold text-dorkinians-yellow mb-3'>Latest Result</h4>
 										{loadingLatestResults ? (
-											<div className='text-sm text-gray-400'>Loading latest result...</div>
+											<Sketch as={<LatestResultSketch />} old={<div className='text-sm text-gray-400'>Loading latest result...</div>} />
 										) : !latestFixture ? (
 											<div className='text-sm text-gray-400'>No latest result data available.</div>
 										) : (

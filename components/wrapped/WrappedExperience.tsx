@@ -1,5 +1,6 @@
 "use client";
 
+import { Sketch, WrappedSketch } from "@/components/skeletons/Sketches";
 import {
 	useCallback,
 	useEffect,
@@ -672,7 +673,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 	if (loading) {
 		return (
 			<div className='relative min-h-screen min-h-[100dvh] w-full max-w-[100dvw] overflow-x-hidden overscroll-x-none flex flex-col items-center justify-center gap-3 bg-[#12180e] text-white'>
-				<p className='text-white/70'>{yearQ != null ? "Loading your year…" : "Loading your season…"}</p>
+				<Sketch as={<WrappedSketch label={yearQ != null ? "Loading your year…" : "Loading your season…"} />} old={<p className='text-white/70'>{yearQ != null ? "Loading your year…" : "Loading your season…"}</p>} />
 			</div>
 		);
 	}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PodiumSketch, Sketch } from "@/components/skeletons/Sketches";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRankClimb } from "@/lib/motion/rankClimb";
 import Reveal from "@/components/motion/Reveal";
@@ -1130,7 +1131,7 @@ export default function PlayersOfMonth() {
 			{/* Loading Skeleton - Show during initial load */}
 			{isInitialLoading && (
 				<>
-					<div className='flex flex-row justify-center gap-4 mb-6 w-full'>
+					<div className={`flex flex-row justify-center gap-4 w-full ${matchday ? "mb-4" : "mb-6"}`}>
 						<div className='w-full max-w-[14rem]'>
 							<Skeleton height={36} width="100%" className="rounded-md" />
 						</div>
@@ -1142,15 +1143,15 @@ export default function PlayersOfMonth() {
 						<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 							<div className='min-w-0'>
 								<div className='mb-4'>
-									<Skeleton height={24} width="60%" />
+									<Skeleton height={24} width="60%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
 								</div>
-								<RankingTableSkeleton />
+								<Sketch as={<PodiumSketch />} old={<RankingTableSkeleton />} />
 							</div>
 							<div className='min-w-0'>
 								<div className='mb-4'>
-									<Skeleton height={24} width="55%" />
+									<Skeleton height={24} width="55%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
 								</div>
-								<RankingTableSkeleton />
+								<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
 							</div>
 						</div>
 					</div>
@@ -1247,15 +1248,15 @@ export default function PlayersOfMonth() {
 							<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 								<div className='min-w-0'>
 									<div className='mb-4'>
-										<Skeleton height={24} width="70%" />
+										<Skeleton height={24} width="70%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
 									</div>
-									<RankingTableSkeleton />
+									<Sketch as={<PodiumSketch />} old={<RankingTableSkeleton />} />
 								</div>
 								<div className='min-w-0'>
 									<div className='mb-4'>
-										<Skeleton height={24} width="55%" />
+										<Skeleton height={24} width="55%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
 									</div>
-									<RankingTableSkeleton />
+									<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
 								</div>
 							</div>
 						</div>
@@ -1431,7 +1432,7 @@ export default function PlayersOfMonth() {
 								{selectedPlayer ? (
 									<>
 										{loadingSeasonRankings ? (
-											<RankingTableSkeleton />
+											<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
 										) : seasonRankings.length > 0 ? (
 											(() => {
 												const selectedInSeason = seasonRankings.findIndex((p) => p.playerName === selectedPlayer) !== -1;

@@ -1,5 +1,6 @@
 "use client";
 
+import { TeamBarsArt, Sketch } from "@/components/skeletons/Sketches";
 import { MAX_QUESTION_LENGTH } from "@/lib/config/chatbotLimits";
 import { askFly } from "@/lib/motion/askFly";
 import { useState, useEffect, useRef } from "react";
@@ -19,7 +20,7 @@ import ExampleQuestionsModal from "../modals/ExampleQuestionsModal";
 
 // Dynamically import Chart component to reduce initial bundle size
 const Chart = dynamic(() => import("./Chart"), {
-	loading: () => <div className="text-white/60 text-sm">Loading chart...</div>,
+	loading: () => <Sketch as={<TeamBarsArt />} old={<div className="text-white/60 text-sm">Loading chart...</div>} />,
 	ssr: false,
 });
 import { log } from "@/lib/utils/logger";

@@ -1,5 +1,6 @@
 "use client";
 
+import { BarsArt, FantasySketch, FormArt, FormSketch, GameSplitSketch, HonoursSketch, PlayerStatsSketch, RingArt, ScatterSketch, Sketch, TeamBarsArt } from "@/components/skeletons/Sketches";
 import { seasonPeeks } from "@/lib/motion/seasonPeek";
 import InfoDot from "@/components/ui/InfoDot";
 import StatTiles from "@/components/motion/StatTiles";
@@ -75,27 +76,27 @@ const OppositionMap = dynamic(() => import("@/components/maps/OppositionMap"), {
 });
 const OppositionPerformanceScatter = dynamic(
 	() => import("@/components/stats/OppositionPerformanceScatter"),
-	{ ssr: false, loading: () => <ScatterChartSkeleton /> },
+	{ ssr: false, loading: () => <Sketch as={<ScatterSketch />} old={<ScatterChartSkeleton />} /> },
 );
 const FormComposedChart = dynamic(() => import("./player-stats/FormComposedChart"), {
 	ssr: false,
-	loading: () => <ChartSkeleton noContainer />,
+	loading: () => <Sketch as={<FormArt />} old={<ChartSkeleton noContainer />} />,
 });
 const SeasonalPerformanceChart = dynamic(() => import("./player-stats/SeasonalPerformanceChart"), {
 	ssr: false,
-	loading: () => <ChartSkeleton noContainer />,
+	loading: () => <Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />,
 });
 const TeamPerformanceChart = dynamic(() => import("./player-stats/TeamPerformanceChart"), {
 	ssr: false,
-	loading: () => <ChartSkeleton noContainer />,
+	loading: () => <Sketch as={<TeamBarsArt />} old={<ChartSkeleton noContainer />} />,
 });
 const MatchResultsPieChart = dynamic(() => import("./player-stats/MatchResultsPieChart"), {
 	ssr: false,
-	loading: () => <PieChartSkeleton noContainer />,
+	loading: () => <Sketch as={<RingArt />} old={<PieChartSkeleton noContainer />} />,
 });
 const MonthlyPerformanceChart = dynamic(() => import("./player-stats/MonthlyPerformanceChart"), {
 	ssr: false,
-	loading: () => <ChartSkeleton noContainer />,
+	loading: () => <Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />,
 });
 
 type PlayerStatsTableMode = "totals" | "perApp" | "per90";
@@ -964,7 +965,7 @@ function FantasyPointsSection({
 
 	if (isLoading) {
 		return (
-			<FantasyPointsSkeleton />
+			<Sketch as={<FantasySketch />} old={<FantasyPointsSkeleton />} />
 		);
 	}
 
@@ -2919,6 +2920,7 @@ export default function PlayerStats() {
 							</button>
 						</HoverTooltip>
 					</div>
+					{matchday ? <PlayerPhoto playerName={selectedPlayer} size={120} priority className='mx-auto mb-1' /> : null}
 					{/* Desktop: sits top-right of the header instead of taking its own row (G3). */}
 				<div className='flex justify-center mb-2 md:mb-4 lg:mb-0 lg:absolute lg:top-4 lg:right-4 lg:z-10'>
 						<button
@@ -2932,7 +2934,7 @@ export default function PlayerStats() {
 					</div>
 					<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
 				</div>
-				<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 md:space-y-0 player-stats-masonry'>
+				<Sketch as={<PlayerStatsSketch />} old={<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 md:space-y-0 player-stats-masonry'>
 					<div className='player-stats-kpi-form-group flex flex-col gap-4 md:gap-0 md:break-inside-avoid md:mb-4'>
 						<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:mb-4'>
 							<div className='flex items-center justify-between gap-2 mb-3'>
@@ -2955,7 +2957,7 @@ export default function PlayerStats() {
 					<div className='md:break-inside-avoid md:mb-4'>
 						<ChartSkeleton />
 					</div>
-				</div>
+				</div>} />
 			</div>
 			</div>
 		);
@@ -3404,7 +3406,7 @@ export default function PlayerStats() {
 				</InfoDot>
 			</div>
 			{isLoadingFormData ? (
-				<>
+				<Sketch as={<FormSketch />} old={<>
 					<Skeleton height={48} className='rounded mb-3' />
 					<Skeleton height={220} className='rounded mb-3' />
 					<div className='grid grid-cols-2 md:grid-cols-3 gap-2'>
@@ -3412,18 +3414,18 @@ export default function PlayerStats() {
 						<Skeleton height={64} className='rounded' />
 						<Skeleton height={64} className='rounded col-span-2 md:col-span-1' />
 					</div>
-				</>
+				</>} />
 			) : formData.length > 0 ? (
 				<>
 					{recentFormMatches.length > 0 ? <PlayerRecentFormBoxes matchesNewestFirst={recentFormMatches} /> : null}
 					<div className='relative min-h-[220px] -my-2 md:my-0'>
 						{!isFormChartReady && (
 							<div className='absolute inset-0 z-10'>
-								<ChartSkeleton noContainer />
+								<Sketch as={<FormArt />} old={<ChartSkeleton noContainer />} />
 							</div>
 						)}
 						<div className={isFormChartReady ? "opacity-100 transition-opacity duration-200" : "opacity-0"}>
-							<LazyWhenVisible rootMargin="120px" className="min-h-[220px]" fallback={<ChartSkeleton noContainer />}>
+							<LazyWhenVisible rootMargin="120px" className="min-h-[220px]" fallback={<Sketch as={<FormArt />} old={<ChartSkeleton noContainer />} />}>
 								<FormComposedChart formData={formData} onRenderReady={() => setIsFormChartReady(true)} />
 							</LazyWhenVisible>
 						</div>
@@ -3674,9 +3676,9 @@ export default function PlayerStats() {
 				{allSeasonsSelected ? (
 					<>
 						{keep(isLoadingSeasonalStats, seasonalStats.length > 0) ? (
-							<ChartSkeleton noContainer />
+							<Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />
 						) : seasonalChartData.length > 0 ? (
-							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
+							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />}>
 								<SeasonalPerformanceChart
 									data={seasonalChartData}
 									showTrend={showTrend}
@@ -3742,9 +3744,9 @@ export default function PlayerStats() {
 				{allTeamsSelected ? (
 					<>
 						{keep(isLoadingTeamStats, teamStats.length > 0) ? (
-							<ChartSkeleton noContainer />
+							<Sketch as={<TeamBarsArt />} old={<ChartSkeleton noContainer />} />
 						) : teamChartData.length > 0 ? (
-							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
+							<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<Sketch as={<TeamBarsArt />} old={<ChartSkeleton noContainer />} />}>
 								<TeamPerformanceChart data={teamChartData} tooltipContent={teamTooltip} tag={mostTag(teamSelectedStat)} />
 							</LazyWhenVisible>
 						) : (
@@ -3801,7 +3803,7 @@ export default function PlayerStats() {
 					<div id='match-results' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 						<h3 className='text-white font-semibold text-sm md:text-base mb-2'>Match Results</h3>
 						<p className='text-white text-sm mb-2 text-center'>Points per game: {pointsPerGameFormatted}</p>
-						<LazyWhenVisible rootMargin="120px" className="min-h-[220px] -my-2" fallback={<PieChartSkeleton noContainer />}>
+						<LazyWhenVisible rootMargin="120px" className="min-h-[220px] -my-2" fallback={<Sketch as={<RingArt />} old={<PieChartSkeleton noContainer />} />}>
 							<MatchResultsPieChart data={pieChartData} tooltipContent={customTooltip} />
 						</LazyWhenVisible>
 					</div>
@@ -3848,7 +3850,7 @@ export default function PlayerStats() {
 
 			{/* Game Details Section */}
 			{keep(isLoadingGameDetails, gameDetails != null) ? (
-				<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
+				<Sketch as={<div id='game-details' className='md:break-inside-avoid'><GameSplitSketch /></div>} old={<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<Skeleton height={20} width="40%" className="mb-4" />
 					<TableSkeleton rows={3} />
 					<TableSkeleton rows={2} />
@@ -3857,7 +3859,7 @@ export default function PlayerStats() {
 						<Skeleton height={16} width="65%" />
 						<Skeleton height={16} width="55%" />
 					</div>
-				</div>
+				</div>} />
 			) : gameDetails && (
 				<div id='game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 					<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
@@ -4037,9 +4039,9 @@ export default function PlayerStats() {
 					</div>
 				</div>
 				{keep(isLoadingMonthlyStats, monthlyStats.length > 0) ? (
-					<ChartSkeleton noContainer />
+					<Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />
 				) : monthlyChartData.length > 0 ? (
-					<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<ChartSkeleton noContainer />}>
+					<LazyWhenVisible rootMargin="120px" className="min-h-[240px]" fallback={<Sketch as={<BarsArt md={306} />} old={<ChartSkeleton noContainer />} />}>
 						<MonthlyPerformanceChart data={monthlyChartData} tooltipContent={seasonalTooltip} tag={bestTag(monthlySelectedStat, true)} />
 					</LazyWhenVisible>
 				) : (
@@ -4247,7 +4249,7 @@ export default function PlayerStats() {
 				}
 
 				return (
-					<LazyWhenVisible rootMargin="160px" className="min-h-[240px]" fallback={<ChartSkeleton />}>
+					<LazyWhenVisible rootMargin="160px" className="min-h-[240px]" fallback={<Sketch as={<ScatterSketch />} old={<ScatterChartSkeleton />} />}>
 						<OppositionPerformanceScatter
 							data={oppositionPerformanceData}
 							isLoading={isLoadingOppositionPerformance}
@@ -4628,7 +4630,7 @@ export default function PlayerStats() {
 			<div id='captaincies-awards-and-achievements' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 				<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Captaincies, Awards and Achievements</h3>
 				{isLoadingAwards || isLoadingCaptainHistory || isLoadingAwardHistory || isLoadingBadges ? (
-					<AwardsListSkeleton />
+					<Sketch as={<HonoursSketch />} old={<AwardsListSkeleton />} />
 				) : (
 					<div className='space-y-4'>
 						{matchday ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { BarsArt, FinishSketch, ListSketch, Sketch, TeamStatsSketch, TopFiveRows } from "@/components/skeletons/Sketches";
 import { teamPeeks } from "@/lib/motion/seasonPeek";
 import StatTiles from "@/components/motion/StatTiles";
 import { FormationDots, HeadCount, MaybeFinishStamp, SeasonClimb, uniquePlayerRows, type SeasonFinish } from "@/components/motion/scenes/club";
@@ -1151,7 +1152,7 @@ export default function TeamStats() {
 											</Listbox.Option>
 										))
 									) : (
-										<div className='py-1 px-2 text-white text-xs'>Loading teams...</div>
+										<Sketch as={<ListSketch />} old={<div className='py-1 px-2 text-white text-xs'>Loading teams...</div>} />
 									)}
 								</Listbox.Options>
 							</div>
@@ -1174,7 +1175,11 @@ export default function TeamStats() {
 				<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
 			</div>
 
-			{!selectedTeam ? (
+			{!selectedTeam && matchday && !(filterData.teams && filterData.teams.length > 0) ? (
+				<div data-testid='loading-skeleton' className='flex min-h-0 flex-1 flex-col'>
+					<TeamStatsSketch />
+				</div>
+			) : !selectedTeam ? (
 				<div className='flex-1 flex items-center justify-center p-4'>
 					<div className='text-center'>
 						<p className='text-white text-sm md:text-base'>Please select a team to view stats</p>
@@ -1182,7 +1187,7 @@ export default function TeamStats() {
 				</div>
 			) : ((isLoadingTeamData && !refreshing) || appConfig.forceSkeletonView) ? (
 				<div data-testid="loading-skeleton" className='flex-1 flex flex-col md:min-h-0'>
-					<div className='flex-1 px-2 md:px-4 pb-6 md:overflow-y-auto md:min-h-0 space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-4'>
+					<Sketch as={<TeamStatsSketch />} old={<div className='flex-1 px-2 md:px-4 pb-6 md:overflow-y-auto md:min-h-0 space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-4'>
 						<div className='mb-4 md:mb-0'>
 							<StatCardSkeleton />
 						</div>
@@ -1248,7 +1253,7 @@ export default function TeamStats() {
 						<div className='mb-4 md:mb-0'>
 							<BestSeasonFinishSkeleton />
 						</div>
-					</div>
+					</div>} />
 				</div>
 			) : !teamData ? (
 				<div className='flex-1 flex items-center justify-center p-4'>
@@ -1426,7 +1431,7 @@ export default function TeamStats() {
 											<label htmlFor='show-trend-checkbox-team' className='text-white text-xs md:text-sm cursor-pointer'>Show trend</label>
 										</div>
 										{((isLoadingSeasonalStats && !(matchday && seasonalStats.length > 0)) || appConfig.forceSkeletonView) ? (
-											<ChartSkeleton showDropdown={true} noContainer={true} />
+											<Sketch as={<BarsArt />} old={<ChartSkeleton showDropdown={true} noContainer={true} />} />
 										) : seasonalChartData.length > 0 ? (
 											<Reveal playKey='team-season-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 												<ResponsiveContainer width='100%' height={240}>
@@ -1928,13 +1933,13 @@ export default function TeamStats() {
 											</div>
 										</div>
 										{isLoadingTopPlayers && !(matchday && topPlayers.length > 0) ? (
-											<TopPlayersTableSkeleton />
+											<Sketch as={<TopFiveRows />} old={<TopPlayersTableSkeleton />} />
 										) : topPlayers.length > 0 ? (
 											<>
 												<TopPlayersShuffle
 													playKey={`team:${selectedTeam}`}
 													loading={isLoadingTopPlayers}
-													skeleton={<TopPlayersTableSkeleton />}
+													skeleton={<Sketch as={<TopFiveRows />} old={<TopPlayersTableSkeleton />} />}
 													players={topPlayers}
 													statType={selectedStatType}
 													highlightPlayerName={selectedPlayer}
@@ -2386,7 +2391,7 @@ export default function TeamStats() {
 													{isSeasonFilter ? "Season Finish" : "Best Season Finish"}
 												</h3>
 												{isLoadingBestSeasonFinish ? (
-													<BestSeasonFinishSkeleton />
+													<Sketch as={<FinishSketch />} old={<BestSeasonFinishSkeleton />} />
 												) : bestSeasonFinishError ? (
 													<div className='flex items-center justify-center py-8'>
 														<p className='text-white text-sm md:text-base text-center'>{bestSeasonFinishError}</p>

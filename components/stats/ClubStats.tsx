@@ -1,5 +1,6 @@
 "use client";
 
+import { BarsArt, ClubGamesSketch, ClubStatsSketch, PairsSketch, Sketch, StreamArt, StreamSketch, TeamCompareSketch, TenureSketch, TopFiveRows } from "@/components/skeletons/Sketches";
 import InfoDot from "@/components/ui/InfoDot";
 import { teamPeeks } from "@/lib/motion/seasonPeek";
 import StatTiles from "@/components/motion/StatTiles";
@@ -58,7 +59,7 @@ import type { RecordingFixture } from "@/lib/utils/recordingsDisplay";
 const ResponsiveSankey = dynamic(
 	() => import("@nivo/sankey").then((mod) => mod.ResponsiveSankey),
 	{
-		loading: () => <SankeyChartSkeleton noContainer />,
+		loading: () => <Sketch as={<StreamArt />} old={<SankeyChartSkeleton noContainer />} />,
 		ssr: false,
 	}
 );
@@ -1498,8 +1499,8 @@ export default function ClubStats() {
 			</div>
 
 			{((isLoadingTeamData && !refreshing) || appConfig.forceSkeletonView) ? (
-				<div data-testid="loading-skeleton">
-					<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto space-y-4 md:space-y-0 player-stats-masonry'>
+				<div data-testid="loading-skeleton" className={matchday ? "flex min-h-0 flex-1 flex-col" : undefined}>
+					<Sketch as={<ClubStatsSketch />} old={<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto space-y-4 md:space-y-0 player-stats-masonry'>
 					<div className='md:break-inside-avoid md:mb-4'>
 						<StatCardSkeleton />
 					</div>
@@ -1512,7 +1513,7 @@ export default function ClubStats() {
 					<div className='md:break-inside-avoid md:mb-4'>
 						<ChartSkeleton />
 					</div>
-				</div>
+				</div>} />
 				</div>
 			) : !teamData ? (
 				<div className='flex-1 flex items-center justify-center p-4'>
@@ -1631,7 +1632,7 @@ export default function ClubStats() {
 
 								{/* Team Comparison Section */}
 					{!isDataTableMode && (isLoadingTeamComparison && !(matchday && teamComparisonData.length > 0) ? (
-						<RadarChartSkeleton />
+						<Sketch as={<TeamCompareSketch />} old={<RadarChartSkeleton />} />
 					) : teamComparisonData.length > 0 && (
 						<div id='club-team-comparison' className='md:break-inside-avoid md:mb-4'>
 							<Reveal playKey={`teams-spin:${teamComparisonData.length}:${teamData.gamesPlayed}`} length={4600} className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
@@ -1803,7 +1804,7 @@ export default function ClubStats() {
 												<label htmlFor='show-trend-checkbox-club' className='text-white text-xs md:text-sm cursor-pointer'>Show trend</label>
 											</div>
 											{((isLoadingSeasonalStats && !(matchday && seasonalStats.length > 0)) || appConfig.forceSkeletonView) ? (
-												<ChartSkeleton />
+												<Sketch as={<BarsArt />} old={<ChartSkeleton />} />
 											) : seasonalChartData.length > 0 ? (
 												<Reveal playKey='club-season-bars' className='chart-container' style={{ touchAction: 'pan-y' }}>
 													<ResponsiveContainer width='100%' height={240}>
@@ -1909,7 +1910,7 @@ export default function ClubStats() {
 
 								{/* Game Details Section */}
 								{isLoadingGameDetails && !(matchday && gameDetails) ? (
-									<GameDetailsTableSkeleton />
+									<Sketch as={<ClubGamesSketch />} old={<GameDetailsTableSkeleton />} />
 								) : gameDetails && (
 									<div id='club-game-details' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 										<h3 className='text-white font-semibold text-sm md:text-base mb-4'>Game Details</h3>
@@ -2402,13 +2403,13 @@ export default function ClubStats() {
 											</div>
 										</div>
 										{isLoadingTopPlayers && !(matchday && topPlayers.length > 0) ? (
-											<TopPlayersTableSkeleton />
+											<Sketch as={<TopFiveRows />} old={<TopPlayersTableSkeleton />} />
 										) : topPlayers.length > 0 ? (
 											<>
 												<TopPlayersShuffle
 													playKey={"club"}
 													loading={isLoadingTopPlayers}
-													skeleton={<TopPlayersTableSkeleton />}
+													skeleton={<Sketch as={<TopFiveRows />} old={<TopPlayersTableSkeleton />} />}
 													players={topPlayers}
 													statType={selectedStatType}
 													highlightPlayerName={selectedPlayer}
@@ -2448,7 +2449,7 @@ export default function ClubStats() {
 								{/* Player Distribution Section */}
 								{!isDataTableMode && (isLoadingPlayerDistribution && !(matchday && playerDistributionData) ? (
 									<div id='club-player-distribution' className='md:mb-4 md:break-inside-avoid'>
-										<SankeyChartSkeleton />
+										<Sketch as={<StreamSketch />} old={<SankeyChartSkeleton />} />
 									</div>
 								) : sankeyData && sankeyData.nodes.length > 1 && sankeyData.links.length > 0 && (() => {
 									// Validate that all links reference existing nodes
@@ -2547,7 +2548,7 @@ export default function ClubStats() {
 											<LazyWhenVisible
 												rootMargin="120px"
 												className="chart-container min-h-[320px]"
-												fallback={<SankeyChartSkeleton noContainer />}
+												fallback={<Sketch as={<StreamArt />} old={<SankeyChartSkeleton noContainer />} />}
 											>
 												<Reveal playKey='club-stream' length={3400} className="h-[320px]" style={{ touchAction: 'pan-y' }}>
 													<ResponsiveSankey
@@ -2587,10 +2588,10 @@ export default function ClubStats() {
 								{/* Player Tenure Section */}
 								{!isDataTableMode && (isLoadingPlayerTenure && !(matchday && playerTenureData.length > 0) ? (
 									<div id='club-player-tenure' className='md:break-inside-avoid md:mb-4'>
-										<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
+										<Sketch as={<TenureSketch />} old={<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 											<Skeleton height={20} width="40%" className="mb-2" />
 											<ChartSkeleton />
-										</div>
+										</div>} />
 									</div>
 					) : tenureHistogramData.length > 0 && (
 						<div id='club-player-tenure' className='md:break-inside-avoid md:mb-4'>
@@ -2691,7 +2692,7 @@ export default function ClubStats() {
 								{/* Top Club Partnerships */}
 								{featureFlags.clubStatsTopPartnerships && (
 									isLoadingClubPartnerships && !(matchday && clubPartnerships.length > 0) ? (
-										<div id='club-top-partnerships' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
+										<Sketch as={<PairsSketch />} old={<div id='club-top-partnerships' className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 											<Skeleton height={20} width='45%' className='mb-2' />
 											<Skeleton height={14} width='80%' className='mb-3' />
 											<div className='space-y-2'>
@@ -2702,7 +2703,7 @@ export default function ClubStats() {
 													</div>
 												))}
 											</div>
-										</div>
+										</div>} />
 									) : (
 										<div id='club-top-partnerships' className='relative z-30 bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4 md:break-inside-avoid md:mb-4'>
 											<div className='flex flex-wrap items-center justify-between gap-2 mb-2'>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import Skeleton, { type SkeletonProps } from "react-loading-skeleton";
 import { CockerelMark } from "@/components/motion/Cockerel";
+import { rubOut } from "@/lib/motion/rubOut";
 import { useMatchday } from "@/lib/motion/preference";
 import { cn } from "@/lib/utils/cn";
 
@@ -21,6 +22,15 @@ export function chalkKind(height: string | number | undefined, circle: boolean):
  */
 export default function Bone(props: SkeletonProps) {
 	const matchday = useMatchday();
+	const ref = useRef<HTMLSpanElement>(null);
+	// The chalk stays for a moment and fades, so the real thing is seen to take its place.
+	useLayoutEffect(() => {
+		const el = ref.current;
+		const since = performance.now();
+		return () => {
+			if (el) rubOut(el, performance.now() - since);
+		};
+	}, [matchday]);
 	// Each piece keeps its own time, so the page is never rubbed out all at once.
 	const late = [...useId()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 900, 0);
 	if (!matchday) return <Skeleton {...props} />;
@@ -28,7 +38,7 @@ export default function Bone(props: SkeletonProps) {
 	const kind = chalkKind(height, circle);
 	const box = { width: size(width) ?? "100%", height: size(height), "--late": `${late}ms`, ...style } as CSSProperties;
 	return (
-		<span className={containerClassName} aria-live='polite' aria-busy='true'>
+		<span ref={ref} className={containerClassName} aria-live='polite' aria-busy='true'>
 			{Array.from({ length: Math.max(1, Math.ceil(count)) }, (_, i) => (
 				<span key={i} className={cn("chalk", `chalk-${kind}`, className)} style={box} aria-hidden='true' />
 			))}

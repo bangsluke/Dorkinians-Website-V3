@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import Ball from "@/components/motion/Ball";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
+import StatMark from "@/components/motion/StatMark";
 import { Burst, Crest, Face, gapFor, step } from "@/components/motion/scenes/shared";
 import { CREST_FEATHERS } from "@/lib/motion/crestPaths";
-import { useMotionOn } from "@/lib/motion/preference";
+import { isMotionOn, useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { turnTrophies } from "@/lib/motion/turnTrophies";
 
 /* ---------- Club details: the corner flag ---------- */
@@ -91,9 +93,9 @@ function Diamonds({ count, from }: { count: number; from: number }) {
 	);
 }
 
-export type RaceRow = { playerName: string; count: number; diamonds?: number };
+export type RaceRow = { playerName: string; count: number };
 
-export function BadgeRace({ title, rows, playKey, onPick }: { title: string; rows: RaceRow[]; playKey: string; onPick: (name: string) => void }) {
+export function BadgeRace({ title, rows, playKey, diamonds = false, onPick }: { title: string; rows: RaceRow[]; playKey: string; diamonds?: boolean; onPick: (name: string) => void }) {
 	const most = Math.max(1, ...rows.map((r) => r.count));
 	return (
 		<div>
@@ -109,7 +111,7 @@ export function BadgeRace({ title, rows, playKey, onPick }: { title: string; row
 								<Face name={r.playerName} size={44} />
 								<span className='min-w-0 flex-1'>
 									<span className='block truncate font-bold'>{r.playerName}</span>
-									<Diamonds count={r.diamonds ?? 0} from={i * 2} />
+									{diamonds ? <Diamonds count={r.count} from={i * 2} /> : null}
 								</span>
 								<b className='sc-big text-3xl text-dorkinians-yellow'>
 									<RollingNumber value={r.count} index={i * 3} />
@@ -150,7 +152,19 @@ export function CareerTimeline({ items, playKey }: { items: { season: string; ti
 
 /* ---------- Title winning squads, dealt as cards ---------- */
 
-export function SquadDeal({ players, captains, playKey }: { players: { playerName: string; appearances: number }[]; captains: string[]; playKey: string }) {
+function Scored({ value, one, many, children }: { value: number; one: string; many: string; children: ReactNode }) {
+	return (
+		<span className={value > 0 ? undefined : "sc-squad-none"}>
+			{children}
+			<b>{value}</b>
+			<span className='sr-only'> {value === 1 ? one : many}</span>
+		</span>
+	);
+}
+
+type SquadPlayer = { playerName: string; appearances: number; goals?: number; assists?: number };
+
+export function SquadDeal({ players, captains, playKey }: { players: SquadPlayer[]; captains: string[]; playKey: string }) {
 	const ordered = [...players].sort((a, b) => Number(captains.includes(b.playerName)) - Number(captains.includes(a.playerName)) || b.appearances - a.appearances);
 	const gap = gapFor(ordered.length, 90, 1900);
 	return (
@@ -167,6 +181,16 @@ export function SquadDeal({ players, captains, playKey }: { players: { playerNam
 								<span>
 									{p.appearances} {p.appearances === 1 ? "app" : "apps"}
 								</span>
+								{p.goals != null && p.assists != null ? (
+									<span className='sc-squad-scored'>
+										<Scored value={p.goals} one='goal' many='goals'>
+											<Ball size={15} />
+										</Scored>
+										<Scored value={p.assists} one='assist' many='assists'>
+											<StatMark stat='Assists' size={15} light />
+										</Scored>
+									</span>
+								) : null}
 							</div>
 							<div className='sc-squad-back' aria-hidden='true'>
 								<Crest size={48} color='#1c8841' />
@@ -214,57 +238,134 @@ export function TrophyTurn() {
 
 /* ---------- Down onto the pitch ---------- */
 
-const STREETS = "M-10 40C60 30 90 60 160 52S260 20 340 34M-10 128C50 120 100 142 150 130S260 112 340 134M44 -10C40 40 60 90 40 180M108 -10C120 50 100 100 116 180M222 -10C214 40 236 96 224 180M286 -10C292 60 276 120 290 180";
-const BLOCKS = [[10, 8, 26, 20], [58, 10, 38, 22], [130, 12, 30, 24], [176, 14, 30, 20], [240, 6, 34, 18], [298, 10, 24, 18], [8, 56, 26, 40], [62, 66, 34, 20], [62, 96, 34, 18], [244, 56, 28, 36], [298, 58, 22, 44], [56, 146, 40, 20], [128, 146, 40, 22], [180, 144, 30, 22], [242, 142, 32, 22], [300, 148, 24, 18]];
+/** The same random numbers every time, so the server and the browser draw the same town. */
+function dice(seed: number): () => number {
+	let s = seed;
+	return () => {
+		s = (s + 0x6d2b79f5) | 0;
+		let t = Math.imul(s ^ (s >>> 15), 1 | s);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+const roll = dice(8);
+const tidy = (n: number): number => Math.round(n * 10) / 10;
+const ESTATES = Array.from({ length: 26 }, () => ({ x: tidy(roll() * 700 - 350), y: tidy(roll() * 700 - 350), width: tidy(30 + roll() * 50), height: tidy(20 + roll() * 40) }));
+const TREES = Array.from({ length: 34 }, () => {
+	const a = roll() * 7;
+	const far = 150 + roll() * 180;
+	return { cx: tidy(40 + Math.cos(a) * far), cy: tidy(Math.sin(a) * far), r: tidy(12 + roll() * 12) };
+});
+const HOUSES = Array.from({ length: 18 }, (_, i) => ({ x: -190 + (i % 3) * 26 - (Math.floor(i / 3) % 2) * 60, y: -330 + Math.floor(i / 3) * 70 }));
 
-/** From the town to the lane to the pitch, and a cockerel pin on the centre spot. The whole picture opens directions. */
+/** Dorking from above, then the lane, then the pitch, turning as it falls, and a cockerel pin dropped on the centre spot. */
 export function PixhamDrop({ href }: { href: string }) {
+	const lane = useId();
 	return (
-		<Reveal playKey='pixham' length={3500}>
-			<a href={href} target='_blank' rel='noopener noreferrer' className='mo-pixham mx-auto max-w-md' aria-label='Navigate to Pixham'>
-				<svg viewBox='0 0 320 176' aria-hidden='true'>
-					<g className='mo-pixham-world'>
-						<rect x='-40' y='-40' width='400' height='260' fill='#1b4427' />
-						{BLOCKS.map(([x, y, w, h]) => (
-							<rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx='2' fill='#2b5a39' />
+		<Reveal playKey='pixham' length={4300} className='mo-pixham'>
+			<a href={href} target='_blank' rel='noopener noreferrer' aria-label='Navigate to Pixham'>
+				<svg viewBox='-160 -195 320 390' aria-hidden='true'>
+					<rect x='-160' y='-195' width='320' height='390' fill='#214a30' />
+					<g className='mo-pixham-town' fill='none' strokeLinecap='round'>
+						<path d='M-400-60C-200 40-100-90 60-20S260 90 400 10' stroke='#5aa0c8' strokeWidth='9' />
+						<path d='M-400 180C-150 120-60 40 0 0S140-160 260-400M-90-400C-60-200-20-80 0 0S60 200 40 400' stroke='#e8d27a' strokeWidth='7' />
+						{ESTATES.map((e, i) => (
+							<rect key={i} {...e} rx='6' fill='#3b6b49' />
 						))}
-						<path d={STREETS} fill='none' stroke='#8fa899' strokeWidth='5' />
-						<path d='M116 108C140 116 180 116 228 104' fill='none' stroke='#dfe6e0' strokeWidth='4' />
-						<g fill='#0e3a1c'>
-							{[134, 141, 148, 172, 179, 186].map((x) => (
-								<circle key={x} cx={x} cy='105' r='2.4' />
-							))}
-						</g>
-						<rect x='143.5' y='78.5' width='33' height='19' fill='#1c8841' />
-						{[0, 1, 2, 3].map((i) => (
-							<rect key={i} x={143.5 + i * 8.25} y='78.5' width='4.1' height='19' fill='#239a4c' />
-						))}
-						<g fill='none' stroke='#fff' strokeWidth='.22'>
-							<path d='M145 79.7H175V96.3H145ZM160 79.7V96.3M145 84H149V92H145M175 84H171V92H175' />
-							<circle cx='160' cy='88' r='2.6' />
-						</g>
+						<text x='-54' y='76'>
+							Dorking
+						</text>
 					</g>
-					<text x='160' y='30'>
-						Dorking
-					</text>
-					<text x='160' y='30'>
-						Pixham Lane
-					</text>
+					<g className='mo-pixham-lane' fill='none'>
+						<rect x='-400' y='-400' width='800' height='800' fill='#2c5a3a' />
+						<path id={lane} d='M-400 150C-200 130-90 120-70 60S-90-200-60-400' stroke='#cfc9b0' strokeWidth='26' />
+						<text className='mo-pixham-road' dy='5'>
+							<textPath href={`#${lane}`} startOffset='56%'>
+								Pixham Lane
+							</textPath>
+						</text>
+						{HOUSES.map((e, i) => (
+							<rect key={i} {...e} width='22' height='26' fill='#8a6a55' />
+						))}
+						{TREES.map((e, i) => (
+							<circle key={i} {...e} fill='#1f7038' />
+						))}
+						<rect x='-45' y='-80' width='190' height='170' fill='#37904f' rx='8' />
+					</g>
+					<g className='mo-pixham-pitch' fill='none'>
+						{Array.from({ length: 13 }, (_, i) => (
+							<rect key={i} x='-200' y={-260 + i * 40} width='400' height='40.5' fill={i % 2 ? "#177034" : "#1a7a3a"} />
+						))}
+						<path d='M-140-190H140V190H-140ZM-140 0H140M-66-190V-130H66V-190M-66 190V130H66V190' stroke='#fff' strokeWidth='4' />
+						<circle r='42' stroke='#fff' strokeWidth='4' />
+					</g>
+					<circle className='mo-pixham-ring' r='70' fill='none' stroke='#f9ed32' strokeWidth='5' />
 					<g className='mo-pixham-pin'>
-						<path d='M160 88C151 74 145 68 145 58a15 15 0 0 1 30 0C175 68 169 74 160 88Z' fill='#f9ed32' stroke='#0f0f0f' strokeWidth='1.5' />
-						<svg x='150' y='47' width='20' height='22' viewBox='230 170 600 690' fill='#0f0f0f'>
+						<path d='M0 0C-14-20-28-32-28-50a28 28 0 0 1 56 0C28-32 14-20 0 0Z' fill='#f9ed32' stroke='#111' strokeWidth='4' />
+						<svg x='-18' y='-70' width='36' height='40' viewBox='230 170 600 690' fill='#111'>
 							{CREST_FEATHERS.map((d, i) => (
 								<path key={i} d={d} />
 							))}
 						</svg>
 					</g>
 				</svg>
-				<span className='mo-pixham-go flex min-h-[48px] items-center justify-center gap-2 bg-black/35 text-sm font-semibold md:text-base'>
+				<span className='mo-pixham-go'>
 					{/* eslint-disable-next-line @next/next/no-img-element -- small static brand icon */}
-					<img src='/icons/googlemaps.svg' alt='' width={22} height={22} />
+					<img src='/icons/googlemaps.svg' alt='' width={24} height={24} />
 					Navigate to Pixham
 				</span>
 			</a>
 		</Reveal>
+	);
+}
+
+/* ---------- More this way ---------- */
+
+/** Round a row that runs off the side: an arrow and a shaded edge wherever there is more, and a bar for how far along it is. */
+export function MoreThisWay({ label, children }: { label: string; children: ReactNode }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const matchday = useMatchday();
+	const [at, setAt] = useState({ from: 0, to: 1 });
+	const [moved, setMoved] = useState(false);
+	useEffect(() => {
+		const row = ref.current?.firstElementChild;
+		if (!matchday || !(row instanceof HTMLElement)) return;
+		const look = (): void => {
+			const whole = Math.max(1, row.scrollWidth);
+			setAt({ from: row.scrollLeft / whole, to: Math.min(1, (row.scrollLeft + row.clientWidth) / whole) });
+			if (row.scrollLeft > 12) setMoved(true);
+		};
+		look();
+		row.addEventListener("scroll", look, { passive: true });
+		const size = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+		size?.observe(row);
+		return () => {
+			row.removeEventListener("scroll", look);
+			size?.disconnect();
+		};
+	}, [matchday]);
+	if (!matchday) return <>{children}</>;
+	const go = (way: 1 | -1): void => {
+		const row = ref.current?.firstElementChild;
+		row?.scrollBy({ left: way * row.clientWidth * 0.7, behavior: isMotionOn() ? "smooth" : "auto" });
+	};
+	const fits = at.to - at.from > 0.99;
+	return (
+		<div ref={ref} className='mo-more'>
+			{children}
+			{fits ? null : (
+				<>
+					<button type='button' data-way='back' disabled={at.from < 0.01} aria-label={`Earlier ${label}`} onClick={() => go(-1)}>
+						<ChevronLeftIcon aria-hidden='true' />
+					</button>
+					<button type='button' data-way='on' data-hint={!moved} disabled={at.to > 0.99} aria-label={`More ${label}`} onClick={() => go(1)}>
+						<ChevronRightIcon aria-hidden='true' />
+					</button>
+					<div className='mo-more-bar' aria-hidden='true'>
+						<i style={{ left: `${at.from * 100}%`, width: `${(at.to - at.from) * 100}%` }} />
+					</div>
+				</>
+			)}
+		</div>
 	);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Listbox } from "@headlessui/react";
@@ -202,7 +203,7 @@ export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPl
 											className='dark-input w-full text-sm'
 										/>
 									</div>
-									{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
+									{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
 									{playersLoaded && query.length < 3 && (
 										<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 									)}
@@ -325,7 +326,7 @@ export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPl
 										className='dark-input w-full text-sm'
 									/>
 								</div>
-								{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
+								{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
 								{playersLoaded && query.length < 3 && (
 									<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 								)}

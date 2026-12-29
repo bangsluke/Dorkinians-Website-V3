@@ -1182,12 +1182,13 @@ export default function TeamOfTheWeek() {
 					<div className='lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(220px,320px)] lg:gap-6 lg:items-start'>
 						<div className='min-w-0'>
 							<TOTWPitchSkeleton />
+							{matchday ? <Skeleton height={44} width={148} className='mx-auto mt-4' /> : null}
 						</div>
-						<div className='hidden lg:block mb-6 lg:mb-0 min-w-0 mt-2 lg:mt-0'>
+						<div className={`${matchday ? "" : "hidden"} lg:block mb-6 lg:mb-0 min-w-0 mt-4 lg:mt-0`}>
 							<div className='mb-2'>
-								<Skeleton height={16} width={128} />
+								<Skeleton height={16} width={128} className={matchday ? "mx-auto lg:mx-0" : undefined} />
 							</div>
-							<div className='grid grid-cols-2 gap-2'>
+							<div className={`grid gap-2 ${matchday ? "grid-cols-5 md:grid-cols-10 lg:grid-cols-2" : "grid-cols-2"}`}>
 								{Array.from({ length: 10 }).map((_, index) => (
 									<div
 										key={`totw-previous-week-skeleton-${index}`}

@@ -329,10 +329,13 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 .sc-squad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 @media (min-width: 768px) { .sc-squad { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 .sc-squad > div { perspective: 600px; }
-.sc-squad-card { position: relative; height: 100%; min-height: 146px; transform-style: preserve-3d; }
+.sc-squad-card { position: relative; height: 100%; min-height: 168px; transform-style: preserve-3d; }
 .sc-squad-front, .sc-squad-back { border-radius: 9px; backface-visibility: hidden; }
 .sc-squad-front { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; padding: 10px 3px 8px; border: 2px solid #1c8841; background: linear-gradient(#24a04f, #0f3d20); color: #fff; font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .sc-squad-front.sc-squad-captain { border-color: #f9ed32; }
+.sc-squad-scored { display: flex; justify-content: center; gap: 8px; margin-top: auto; }
+.sc-squad-scored > span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
+.sc-squad-scored > .sc-squad-none { opacity: 0.45; }
 .sc-squad-chip { padding: 1px 8px; border-radius: 99px; background: #f9ed32; color: #0f0f0f; font-size: 11px; font-weight: 800; }
 .sc-squad-back { position: absolute; inset: 0; display: grid; place-items: center; background: #f9ed32; transform: rotateY(180deg); }
 :is([data-mo="play"], [data-mo="armed"]).sc-squad > div { animation: sc-squad-deal 0.45s var(--mo-out) calc(var(--i) * var(--gap)) backwards; }
@@ -519,9 +522,9 @@ html[data-motion="full"] .mo-sort-arrow { transition: rotate 0.3s, opacity 0.2s;
 
 /* ---------- Profile header: a ring round the photo ---------- */
 .sc-halo { position: relative; padding: 11px; }
-.sc-halo button, .sc-halo img, .sc-halo .sc-figure { border-radius: 50% !important; }
+.sc-halo button, .sc-halo img, .sc-halo .sc-figure, .sc-halo .mo-sketch { border-radius: 50% !important; }
 .sc-halo > svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; pointer-events: none; }
-.sc-halo:not(:has(img, .sc-figure)) { display: none; }
+.sc-halo:not(:has(img, .sc-figure, .mo-sketch)) { display: none; }
 .sc-halo circle { fill: none; stroke: #f9ed32; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; }
 :is([data-mo="play"], [data-mo="armed"]).sc-halo :is(button, .sc-figure) { animation: mo-pop 0.5s var(--mo-spring) 0.1s backwards; }
 :is([data-mo="play"], [data-mo="armed"]).sc-halo circle { animation: mo-draw 0.9s ease-in-out 0.45s backwards; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineupSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useMemo, useState } from "react";
 import { buildMatchRatingBreakdown } from "@/lib/utils/matchRatingBreakdown";
 import { matchRatingCircleStyle, playerSurnameOrAfterFirstName } from "@/lib/utils/matchRatingDisplay";
@@ -177,7 +178,7 @@ export default function FixtureExpandedDetails({
 	const optionalCols = useMemo(() => getVisibleOptionalColumns(sortedLineup), [sortedLineup]);
 
 	if (loading) {
-		return <div className='text-gray-400 text-sm'>Loading lineup…</div>;
+		return <Sketch as={<LineupSketch />} old={<div className='text-gray-400 text-sm'>Loading lineup…</div>} />;
 	}
 
 	if (!lineup || lineup.length === 0) {

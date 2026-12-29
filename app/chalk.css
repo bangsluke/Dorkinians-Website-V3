@@ -100,17 +100,29 @@ html[data-motion="full"] .mo-signal[data-flat="false"] .mo-signal-roll { transfo
 .mo-form-row > .mo-form-more { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-right: 10px; font-size: 13px; }
 
 /* ---------- Down onto the pitch ---------- */
-.mo-pixham { display: block; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px; background: #14361f; color: #fff; }
-.mo-pixham svg { display: block; width: 100%; height: auto; }
-.mo-pixham-world { transform-origin: 160px 88px; transform: scale(9); }
-.mo-pixham text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; opacity: 0; }
-.mo-pixham:hover .mo-pixham-go { color: #f9ed32; }
-:is([data-mo="play"], [data-mo="armed"]) .mo-pixham-world { animation: mo-pixham 2.7s cubic-bezier(0.6, 0, 0.3, 1) backwards; }
-:is([data-mo="play"], [data-mo="armed"]) .mo-pixham text:nth-of-type(1) { animation: mo-pixham-word 1s 0.05s backwards; }
-:is([data-mo="play"], [data-mo="armed"]) .mo-pixham text:nth-of-type(2) { animation: mo-pixham-word 0.9s 1.05s backwards; }
-:is([data-mo="play"], [data-mo="armed"]) .mo-pixham-pin { animation: mo-drop 0.7s ease-out 2.6s backwards; }
-@keyframes mo-pixham { 0%, 24% { transform: scale(1); } 46%, 62% { transform: scale(2.9); } 100% { transform: scale(9); } }
-@keyframes mo-pixham-word { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } }
+.mo-pixham { width: 100%; max-width: 380px; margin-inline: auto; }
+.mo-pixham > a { display: block; border-radius: 12px; color: #111; }
+.mo-pixham > a > svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.mo-pixham text { fill: #fff; font-size: 17px; font-weight: 700; text-anchor: middle; }
+.mo-pixham .mo-pixham-road { fill: #3a3a30; font-size: 13px; }
+.mo-pixham-ring { opacity: 0; }
+.mo-pixham-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin-top: 14px; border-radius: 12px; background: #f9ed32; font-size: 17px; font-weight: 700; }
+.mo-pixham > a:hover .mo-pixham-go { background: #fff36b; }
+.mo-pixham-town { opacity: 1; transform: rotate(0deg) scale(14.061); }
+.mo-pixham-lane { opacity: 1; transform: rotate(0deg) scale(3.632); }
+.mo-pixham-pitch { opacity: 1; transform: rotate(0deg) scale(0.82); }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-town { animation: mo-pixham-town 2.5s linear 0.5s backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-lane { animation: mo-pixham-lane 2.5s linear 0.5s backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-pitch { animation: mo-pixham-pitch 2.5s linear 0.5s backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-pin { animation: mo-pixham-pin 0.8s 2.85s backwards; }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-ring { animation: mo-pixham-ring 0.75s ease-out 3.2s; }
+:is([data-mo="play"], [data-mo="armed"]).mo-pixham .mo-pixham-go { animation: mo-pixham-go 0.4s ease-in-out 3.35s; }
+@keyframes mo-pixham-pin { 0% { transform: translateY(-330px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 48% { transform: none; animation-timing-function: ease-out; } 66% { transform: translateY(-34px); animation-timing-function: ease-in; } 82% { transform: none; animation-timing-function: ease-out; } 91% { transform: translateY(-8px); animation-timing-function: ease-in; } 100% { transform: none; } }
+@keyframes mo-pixham-ring { from { opacity: 1; transform: scale(0.1); } to { opacity: 0; transform: scale(1.15); } }
+@keyframes mo-pixham-go { 50% { scale: 1.05; } }
+@keyframes mo-pixham-town { 0.0% { opacity: 1; transform: rotate(-24.0deg) scale(0.8); } 6.25% { opacity: 1; transform: rotate(-22.5deg) scale(0.826); } 12.5% { opacity: 1; transform: rotate(-21.0deg) scale(0.905); } 18.75% { opacity: 1; transform: rotate(-19.5deg) scale(1.042); } 25.0% { opacity: 1; transform: rotate(-18.0deg) scale(1.252); } 31.25% { opacity: 1; transform: rotate(-16.5deg) scale(1.555); } 37.5% { opacity: 1; transform: rotate(-15.0deg) scale(1.981); } 43.75% { opacity: 1; transform: rotate(-13.5deg) scale(2.567); } 50.0% { opacity: 1; transform: rotate(-12.0deg) scale(3.354); } 56.25% { opacity: 1; transform: rotate(-10.5deg) scale(4.382); } 62.5% { opacity: 1; transform: rotate(-9.0deg) scale(5.677); } 68.75% { opacity: 1; transform: rotate(-7.5deg) scale(7.232); } 75.0% { opacity: 1; transform: rotate(-6.0deg) scale(8.984); } 81.25% { opacity: 1; transform: rotate(-4.5deg) scale(10.793); } 87.5% { opacity: 1; transform: rotate(-3.0deg) scale(12.431); } 93.75% { opacity: 1; transform: rotate(-1.5deg) scale(13.615); } 100.0% { opacity: 1; transform: rotate(-0.0deg) scale(14.061); } }
+@keyframes mo-pixham-lane { 0.0% { opacity: 0; transform: rotate(-24.0deg) scale(0.207); } 6.25% { opacity: 0; transform: rotate(-22.5deg) scale(0.213); } 12.5% { opacity: 0; transform: rotate(-21.0deg) scale(0.234); } 18.75% { opacity: 0; transform: rotate(-19.5deg) scale(0.269); } 25.0% { opacity: 0; transform: rotate(-18.0deg) scale(0.323); } 31.25% { opacity: 0; transform: rotate(-16.5deg) scale(0.402); } 37.5% { opacity: 0.5; transform: rotate(-15.0deg) scale(0.512); } 43.75% { opacity: 1; transform: rotate(-13.5deg) scale(0.663); } 50.0% { opacity: 1; transform: rotate(-12.0deg) scale(0.866); } 56.25% { opacity: 1; transform: rotate(-10.5deg) scale(1.132); } 62.5% { opacity: 1; transform: rotate(-9.0deg) scale(1.466); } 68.75% { opacity: 1; transform: rotate(-7.5deg) scale(1.868); } 75.0% { opacity: 1; transform: rotate(-6.0deg) scale(2.32); } 81.25% { opacity: 1; transform: rotate(-4.5deg) scale(2.787); } 87.5% { opacity: 1; transform: rotate(-3.0deg) scale(3.211); } 93.75% { opacity: 1; transform: rotate(-1.5deg) scale(3.517); } 100.0% { opacity: 1; transform: rotate(-0.0deg) scale(3.632); } }
+@keyframes mo-pixham-pitch { 0.0% { opacity: 0; transform: rotate(-24.0deg) scale(0.047); } 6.25% { opacity: 0; transform: rotate(-22.5deg) scale(0.048); } 12.5% { opacity: 0; transform: rotate(-21.0deg) scale(0.053); } 18.75% { opacity: 0; transform: rotate(-19.5deg) scale(0.061); } 25.0% { opacity: 0; transform: rotate(-18.0deg) scale(0.073); } 31.25% { opacity: 0; transform: rotate(-16.5deg) scale(0.091); } 37.5% { opacity: 0; transform: rotate(-15.0deg) scale(0.116); } 43.75% { opacity: 0; transform: rotate(-13.5deg) scale(0.15); } 50.0% { opacity: 0; transform: rotate(-12.0deg) scale(0.196); } 56.25% { opacity: 0; transform: rotate(-10.5deg) scale(0.255); } 62.5% { opacity: 0.5; transform: rotate(-9.0deg) scale(0.331); } 68.75% { opacity: 1; transform: rotate(-7.5deg) scale(0.422); } 75.0% { opacity: 1; transform: rotate(-6.0deg) scale(0.524); } 81.25% { opacity: 1; transform: rotate(-4.5deg) scale(0.629); } 87.5% { opacity: 1; transform: rotate(-3.0deg) scale(0.725); } 93.75% { opacity: 1; transform: rotate(-1.5deg) scale(0.794); } 100.0% { opacity: 1; transform: rotate(-0.0deg) scale(0.82); } }
 
 /* ---------- Badge turns over ---------- */
 .mo-badge-card { position: relative; width: min(100%, 340px); transform-style: preserve-3d; }
@@ -144,3 +156,40 @@ html[data-motion="full"] .sc-podium-story { animation: mo-rise 0.35s var(--mo-ou
 	html[data-matchday="true"] .sc-dealt table :is(th, td) { padding-inline: 3px; }
 	html[data-matchday="true"] .sc-dealt table :is(th, td):first-child { width: 22px; padding-left: 6px; }
 }
+
+/* ---------- Trophy cabinet: more this way ---------- */
+.mo-more { position: relative; }
+.mo-more > button { position: absolute; z-index: 2; top: 3px; bottom: 17px; display: grid; place-items: center; width: 52px; color: #f9ed32; transition: opacity 0.2s; }
+.mo-more > button[data-way="on"] { right: 3px; padding-left: 12px; border-radius: 0 9px 9px 0; background: linear-gradient(90deg, transparent, rgba(12, 8, 4, 0.88) 70%); }
+.mo-more > button[data-way="back"] { left: 3px; padding-right: 12px; border-radius: 9px 0 0 9px; background: linear-gradient(-90deg, transparent, rgba(12, 8, 4, 0.88) 70%); }
+.mo-more > button:disabled { opacity: 0; pointer-events: none; }
+.mo-more > button svg { width: 30px; height: 30px; }
+.mo-more .mo-cabinet { scrollbar-width: none; }
+.mo-more .mo-cabinet::-webkit-scrollbar { display: none; }
+.mo-more-bar { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.mo-more-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #f9ed32; }
+html[data-motion="full"] .mo-more > button[data-hint="true"] svg { animation: mo-more 0.8s ease-in-out 1.6s 3; }
+@keyframes mo-more { 50% { translate: 8px 0; } }
+
+/* ---------- Milestones: past the post ---------- */
+.mo-road-mark { position: absolute; top: -3px; display: grid; place-items: center; width: 24px; height: 24px; margin-left: -24px; border-radius: 50%; background: #f9ed32; }
+.mo-road-mark[data-ball="true"] { background: none; }
+.mo-road-post { position: absolute; top: -7px; width: 0; height: 32px; border-left: 3px solid #fff; }
+.mo-road-post::before { content: ""; position: absolute; left: 0; top: 0; width: 13px; height: 10px; background: #f9ed32; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.mo-road-over { position: absolute; inset: 0 0 0 auto; border-radius: 0 9px 9px 0; background: #f9ed32; opacity: 0.35; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-road-mark { animation: mo-slide-in 1s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 8) * 90ms); }
+:is([data-mo="play"], [data-mo="armed"]) .mo-road-mark[data-ball="true"] { animation-name: mo-roll-in; }
+:is([data-mo="play"], [data-mo="armed"]) .mo-road-post { transform-origin: 50% 100%; animation: mo-post 0.5s ease-out calc(min(var(--i), 8) * 90ms + 420ms); }
+@keyframes mo-slide-in { from { left: 24px; } }
+@keyframes mo-post { 25% { rotate: 16deg; } 55% { rotate: -9deg; } 80% { rotate: 4deg; } }
+
+/* ---------- Chalk rubbed out as the real thing arrives (lib/motion/rubOut.ts) ---------- */
+.chalk-rub { position: absolute; top: 0; left: 0; z-index: 3; width: 0; height: 0; pointer-events: none; }
+
+/* ---------- Outlines of the graphics (components/skeletons/Sketches.tsx) ---------- */
+.chalk-art { width: 100%; height: var(--h); }
+@media (min-width: 768px) { .chalk-art { height: var(--md); } }
+.chalk-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chalk-art path { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 9 0.7 17 1.1 5 0.6 23 0.9; vector-effect: non-scaling-stroke; }
+.chalk-art path + path { stroke-width: 0.9; stroke-dasharray: 3 2.4 7 1.8 2 3; opacity: 0.6; transform: translate(0.9px, 0.8px); }
+html[data-motion="full"] .chalk-art { animation: chalk-draw 1s ease-in-out calc(var(--late, 0ms) + 0.3s) backwards; }

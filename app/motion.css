@@ -294,10 +294,8 @@ html[data-motion="full"] .mo-tape-vs { animation: mo-slam 0.4s var(--mo-out) 0.3
 .mo-road { position: relative; height: 18px; border-radius: 9px; background: rgba(0, 0, 0, 0.28); }
 .mo-road-fill { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, rgba(28, 136, 65, 0.5), #1c8841); }
 .mo-road-goal { position: absolute; right: -2px; top: -5px; width: 9px; height: 28px; border: 2.5px solid #fff; border-left: 0; border-radius: 0 3px 3px 0; }
-.mo-road-ball { position: absolute; top: 0; margin-left: -18px; }
 [data-mo="armed"] .mo-road-fill { scale: 0 1; }
 :is([data-mo="play"], [data-mo="armed"]) .mo-road-fill { animation: mo-grow 1s var(--mo-out) backwards; transform-origin: 0 50%; animation-delay: calc(min(var(--i), 8) * 90ms); }
-:is([data-mo="play"], [data-mo="armed"]) .mo-road-ball { animation: mo-roll-in 1s var(--mo-out) backwards; animation-delay: calc(min(var(--i), 8) * 90ms); }
 @keyframes mo-grow { from { scale: 0 1; } }
 @keyframes mo-roll-in { from { left: 18px; rotate: -900deg; } }
 :is([data-mo="play"], [data-mo="armed"]).mo-kpis > * { --i: 0; animation: mo-rise 0.45s var(--mo-out) calc(var(--i) * 45ms) backwards; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecentFormSketch, Sketch } from "@/components/skeletons/Sketches";
 import FormBoxes from "@/components/motion/FormBoxes";
 import Reveal from "@/components/motion/Reveal";
 import { useMatchday } from "@/lib/motion/preference";
@@ -338,7 +339,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 
 	if (isLoading) {
 		return (
-			<RecentGamesSkeleton />
+			<Sketch as={<RecentFormSketch />} old={<RecentGamesSkeleton />} />
 		);
 	}
 

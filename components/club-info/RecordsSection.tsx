@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordsSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useEffect, useRef, useState } from "react";
 import { fireConfetti, fireSparks } from "@/lib/motion/particles";
 import Carved from "@/components/motion/Carved";
@@ -225,7 +226,7 @@ export default function RecordsSection() {
 		return (
 			<div data-testid='records-section' className='flex-shrink-0 pb-6 w-full mt-0 lg:mt-0'>
 				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Records</h3>
-				<Skeleton count={4} className='rounded-lg mb-2' height={56} />
+				<Sketch as={<RecordsSketch />} old={<Skeleton count={4} className='rounded-lg mb-2' height={56} />} />
 			</div>
 		);
 	}

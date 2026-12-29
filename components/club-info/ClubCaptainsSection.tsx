@@ -1,5 +1,6 @@
 "use client";
 
+import { CaptainsSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect } from "react";
 import Ripple from "@/components/motion/Ripple";
 import { CaptainHuddle } from "@/components/motion/scenes/honours";
@@ -145,7 +146,7 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 				<div className='mb-6'>
 					{loading || seasons.length === 0 ? (
 						<div className='w-full max-w-[14rem] mx-auto'>
-							<Skeleton height={48} className='rounded-md' />
+							<Skeleton height={matchday ? 32 : 48} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox
@@ -189,7 +190,7 @@ export default function ClubCaptainsSection({ embedded = false }: { embedded?: b
 
 			<div className={embedded ? "px-0 pb-0" : "flex-1 overflow-y-auto px-6 pb-6 min-h-0"} style={{ WebkitOverflowScrolling: "touch" }}>
 				{(loading || appConfig.forceSkeletonView) && (
-					<CaptainsTableSkeleton />
+					<Sketch as={<CaptainsSketch />} old={<CaptainsTableSkeleton />} />
 				)}
 
 				{!loading && !appConfig.forceSkeletonView && captainsData.filter((item) => item.captain).length > 0 && (matchday ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineupSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon, ChevronRightIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -513,7 +514,7 @@ export default function AllGamesModal({
 																<Unfold open={isGameExpanded}>
 																	<div className="border-t border-white/10 bg-gray-800/40">
 																		{lineupLoading && (
-																			<div className="p-4 text-gray-400 text-sm">Loading lineup…</div>
+																			<Sketch as={<LineupSketch />} old={<div className="p-4 text-gray-400 text-sm">Loading lineup…</div>} />
 																		)}
 																		{!lineupLoading && lineup && lineup.length === 0 && (
 																			<div className="p-4 text-gray-400 text-sm">No lineup data</div>

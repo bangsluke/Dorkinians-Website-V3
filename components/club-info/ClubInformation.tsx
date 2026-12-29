@@ -1,9 +1,10 @@
 "use client";
 
+import { CabinetSketch, RoadsSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect } from "react";
 import Reveal from "@/components/motion/Reveal";
 import MilestoneRoads from "@/components/motion/MilestoneRoads";
-import { CornerFlag, PixhamDrop, TrophyTurn } from "@/components/motion/scenes/clubinfo";
+import { CornerFlag, MoreThisWay, PixhamDrop, TrophyTurn } from "@/components/motion/scenes/clubinfo";
 import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
 import { Listbox } from "@headlessui/react";
@@ -89,7 +90,7 @@ function AchievementBox({ achievement, index = 0 }: { achievement: ClubAchieveme
 
 	return (
 		<>
-			<div className={`relative p-4 min-w-[140px] flex flex-col items-center ${matchday ? "mo-shelf shrink-0 md:min-w-[180px]" : ""}`} style={{ ["--i" as string]: index }}>
+			<div className={`relative p-4 w-[164px] md:w-[196px] shrink-0 flex flex-col items-center ${matchday ? "mo-shelf" : ""}`} style={{ ["--i" as string]: index }}>
 				{/* Trophy Icon */}
 				<div className={`flex-shrink-0 ${matchday ? "mo-trophy mb-8" : "mb-3"}`}>
 					<Image
@@ -101,10 +102,10 @@ function AchievementBox({ achievement, index = 0 }: { achievement: ClubAchieveme
 					/>
 				</div>
 				{/* Achievement Text */}
-				<div className='text-center'>
+				<div className='w-full text-center'>
 					<p className='text-white text-sm md:text-base leading-tight'>
 						<span className='block font-bold'>{teamName}</span>
-						<span className='block'>{restOfText}</span>
+						<span className='block text-balance break-words'>{restOfText.slice(0, restOfText.length - achievement.season.length)}<span className='whitespace-nowrap'>{achievement.season}</span></span>
 						<button
 							onClick={handleClick}
 							className='mt-2 text-xs text-dorkinians-yellow underline decoration-dorkinians-yellow decoration-2 hover:text-yellow-400 transition-colors cursor-pointer'
@@ -380,7 +381,7 @@ export default function ClubInformation() {
 					<div data-depth>
 						<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Club Achievements</h3>
 				{achievementsLoading ? (
-					<div className='flex overflow-x-auto gap-1 pb-2'>
+					<Sketch as={<CabinetSketch />} old={<div className='flex overflow-x-auto gap-1 pb-2'>
 						{[1, 2, 3].map((i) => (
 							<div key={i} className='flex-shrink-0 min-w-[140px] flex flex-col items-center p-4'>
 								<div className='mb-3 flex-shrink-0'>
@@ -396,8 +397,9 @@ export default function ClubInformation() {
 								<Skeleton height={20} width={100} />
 							</div>
 						))}
-					</div>
+					</div>} />
 				) : achievements.length > 0 ? (
+					<MoreThisWay label='trophies'>
 					<Reveal playKey='trophy-cabinet' length={3000} className={matchday ? "mo-cabinet flex overflow-x-auto" : "flex overflow-x-auto gap-1 pb-2"} style={{ WebkitOverflowScrolling: 'touch' }}>
 						{matchday ? <TrophyTurn /> : null}
 						{achievements.map((achievement, index) => (
@@ -408,6 +410,7 @@ export default function ClubInformation() {
 							/>
 						))}
 					</Reveal>
+					</MoreThisWay>
 				) : (
 					<p className='text-sm text-gray-400 text-center py-4'>No league or cup trophies to display</p>
 				)}
@@ -421,7 +424,7 @@ export default function ClubInformation() {
 				<div className='mb-4'>
 					{loading ? (
 						<div className='w-[60%] md:w-full md:max-w-xs mx-auto'>
-							<Skeleton height={40} className='rounded-md' />
+							<Skeleton height={matchday ? 36 : 40} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox value={selectedFilter} onChange={setSelectedFilter}>
@@ -461,7 +464,7 @@ export default function ClubInformation() {
 				<div className='mb-8'>
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Milestones Achieved</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
-					<MilestonesTableSkeleton />
+					<Sketch as={<RoadsSketch />} old={<MilestonesTableSkeleton />} />
 				) : filteredAchieved.length > 0 && matchday ? (
 					<MilestoneRoads entries={filteredAchieved} reached />
 				) : filteredAchieved.length > 0 ? (
@@ -503,7 +506,7 @@ export default function ClubInformation() {
 				<div className='mb-8'>
 					<h4 className='text-base md:text-lg font-bold text-white mb-4'>Nearing Milestones</h4>
 				{(loading || appConfig.forceSkeletonView) ? (
-					<MilestonesTableSkeleton />
+					<Sketch as={<RoadsSketch />} old={<MilestonesTableSkeleton />} />
 				) : filteredNearing.length > 0 && matchday ? (
 					<MilestoneRoads entries={filteredNearing} />
 				) : filteredNearing.length > 0 ? (

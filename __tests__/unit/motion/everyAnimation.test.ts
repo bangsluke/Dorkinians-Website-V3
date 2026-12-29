@@ -47,6 +47,7 @@ import ShrinkAway from "@/components/motion/ShrinkAway";
 import SignalBall from "@/components/motion/SignalBall";
 import SinceLastVisit from "@/components/motion/SinceLastVisit";
 import SpringBar from "@/components/motion/SpringBar";
+import StatMark from "@/components/motion/StatMark";
 import StatTable from "@/components/motion/StatTable";
 import StatTiles from "@/components/motion/StatTiles";
 import StreakFlame from "@/components/motion/Streaks";
@@ -110,6 +111,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	HomeAwayDial: () => inside(el(HomeAwayDial, { home: 60, away: 45 })),
 	LineRace: () => inside(el(LineRace, {}, p("Lines"))),
 	MilestoneRoads: () => el(MilestoneRoads, { entries: [{ playerName: N[0], milestone: 100, statType: "Apps", currentValue: 92 }] }),
+	StatMark: () => el(StatMark, { stat: "Assists", size: 20 }),
 	MotionRoot: () => el(MotionRoot),
 	MotionSettingsCard: () => el(MotionSettingsCard),
 	PartnershipPasses: () => el(PartnershipPasses, { player: N[0], partners: N.slice(1).map((name, i) => ({ name, matches: 20 - i, winRate: 70 - i })), measure: "bestWinRate", playKey: "a" }),
@@ -155,6 +157,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	PairsLink: () => el(club.PairsLink, { pairs: [{ player1: N[0], player2: N[1], winRate: 70, matches: 30 }], playKey: "a", measure: "mostGames", onPick: none }),
 	CornerFlag: () => el(clubinfo.CornerFlag, { facts: [["Founded", "1930"]] }),
 	BadgeRace: () => el(clubinfo.BadgeRace, { title: "Most badges", rows: N.map((playerName, i) => ({ playerName, count: 9 - i })), playKey: "a", onPick: none }),
+	MoreThisWay: () => el(clubinfo.MoreThisWay, { label: "trophies" }, h("div", { className: "overflow-x-auto" }, "Cups")),
 	CareerTimeline: () => el(clubinfo.CareerTimeline, { items: [{ season: "2024/25", title: "Captain", gold: true }], playKey: "a" }),
 	SquadDeal: () => el(clubinfo.SquadDeal, { players: N.map((playerName, i) => ({ playerName, appearances: 20 - i })), captains: [N[0]], playKey: "a" }),
 	LinkKick: () => el(clubinfo.LinkKick, { kicked: 1 }, p("Link")),

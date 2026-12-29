@@ -1,13 +1,30 @@
 "use client";
 
-import Skeleton, { BlankMedal } from "@/components/skeletons/Bone";
+import { BadgesSketch, HeadlineSketch, TicketSketch } from "@/components/skeletons/Sketches";
+import Skeleton from "@/components/skeletons/Bone";
 import { featureFlags } from "@/config-and-release/config";
 import { useMatchday } from "@/lib/motion/preference";
-import { isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
+import { isCalendarWrappedPromoMonth, isSeasonWrappedPromoMonth } from "@/lib/wrapped/seasonWrappedPromo";
 
 export default function ProfilePageSkeleton() {
 	const matchday = useMatchday();
 	const showSeasonWrappedPromoBlock = featureFlags.seasonWrapped && isSeasonWrappedPromoMonth(new Date());
+
+	const promo = showSeasonWrappedPromoBlock || (featureFlags.seasonWrapped && isCalendarWrappedPromoMonth(new Date()));
+
+	if (matchday) {
+		return (
+			<>
+				{promo ? <TicketSketch /> : null}
+				<HeadlineSketch />
+				<Skeleton height={44} width={136} className='mx-auto mt-4' />
+				<div className='mt-4 rounded-lg bg-white/10 p-4 backdrop-blur-sm'>
+					<h3 className='text-sm font-semibold text-white md:text-base'>Achievement Badges</h3>
+					<BadgesSketch />
+				</div>
+			</>
+		);
+	}
 
 	return (
 		<>
@@ -54,7 +71,7 @@ export default function ProfilePageSkeleton() {
 					<div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'>
 						{Array.from({ length: 8 }).map((_, i) => (
 							<div key={i} className='flex flex-col items-center text-center gap-1.5 p-2 rounded-lg'>
-								{matchday ? <BlankMedal index={i} /> : <Skeleton circle height={36} width={36} />}
+								<Skeleton circle height={36} width={36} />
 								<Skeleton height={10} width='75%' />
 								<Skeleton height={10} width='45%' />
 							</div>

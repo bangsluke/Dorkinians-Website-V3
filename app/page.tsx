@@ -33,17 +33,17 @@ import { PageShellSkeleton } from "@/components/skeletons";
 // Dynamically import page containers to reduce initial bundle size
 // These are only loaded when their respective pages are accessed
 const StatsContainer = dynamic(() => wrapDynamicImport(() => import("@/components/stats/StatsContainer")), {
-	loading: () => <PageShellSkeleton />,
+	loading: () => <PageShellSkeleton page="stats" />,
 	ssr: false,
 });
 
 const TOTWContainer = dynamic(() => wrapDynamicImport(() => import("@/components/totw/TOTWContainer")), {
-	loading: () => <PageShellSkeleton cards={2} />,
+	loading: () => <PageShellSkeleton cards={2} page="totw" />,
 	ssr: false,
 });
 
 const ClubInfoContainer = dynamic(() => wrapDynamicImport(() => import("@/components/club-info/ClubInfoContainer")), {
-	loading: () => <PageShellSkeleton />,
+	loading: () => <PageShellSkeleton page="club-info" />,
 	ssr: false,
 });
 

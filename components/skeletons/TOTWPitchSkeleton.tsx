@@ -1,3 +1,4 @@
+import { StarManArt } from "@/components/skeletons/Sketches";
 import Skeleton, { WarmUpShirt } from "@/components/skeletons/Bone";
 import { useMatchday } from "@/lib/motion/preference";
 import Image from "next/image";
@@ -29,8 +30,7 @@ export default function TOTWPitchSkeleton() {
 
 	return (
 		<div className='w-full'>
-			{/* Dropdown Filters */}
-			<div className='flex flex-row justify-center gap-4 mb-6 w-full'>
+			<div className={`${matchday ? "mt-1 mb-5" : "mb-6"} flex flex-row justify-center gap-4 w-full`}>
 				<div className='w-1/3 md:w-full md:max-w-[14rem]'>
 					<Skeleton height={32} width="100%" />
 				</div>
@@ -40,7 +40,16 @@ export default function TOTWPitchSkeleton() {
 			</div>
 
 			{/* Summary Section - Detailed Skeletons */}
-			<div className='flex flex-row flex-nowrap gap-8 md:gap-20 mb-6 justify-center'>
+			{matchday ? (
+				<div className='mb-6 flex h-[236px] flex-nowrap justify-center gap-4 md:gap-20'>
+					<div className='flex flex-col items-center justify-center'>
+						<Skeleton height={14} width={128} className='mb-4' />
+						<Skeleton height={60} width={126} className='mb-3' />
+						<Skeleton height={11} width={132} />
+					</div>
+					<StarManArt />
+				</div>
+			) : <div className='flex flex-row flex-nowrap gap-8 md:gap-20 mb-6 justify-center'>
 				{/* TOTW TOTAL POINTS section */}
 				<div className='text-center flex flex-col md:w-auto'>
 					<Skeleton height={18} width={136} className="mb-2 mx-auto" />
@@ -53,7 +62,7 @@ export default function TOTWPitchSkeleton() {
 					<Skeleton circle height={44} width={44} className="mb-2" />
 					<Skeleton height={44} width={86} className="mb-1" />
 				</div>
-			</div>
+			</div>}
 
 			{/* Pitch Visualization - minHeight matches loaded TeamOfTheWeek pitch */}
 			<div className='relative w-full mb-4 overflow-hidden' style={{ minHeight: "450px", aspectRatio: "16/9.6" }}>
@@ -85,7 +94,10 @@ export default function TOTWPitchSkeleton() {
 						{matchday ? (
 							<>
 								<WarmUpShirt index={index} />
-								<Skeleton height={14} width={56} />
+								<span className='-mt-1 grid h-[38px] w-[62px] content-center justify-items-center gap-1 rounded bg-[#1c8841]'>
+									<Skeleton height={11} width={42} />
+									<Skeleton height={11} width={14} />
+								</span>
 							</>
 						) : (
 							<>

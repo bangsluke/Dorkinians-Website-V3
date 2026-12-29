@@ -1,5 +1,6 @@
 "use client";
 
+import { AwardsSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, Fragment } from "react";
 import Reveal from "@/components/motion/Reveal";
 import Ripple from "@/components/motion/Ripple";
@@ -202,7 +203,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 				<div className='mb-6'>
 					{loading || seasons.length === 0 ? (
 						<div className='w-full max-w-[14rem] mx-auto'>
-							<Skeleton height={48} className='rounded-md' />
+							<Skeleton height={matchday ? 32 : 48} className='rounded-md' />
 						</div>
 					) : (
 						<Listbox
@@ -246,7 +247,7 @@ export default function ClubAwardsSection({ embedded = false }: { embedded?: boo
 
 			<div className={embedded ? "px-0 pb-0" : "flex-1 overflow-y-auto px-6 pb-6 min-h-0"} style={{ WebkitOverflowScrolling: "touch" }}>
 				{(loading || appConfig.forceSkeletonView) && (
-					<AwardsTableSkeleton />
+					<Sketch as={<AwardsSketch />} old={<AwardsTableSkeleton />} />
 				)}
 
 				{matchday && !loading && !appConfig.forceSkeletonView && !isHistoricalAwards && awardsData.some((item) => item.receiver) && (

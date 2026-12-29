@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { XMarkIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
@@ -1245,7 +1246,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 												<div className='space-y-1'>
 													<label className='block text-sm font-medium text-[var(--color-text-primary)]/90'>Seasons</label>
 													{filterData.seasons.length === 0 ? (
-														<div className='text-sm text-[var(--color-text-primary)]/60'>Loading seasons...</div>
+														<Sketch as={<ListSketch />} old={<div className='text-sm text-[var(--color-text-primary)]/60'>Loading seasons...</div>} />
 													) : (
 														<div className='grid grid-cols-2 gap-1'>
 															{filterData.seasons.map((season) => (
@@ -1419,7 +1420,7 @@ export default function FilterSidebar({ isOpen, onClose, renderAboveAllGamesModa
 									{accordionSections.find((s) => s.id === "team")?.isOpen && (
 										<div className='px-4 pb-4'>
 											{filterData.teams.length === 0 ? (
-												<div className='text-sm text-[var(--color-text-primary)]/60'>Loading teams...</div>
+												<Sketch as={<ListSketch />} old={<div className='text-sm text-[var(--color-text-primary)]/60'>Loading teams...</div>} />
 											) : (
 												<>
 													<div className='grid grid-cols-2 gap-2 mb-3'>

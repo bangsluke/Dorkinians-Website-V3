@@ -11,7 +11,7 @@ const loaders = {
 	comparison: () => import("./Comparison"),
 };
 
-const loading = () => <PageShellSkeleton />;
+const loading = () => <PageShellSkeleton page="stats" />;
 
 /** Each sub-page is its own download, so opening Player Stats does not fetch the other three. */
 export const statsSubPages: { id: StatsSubPage; component: React.ComponentType; label: string }[] = [

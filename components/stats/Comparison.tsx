@@ -1,5 +1,6 @@
 "use client";
 
+import { CompareSketch, ListSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef, useMemo } from "react";
 import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
 import RadarShape from "@/components/motion/RadarShape";
@@ -981,7 +982,7 @@ export default function Comparison() {
 											className='dark-input w-full text-sm'
 										/>
 									</div>
-									{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
+									{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
 									{playersLoaded && query.length < 3 && (
 										<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 									)}
@@ -1013,7 +1014,7 @@ export default function Comparison() {
 			<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden' style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 				{isLoadingSecondPlayer ? (
 					<div className='w-full md:max-w-4xl md:mx-auto'>
-						<RadarChartSkeleton />
+						<Sketch as={<CompareSketch />} old={<RadarChartSkeleton />} />
 					</div>
 				) : !secondPlayer ? (
 					<div className='flex items-center justify-center h-full'>

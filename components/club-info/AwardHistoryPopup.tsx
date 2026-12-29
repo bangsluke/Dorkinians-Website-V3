@@ -1,5 +1,6 @@
 "use client";
 
+import { Sketch, TimelineSketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
@@ -91,7 +92,7 @@ export default function AwardHistoryPopup({ playerName, onClose }: AwardHistoryP
 						WebkitOverflowScrolling: "touch",
 					}}>
 					{loading && (
-						<HistoryPopupSkeleton />
+						<Sketch as={<TimelineSketch />} old={<HistoryPopupSkeleton />} />
 					)}
 
 					{!loading && history.length > 0 && matchday ? (

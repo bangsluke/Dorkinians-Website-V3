@@ -130,7 +130,7 @@ describe("club achievements + team season players (league/cup)", () => {
 			neo4jService.connect.mockResolvedValue(true);
 			neo4jService.runQuery
 				.mockResolvedValueOnce({
-					records: [{ get: (k: string) => ({ playerName: "Test Player", appearances: 3 } as Record<string, unknown>)[k] }],
+					records: [{ get: (k: string) => ({ playerName: "Test Player", appearances: 3, goals: 2, assists: null } as Record<string, unknown>)[k] }],
 				})
 				.mockResolvedValueOnce({ records: [] });
 
@@ -151,7 +151,7 @@ describe("club achievements + team season players (league/cup)", () => {
 			});
 
 			const json = await res.json();
-			expect(json.players).toEqual([{ playerName: "Test Player", appearances: 3 }]);
+			expect(json.players).toEqual([{ playerName: "Test Player", appearances: 3, goals: 2, assists: 0 }]);
 		});
 
 		test("league path uses League compType only", async () => {

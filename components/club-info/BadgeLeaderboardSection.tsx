@@ -1,5 +1,6 @@
 "use client";
 
+import { RaceSketch } from "@/components/skeletons/Sketches";
 import { useEffect, useState } from "react";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
@@ -84,6 +85,15 @@ export default function BadgeLeaderboardSection() {
 		};
 	}, [fetchEnabled, getCachedPageData, setCachedPageData]);
 
+	if (matchday && (loading || appConfig.forceSkeletonView)) {
+		return (
+			<div data-testid='badge-leaderboard-section'>
+				<h3 className='text-lg md:text-xl font-bold text-dorkinians-yellow mb-4'>Achievement Leaderboard</h3>
+				<RaceSketch />
+			</div>
+		);
+	}
+
 	if (appConfig.forceSkeletonView) {
 		return (
 			<div data-testid='badge-leaderboard-section'>
@@ -125,15 +135,11 @@ export default function BadgeLeaderboardSection() {
 							title='Most Badges Earned'
 							playKey='most'
 							onPick={goToPlayer}
-							rows={mostBadges.map((r) => ({
-								playerName: r.playerName,
-								count: Math.round(r.totalBadges),
-								diamonds: Math.round(mostDiamond.find((d) => d.playerName === r.playerName)?.count ?? 0),
-							}))}
+							rows={mostBadges.map((r) => ({ playerName: r.playerName, count: Math.round(r.totalBadges) }))}
 						/>
 					) : null}
 					{mostDiamond.length > 0 ? (
-						<BadgeRace title='Most Diamond Badges' playKey='diamond' onPick={goToPlayer} rows={mostDiamond.map((r) => ({ playerName: r.playerName, count: Math.round(r.count) }))} />
+						<BadgeRace title='Most Diamond Badges' playKey='diamond' diamonds onPick={goToPlayer} rows={mostDiamond.map((r) => ({ playerName: r.playerName, count: Math.round(r.count) }))} />
 					) : null}
 				</div>
 			) : (

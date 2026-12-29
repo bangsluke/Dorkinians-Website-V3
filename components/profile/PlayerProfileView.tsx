@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgesSketch, ListSketch, Sketch } from "@/components/skeletons/Sketches";
 import SeasonShelf from "@/components/motion/SeasonShelf";
 import StatTiles from "@/components/motion/StatTiles";
 import RollingNumber from "@/components/motion/RollingNumber";
@@ -608,7 +609,7 @@ export default function PlayerProfileView({
 								className='rounded-xl border-2 border-[#E8C547]/60 bg-gradient-to-br from-[#E8C547]/25 via-[#E8C547]/15 to-[#b8941f]/12 p-4 md:p-5 shadow-md ring-1 ring-inset ring-[#E8C547]/25'
 								data-testid='player-profile-season-wrapped-loading'>
 								<h3 className='text-dorkinians-yellow font-semibold text-base md:text-lg'>Season Wrapped</h3>
-								<p className='mt-2 text-white/75 text-sm'>Loading season options…</p>
+								<Sketch as={<ListSketch count={2} />} old={<p className='mt-2 text-white/75 text-sm'>Loading season options…</p>} />
 							</div>
 						) : (
 						<div
@@ -763,7 +764,7 @@ export default function PlayerProfileView({
 								className='rounded-lg bg-white/10 backdrop-blur-sm p-4'>
 								<h3 className='text-white font-semibold text-sm md:text-base'>Achievement Badges</h3>
 								{isLoadingBadges ? (
-									<>
+									<Sketch as={<BadgesSketch />} old={<>
 										<div className='mt-3 rounded-xl border border-white/10 bg-black/15 p-3 mb-3'>
 											<div className='flex items-center justify-between mb-2'>
 												<Skeleton height={16} width={110} />
@@ -795,7 +796,7 @@ export default function PlayerProfileView({
 												))}
 											</div>
 										</div>
-									</>
+									</>} />
 								) : badgePayload ? (
 									<>
 										<p className='text-white/75 text-sm mt-1'>

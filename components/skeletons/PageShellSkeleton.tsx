@@ -1,3 +1,8 @@
+"use client";
+
+import { PageSketch, hasPageSketch } from "@/components/skeletons/Sketches";
+import { useMatchday } from "@/lib/motion/preference";
+import { useNavigationStore } from "@/lib/stores/navigation";
 import Skeleton from "@/components/skeletons/Bone";
 
 interface PageShellSkeletonProps {
@@ -7,6 +12,8 @@ interface PageShellSkeletonProps {
 	showFilters?: boolean;
 	/** Number of placeholder content cards. */
 	cards?: number;
+	/** Which page is coming, so devices with the new look are shown that page's own outline. */
+	page?: "stats" | "totw" | "club-info";
 }
 
 /**
@@ -14,7 +21,13 @@ interface PageShellSkeletonProps {
  * shared page chrome (dots, title, filter row, card stack) so the layout is stable while
  * the page chunk downloads, instead of collapsing to a centred spinner.
  */
-export default function PageShellSkeleton({ showSubPageDots = true, showFilters = true, cards = 3 }: PageShellSkeletonProps) {
+export default function PageShellSkeleton({ showSubPageDots = true, showFilters = true, cards = 3, page }: PageShellSkeletonProps) {
+	const matchday = useMatchday();
+	const stats = useNavigationStore((s) => s.currentStatsSubPage);
+	const totw = useNavigationStore((s) => s.currentTOTWSubPage);
+	const club = useNavigationStore((s) => s.currentClubInfoSubPage);
+	const sub = page === "stats" ? stats : page === "totw" ? totw : page === "club-info" ? club : "";
+	if (matchday && hasPageSketch(sub)) return <PageSketch page={sub} dots={page === "totw" ? 2 : 4} />;
 	return (
 		<div className='w-full' data-testid='page-shell-skeleton'>
 			{showSubPageDots && (

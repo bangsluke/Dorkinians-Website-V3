@@ -1,5 +1,6 @@
 "use client";
 
+import { Sketch, SquadSketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
@@ -26,6 +27,8 @@ interface SquadPlayersModalProps {
 interface PlayerWithAppearances {
 	playerName: string;
 	appearances: number;
+	goals?: number;
+	assists?: number;
 }
 
 function buildSquadPlayersUrl(
@@ -145,7 +148,7 @@ export default function SquadPlayersModal({
 				</div>
 
 				<div className="flex-1 overflow-y-auto p-4 space-y-6" style={{ WebkitOverflowScrolling: "touch" }}>
-					{loading && <LoadingState message="Loading squad data..." variant="spinner" />}
+					{loading && <Sketch as={<SquadSketch />} old={<LoadingState message="Loading squad data..." variant="spinner" />} />}
 
 					{error && (
 						<ErrorState

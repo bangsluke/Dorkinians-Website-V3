@@ -1,5 +1,6 @@
 "use client";
 
+import { ScatterSketch, Sketch } from "@/components/skeletons/Sketches";
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -108,7 +109,7 @@ export default function OppositionPerformanceScatter({ data, isLoading }: Opposi
 	const [again, setAgain] = useState(false);
 	if (isLoading) {
 		return (
-			<ScatterChartSkeleton />
+			<Sketch as={<ScatterSketch />} old={<ScatterChartSkeleton />} />
 		);
 	}
 

@@ -141,8 +141,10 @@ export async function GET(request: NextRequest) {
 			MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 			MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
 			WHERE md.team = $team AND f.season = $season AND f.compType = 'Cup' AND f.competition = $competition
-			WITH p.playerName as playerName, count(md) as appearances
-			RETURN playerName, appearances
+			WITH p.playerName as playerName, count(md) as appearances,
+				sum(coalesce(md.goals, 0)) + sum(coalesce(md.penaltiesScored, 0)) as goals,
+				sum(coalesce(md.assists, 0)) as assists
+			RETURN playerName, appearances, goals, assists
 			ORDER BY appearances DESC, playerName ASC
 		`
 			: `
@@ -151,8 +153,10 @@ export async function GET(request: NextRequest) {
 			MATCH (p)-[:PLAYED_IN]->(md:MatchDetail {graphLabel: $graphLabel})
 			MATCH (f:Fixture {graphLabel: $graphLabel})-[:HAS_MATCH_DETAILS]->(md)
 			WHERE md.team = $team AND f.season = $season AND f.compType = 'League'
-			WITH p.playerName as playerName, count(md) as appearances
-			RETURN playerName, appearances
+			WITH p.playerName as playerName, count(md) as appearances,
+				sum(coalesce(md.goals, 0)) + sum(coalesce(md.penaltiesScored, 0)) as goals,
+				sum(coalesce(md.assists, 0)) as assists
+			RETURN playerName, appearances, goals, assists
 			ORDER BY appearances DESC, playerName ASC
 		`;
 
@@ -173,17 +177,16 @@ export async function GET(request: NextRequest) {
 		const result = await neo4jService.runQuery(query, params);
 
 		// Extract players with appearance counts from results
-		const players: { playerName: string; appearances: number }[] = [];
+		const count = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0);
+		const players: { playerName: string; appearances: number; goals: number; assists: number }[] = [];
 		for (const record of result.records) {
 			const playerName = record.get('playerName');
-			const appearances = record.get('appearances');
 			if (playerName) {
-				const appearancesNum = typeof appearances === 'number'
-					? appearances
-					: appearances?.toNumber ? appearances.toNumber() : Number(appearances) || 0;
 				players.push({
 					playerName: String(playerName),
-					appearances: appearancesNum,
+					appearances: count(record.get('appearances')),
+					goals: count(record.get('goals')),
+					assists: count(record.get('assists')),
 				});
 			}
 		}
