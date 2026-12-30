@@ -101,7 +101,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
+	// Every match is a billed edge function call on Netlify. Pictures need nothing from here (netlify.toml sets their
+	// security headers), so the picture folders in public/ are left out. Leave out folders, not file endings:
+	// "/admin/anything.png" must still reach the sign-in check above. Next needs this written out as plain text.
 	matcher: [
-		'/((?!api|_next/static|_next/image|favicon.ico).*)',
+		'/((?!api|_next/static|_next/image|favicon.ico|icons/|screenshots/|stat-icons/|stat-images/|totw-images/).*)',
 	],
 };
