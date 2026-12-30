@@ -1,4 +1,4 @@
-import { Page, TestInfo, Locator, expect } from '@playwright/test';
+import { Page, TestInfo, Locator, expect, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { INFO_POPUP_SESSION_KEY } from '../../../lib/infoPopup/sessionKey';
@@ -208,6 +208,40 @@ export async function suppressInfoPopup(page: Page) {
 	}, INFO_POPUP_SESSION_KEY);
 }
 
+/** The longest a test waits for a site that has stopped answering. The outage of 30 Dec 2026 lasted just under five minutes. */
+const SITE_OUTAGE_LIMIT_MS = 6 * 60_000;
+
+/**
+ * Open a page, sitting out a spell where the deployed site does not answer at all.
+ * Only a site that also ignores a plain request is waited for. A page that hangs while the site is up gets one
+ * more go and then fails as normal, so a real fault still shows.
+ */
+export async function gotoWhenUp(page: Page, url: string) {
+	const open = () => page.goto(url, { timeout: 30000, waitUntil: 'domcontentloaded' });
+	try {
+		await open();
+		return;
+	} catch (error) {
+		if (page.isClosed()) throw error;
+		const started = Date.now();
+		const testTimeout = test.info().timeout;
+		// Room for the wait, the second go and the test itself. Put back to what the wait really used once the site answers.
+		test.setTimeout(testTimeout + SITE_OUTAGE_LIMIT_MS + 60_000);
+		let failedChecks = 0;
+		for (;;) {
+			const up = await page.request.get('/', { timeout: 10_000 }).then((res) => res.status() < 500, () => false);
+			if (up) break;
+			failedChecks++;
+			if (Date.now() - started > SITE_OUTAGE_LIMIT_MS) throw error;
+			await safeWait(page, 5000);
+		}
+		const waited = Date.now() - started;
+		test.setTimeout(testTimeout + waited + 60_000);
+		console.log(`[e2e] ${url} did not open. The site answered after ${failedChecks} failed check(s), ${Math.round(waited / 1000)}s. Trying once more.`);
+		await open();
+	}
+}
+
 /**
  * Navigate to a main page
  */
@@ -221,7 +255,7 @@ export async function navigateToMainPage(page: Page, pageName: 'home' | 'stats' 
 	};
 
 	await suppressInfoPopup(page);
-	await page.goto(pageMap[pageName], { timeout: 30000, waitUntil: 'domcontentloaded' });
+	await gotoWhenUp(page, pageMap[pageName]);
 
 	// If not settings and not home, use the same visible nav control as navigation tests (footer vs sidebar).
 	if (pageName !== 'settings' && pageName !== 'home') {
@@ -687,7 +721,7 @@ export async function setPlayerDirectly(page: Page, playerName: string) {
  */
 export async function setupPlayerStatsPage(page: Page, playerName: string) {
 	// localStorage access requires a same-origin document context.
-	await page.goto('/', { waitUntil: 'domcontentloaded' });
+	await gotoWhenUp(page, '/');
 
 	await page.evaluate((name) => {
 		// Set selected player (required for Player Stats)

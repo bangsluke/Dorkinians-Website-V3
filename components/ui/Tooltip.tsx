@@ -377,6 +377,8 @@ export type HoverTooltipAlign = FloatingTooltipAlign;
 export interface HoverTooltipProps {
 	/** Tooltip body. When empty, children render without a wrapper. */
 	content?: string | null;
+	/** Keeps the tooltip shut for now. Use this, not empty `content`, for something that changes: adding or removing the wrapper rebuilds the children, and a tap in progress is lost. */
+	muted?: boolean;
 	children: ReactNode;
 	className?: string;
 	tooltipClassName?: string;
@@ -393,6 +395,7 @@ export interface HoverTooltipProps {
  */
 export function HoverTooltip({
 	content,
+	muted = false,
 	children,
 	className,
 	tooltipClassName,
@@ -452,6 +455,7 @@ export function HoverTooltip({
 				{children}
 			</span>
 			{visible &&
+				!muted &&
 				typeof document !== "undefined" &&
 				document.body &&
 				createPortal(

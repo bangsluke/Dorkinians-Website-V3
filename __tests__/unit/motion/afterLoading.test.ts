@@ -395,6 +395,16 @@ describe("lists unfolding", () => {
 		view.rerender(list(false));
 		expect(screen.queryByText("One")).toBeNull();
 	});
+	it("keeps what is inside when animation switches on after the page has loaded", () => {
+		device.released = false;
+		const view = render(list(true));
+		const before = screen.getByText("One");
+		expect(all(".mo-unfold")).toHaveLength(0);
+		device.released = true;
+		view.rerender(list(true));
+		expect(all(".mo-unfold")).toHaveLength(1);
+		expect(screen.getByText("One")).toBe(before);
+	});
 	it("folds out only the rows that were added", () => {
 		const Rows = ({ names, shown }: { names: string[]; shown: boolean }): ReactElement => {
 			const ref = useRef<HTMLUListElement>(null);

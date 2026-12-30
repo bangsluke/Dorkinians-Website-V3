@@ -75,6 +75,19 @@ describe("Tooltip surface", () => {
 		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
 
+	test("HoverTooltip keeps the same button when it is muted and unmuted, so a tap in progress is not lost", () => {
+		const tip = (muted: boolean) =>
+			React.createElement(HoverTooltip, { content: "Open filters", muted, children: React.createElement("button", null, "Filter") });
+		const { rerender } = render(tip(true));
+		const button = screen.getByRole("button", { name: "Filter" });
+		fireEvent.mouseEnter(button);
+		expect(screen.queryByRole("tooltip")).toBeNull();
+
+		rerender(tip(false));
+		expect(screen.getByRole("button", { name: "Filter" })).toBe(button);
+		expect(screen.getByRole("tooltip").textContent).toBe("Open filters");
+	});
+
 	test("HoverTooltip dismisses on click and stays hidden until pointer leaves then re-enters", () => {
 		render(
 			React.createElement(HoverTooltip, { content: "Open filters", children: React.createElement("button", null, "Filter") }),

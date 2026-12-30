@@ -52,6 +52,17 @@ test.describe("Cross-Cutting Tests", () => {
 		await expect(page.getByTestId("share-stats-preview")).toBeVisible({ timeout: 30000 });
 	});
 
+	test("9.3b. the first tap on the stats menu opens it, even while its first-visit hint is showing", async ({ page }) => {
+		await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
+		const menu = page.locator('[data-testid="header-menu"]:visible, [data-testid="nav-sidebar-menu"]:visible').first();
+		// The button is tinted while the hint points at it.
+		const hinting = await expect(menu).toHaveClass(/bg-dorkinians-yellow/, { timeout: 5000 }).then(() => true, () => false);
+		test.skip(!hinting, "The hint had already gone.");
+		// It pulses while hinting, so do not wait for it to keep still.
+		await menu.click({ force: true });
+		await expect(page.getByRole("heading", { name: "Stats Navigation" })).toBeVisible({ timeout: 10000 });
+	});
+
 	test("9.4. stats can be shared from the profile page", async ({ page }) => {
 		await page.goto(getPlayerProfileHref(process.env.E2E_PLAYER_NAME || "Luke Bangs"), { waitUntil: "domcontentloaded" });
 		await page.getByTestId("share-stats-button").click({ timeout: 30000 });

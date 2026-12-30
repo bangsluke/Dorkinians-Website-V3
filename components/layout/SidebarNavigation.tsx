@@ -489,7 +489,7 @@ export default function SidebarNavigation({
 						{/* Burger Menu Icon - only show on stats pages */}
 						{showMenuIcon && onMenuClick && (
 							<div className='relative'>
-								<HoverTooltip content={showTooltip ? undefined : "Open stats navigation"}>
+								<HoverTooltip content='Open stats navigation' muted={showTooltip}>
 									<motion.button
 										data-testid='nav-sidebar-menu'
 									onClick={() => {
@@ -539,7 +539,7 @@ export default function SidebarNavigation({
 						{/* Filter Icon - only show on stats pages */}
 						{showFilterIcon && onFilterClick && (
 							<div className='relative'>
-								<HoverTooltip content={showFilterTooltip ? undefined : "Open filters"}>
+								<HoverTooltip content='Open filters' muted={showFilterTooltip}>
 									<motion.button
 										data-testid='nav-sidebar-filter'
 									onClick={() => {
@@ -581,7 +581,7 @@ export default function SidebarNavigation({
 						{/* Settings Icon */}
 						{showProfileIcon && (
 							<div className='relative'>
-								<HoverTooltip content={showProfileTooltip ? undefined : "Open player profile"}>
+								<HoverTooltip content='Open player profile' muted={showProfileTooltip}>
 									<motion.button
 										data-testid='nav-sidebar-profile'
 									onClick={() => {

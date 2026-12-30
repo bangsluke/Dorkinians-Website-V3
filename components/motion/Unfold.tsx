@@ -14,17 +14,19 @@ export default function Unfold({ open, children }: { open: boolean; children: Re
 		setWas(open);
 		setTapped(true);
 	}
-	if (!motionOn) return open ? <>{children}</> : null;
+	// The wrapper stays the same with animation off. Animation only switches on after the page has loaded, and a
+	// different wrapper would throw away and rebuild everything inside, under the visitor's finger.
+	if (!motionOn && !open) return null;
 	return (
 		<AnimatePresence initial={false}>
 			{open ? (
 				<motion.div
-					className='mo-unfold'
+					className={motionOn ? "mo-unfold" : undefined}
 					data-open={tapped}
 					initial={{ height: 0, overflow: "hidden" }}
 					animate={{ height: "auto", transitionEnd: { overflow: "visible" } }}
 					exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-					transition={{ duration: 0.34, ease: [0.3, 0.9, 0.3, 1] }}>
+					transition={{ duration: motionOn ? 0.34 : 0, ease: [0.3, 0.9, 0.3, 1] }}>
 					{children}
 				</motion.div>
 			) : null}

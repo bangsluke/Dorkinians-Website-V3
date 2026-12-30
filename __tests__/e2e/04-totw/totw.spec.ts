@@ -213,7 +213,8 @@ test.describe("TOTW Page Tests", () => {
 			await page.getByTestId("nav-sidebar-players-of-month").click({ timeout: 15000 });
 		}
 		await expect(page.getByRole("heading", { name: "Players of the Month" })).toBeVisible({ timeout: 20000 });
-		await expect(page.locator("main table").first()).toBeVisible({ timeout: 15000 });
+		// The month's top three are cards; a month with nothing to rank says so instead.
+		await expect(page.getByTestId("pom-card-1").or(page.getByText(/No rankings available for/i)).first()).toBeVisible({ timeout: 30000 });
 	});
 
 	/** Opens Players of the Month and waits for its cards. False when the month has too little data to show one. */
