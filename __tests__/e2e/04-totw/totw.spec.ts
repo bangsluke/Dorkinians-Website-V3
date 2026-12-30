@@ -216,16 +216,16 @@ test.describe("TOTW Page Tests", () => {
 		await expect(page.locator("main table").first()).toBeVisible({ timeout: 15000 });
 	});
 
-	/** Opens Players of the Month and waits for its podium. False when the month has too little data to show one. */
-	const openPodium = async (page: import("@playwright/test").Page, mobile: boolean): Promise<boolean> => {
+	/** Opens Players of the Month and waits for its cards. False when the month has too little data to show one. */
+	const openCards = async (page: import("@playwright/test").Page, mobile: boolean): Promise<boolean> => {
 		await navigateToMainPage(page, "totw");
 		await goToTOTWSubPage(page, "players-of-month");
 		await waitForTotwSkeletonsGone(page, mobile ? 25000 : 60000);
-		return page.getByTestId("podium-1").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false);
+		return page.getByTestId("pom-card-1").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false);
 	};
 
 	test("4.9. should step back a month on the Players of the Month page", async ({ page }, testInfo) => {
-		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		test.skip(!(await openCards(page, isMobileProject(testInfo))), "No cards for the latest month.");
 		const heading = page.getByTestId("players-of-month-month-heading");
 		const before = (await heading.textContent()) ?? "";
 		await page.getByRole("button", { name: "Earlier month" }).click();
@@ -234,16 +234,16 @@ test.describe("TOTW Page Tests", () => {
 	});
 
 	test("4.10. should show the season so far and the winners of past seasons", async ({ page }, testInfo) => {
-		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		test.skip(!(await openCards(page, isMobileProject(testInfo))), "No cards for the latest month.");
 		await page.getByRole("button", { name: "Season", exact: true }).click();
 		await expect(page.getByText(/^\d{4}\/\d{2} so far$/)).toBeVisible({ timeout: 20000 });
 		await page.getByRole("button", { name: "Past", exact: true }).click();
 		await expect(page.getByTestId("pom-champion")).toBeVisible({ timeout: 30000 });
 	});
 
-	test("4.11. tapping someone on the podium should show where their points came from", async ({ page }, testInfo) => {
-		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
-		const second = page.getByTestId("podium-2");
+	test("4.11. turning a card over should show where their points came from", async ({ page }, testInfo) => {
+		test.skip(!(await openCards(page, isMobileProject(testInfo))), "No cards for the latest month.");
+		const second = page.getByTestId("pom-card-2");
 		await second.click();
 		await expect(second).toHaveAttribute("aria-pressed", "true");
 		await expect(page.getByTestId("pom-breakdown")).toContainText("Points Breakdown");
@@ -253,9 +253,9 @@ test.describe("TOTW Page Tests", () => {
 	test("4.12. the chosen player's row should be picked out, once", async ({ page }, testInfo) => {
 		await page.goto("/", { waitUntil: "domcontentloaded" });
 		await selectPlayer(page, DEFAULT_PLAYER);
-		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		test.skip(!(await openCards(page, isMobileProject(testInfo))), "No cards for the latest month.");
 		const row = page.getByTestId("pom-ranks").locator("li", { hasText: DEFAULT_PLAYER });
-		test.skip((await row.count()) === 0, "Chosen player is on the podium, or did not play this month.");
+		test.skip((await row.count()) === 0, "Chosen player is on a card, or did not play this month.");
 		await expect(row).toHaveCount(1);
 		await expect(row).toHaveAttribute("data-rank-row", "me");
 	});
@@ -285,7 +285,7 @@ test.describe("TOTW Page Tests", () => {
 
 		const monthHeading = page.getByTestId("players-of-month-month-heading");
 		const emptyState = page.getByText(/No rankings available for/i);
-		const tableReady = await page.getByTestId("podium-1").isVisible({ timeout: 8000 }).catch(() => false);
+		const tableReady = await page.getByTestId("pom-card-1").isVisible({ timeout: 8000 }).catch(() => false);
 		const monthHeadingVisible = await monthHeading.isVisible({ timeout: 5000 }).catch(() => false);
 		const emptyStateVisible = await emptyState.isVisible({ timeout: 5000 }).catch(() => false);
 

@@ -53,7 +53,7 @@ const STORIES: [selector: string, move: Move][] = [
 	['[data-mo="done"] [data-encore="ring"]', tell],
 	['[data-mo="done"] [data-encore="passes"]', tell],
 	['[data-mo="done"] [data-encore="table"]', tell],
-	['[data-mo="done"] [data-encore="podium"]', tell],
+	['[data-mo="done"] [data-encore="cards"]', tell],
 	['[data-mo="done"] [data-encore="team"]', tell],
 ];
 const SMALL: [selector: string, move: Move][] = [

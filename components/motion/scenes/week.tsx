@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import { Burst, Face, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
 import { keepBall } from "@/lib/motion/keepBall";
@@ -135,12 +135,6 @@ export function PlayerReceipt({ name, games, total }: { name: string; games: Rec
 	);
 }
 
-const PLACES = [
-	{ rank: 2, height: 92, colour: "#cfd6e2", size: 52 },
-	{ rank: 1, height: 126, colour: "#f9ed32", size: 64 },
-	{ rank: 3, height: 66, colour: "#c98046", size: 50 },
-];
-
 type TopThree = { playerName: string; score: number | null }[];
 
 /** Two lines about the top three, made only from their scores. */
@@ -151,116 +145,70 @@ export function podiumStory(top: TopThree): [string, string] {
 	return [lead, `${(one + two + three).toLocaleString()} points between the three of them`];
 }
 
-/** When the month changes, whoever is still in the top three jumps to their new step. Others run off and new ones run on. */
-function usePodiumChange(podium: RefObject<HTMLElement | null>, playKey: string): void {
-	const before = useRef<{ key: string; who: Map<string, { x: number; y: number; copy: HTMLElement }> } | null>(null);
-	useLayoutEffect(() => {
-		const el = podium.current;
-		if (!el) return;
-		const people = Array.from(el.querySelectorAll<HTMLElement>("[data-who]"));
-		const old = before.current;
-		if (old?.key === playKey) return;
-		const spotOf = (p: HTMLElement): { x: number; y: number } => ({ x: p.offsetLeft, y: p.offsetTop });
-		before.current = {
-			key: playKey,
-			who: new Map(
-				people.map((p) => {
-					const copy = p.cloneNode(true) as HTMLElement;
-					copy.setAttribute("aria-hidden", "true");
-					copy.removeAttribute("data-who");
-					return [p.dataset.who ?? "", { ...spotOf(p), copy }];
-				}),
-			),
-		};
-		if (!old || !isMotionOn() || typeof el.animate !== "function") return;
-		const wide = el.offsetWidth;
-		const runs: Animation[] = [];
-		const copies: HTMLElement[] = [];
-		people.forEach((p, i) => {
-			const now = spotOf(p);
-			const was = old.who.get(p.dataset.who ?? "");
-			if (was) {
-				const x = was.x - now.x;
-				const y = was.y - now.y;
-				if (x === 0 && y === 0) return;
-				runs.push(p.animate([{ translate: `${x}px ${y}px` }, { translate: `${x / 2}px ${Math.min(y, 0) - 46}px`, scale: "1.08", offset: 0.5 }, { translate: "0 0" }], { duration: 560, delay: 120, easing: "ease-in-out", fill: "backwards" }));
-			} else {
-				runs.push(p.animate([{ translate: `${wide - now.x}px 30px`, opacity: 0 }, { translate: `${(wide - now.x) * 0.45}px -40px`, opacity: 1, offset: 0.55 }, { translate: "0 0" }], { duration: 620, delay: 360 + i * 110, easing: "ease-out", fill: "backwards" }));
-			}
-		});
-		const still = new Set(people.map((p) => p.dataset.who));
-		old.who.forEach(({ x, y, copy }, name) => {
-			if (still.has(name)) return;
-			Object.assign(copy.style, { position: "absolute", left: `${x}px`, top: `${y}px`, pointerEvents: "none" });
-			el.append(copy);
-			copies.push(copy);
-			const run = copy.animate([{ translate: "0 0", opacity: 1 }, { translate: `${-x * 0.5 - 40}px -26px`, offset: 0.4 }, { translate: `${-x - 120}px 50px`, opacity: 0 }], { duration: 480, easing: "ease-in", fill: "both" });
-			run.onfinish = () => copy.remove();
-			runs.push(run);
-		});
-		return () => {
-			runs.forEach((r) => r.cancel());
-			copies.forEach((c) => c.remove());
-		};
-	}, [podium, playKey]);
-}
+const PLACES = ["1st place", "2nd place", "3rd place"];
 
-/** Third, second, then first, and the crown lands last. After that the players change places when the month does. */
-export function MonthPodium({ top, on, onPick }: { top: TopThree; /** Whose points are showing underneath: 0, 1 or 2. */ on?: number | null; onPick?: (place: number) => void }) {
+/** The winner on a gold trading card, with silver and bronze below. A tap turns a card over to the points on its back, and a new month deals new cards. */
+export function MonthCards({ top, turned, onTurn, back }: { top: TopThree; /** Which card shows its back: 0, 1 or 2. */ turned?: number | null; onTurn?: (place: number) => void; back?: ReactNode }) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [second, setSecond] = useState(false);
-	const ready = top.length >= 3;
-	usePodiumChange(ref, top.map((t) => `${t.playerName}:${t.score}`).join("|"));
+	const dealt = useRef<string[] | null>(null);
+	const names = top.map((t) => t.playerName).join("|");
+	useLayoutEffect(() => {
+		const now = names.split("|");
+		const before = dealt.current;
+		dealt.current = now;
+		if (!before || !isMotionOn()) return;
+		const runs = Array.from(ref.current?.querySelectorAll<HTMLElement>("[data-who]") ?? []).flatMap((card, i) =>
+			before[i] === now[i] ? [] : [card.animate?.([{ transform: "perspective(900px) rotateY(-180deg)" }, { transform: "perspective(900px) rotateY(0deg)" }], { duration: 560, delay: (2 - i) * 120, easing: "cubic-bezier(.3,.9,.4,1)", fill: "backwards" })],
+		);
+		return () => runs.forEach((r) => r?.cancel());
+	}, [names]);
 	useEncore(ref, () => {
-		const el = ref.current;
-		if (!el || !isMotionOn()) return;
-		const crown = el.querySelector<HTMLElement>(".sc-podium-crown");
-		const faces = Array.from(el.querySelectorAll<HTMLElement>(".sc-podium .sc-face"));
-		const runs = [
-			crown?.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "0 -46px", rotate: "360deg", easing: "ease-in" }, { translate: "0 0", rotate: "720deg" }], { duration: 860, easing: "ease-out" }),
-			...faces.map((f, i) => (i === 1 ? f.animate([{ translate: "0 0" }, { translate: "0 -9px" }, { translate: "0 0" }], { duration: 360, delay: 780 }) : f.animate([{ rotate: "0deg" }, { rotate: "-9deg" }, { rotate: "9deg" }, { rotate: "-6deg" }, { rotate: "0deg" }], { duration: 800, delay: 860 }))),
-		];
-		const timers = [setTimeout(() => fireSparks(crown, { count: 34, speed: 360 }), 850), setTimeout(() => setSecond(true), 1500), setTimeout(() => setSecond(false), 6500)];
+		if (!isMotionOn()) return;
+		const runs = Array.from(ref.current?.querySelectorAll<HTMLElement>(".pk-card-shine") ?? []).map((s, i) => s.animate?.([{ translate: "-130% 0" }, { translate: "130% 0" }], { duration: 900, delay: i * 260, easing: "ease-in-out" }));
+		const timers = [setTimeout(() => setSecond(true), 1500), setTimeout(() => setSecond(false), 6500)];
 		return () => {
 			runs.forEach((r) => r?.cancel());
 			timers.forEach(clearTimeout);
 			setSecond(false);
 		};
 	});
-	if (!ready) return null;
+	if (top.length < 3) return null;
 	return (
-		<Reveal playKey='podium' length={3300}>
-			<div ref={ref} data-encore='podium'>
-				<div className='sc-podium'>
-					{PLACES.map((p) => {
-						const who = top[p.rank - 1];
-						const order = 3 - p.rank;
+		<Reveal playKey='month-cards' length={2300}>
+			<div ref={ref} data-encore='cards'>
+				<div className='pk-cards'>
+					{PLACES.map((place, i) => {
+						const { playerName, score } = top[i];
+						const over = turned === i;
 						return (
-							<button key={p.rank} type='button' style={step(order, { "--c": p.colour })} aria-pressed={on === p.rank - 1} onClick={() => onPick?.(p.rank - 1)} data-testid={`podium-${p.rank}`}>
-								<div className='sc-podium-who' data-who={who.playerName}>
-									{p.rank === 1 ? (
-										<svg className='sc-podium-crown' viewBox='0 0 44 30' width='40' aria-hidden='true'>
-											<path d='M3 27 0 6l11 9L22 0l11 15 11-9-3 21Z' fill='#f9ed32' stroke='#b98f1c' strokeWidth='1.5' />
-										</svg>
-									) : null}
-									<Face name={who.playerName} size={p.size} ring={p.colour} zoom={false} />
-									<span>{who.playerName}</span>
-									<b>{who.score != null ? Math.round(who.score) : "-"} pts</b>
-									{p.rank === 1 ? (
-										<>
-											<Burst at={2250} count={70} />
-											<Burst at={2280} count={90} confetti />
-										</>
-									) : null}
-								</div>
-								<div className='sc-podium-block sc-big' style={{ height: p.height }}>
-									{p.rank}
-								</div>
+							<button key={place} type='button' className='pk-card' style={step(2 - i)} data-who={playerName} aria-pressed={over} onClick={() => onTurn?.(i)} data-testid={`pom-card-${i + 1}`}>
+								<span className='pk-card-in'>
+									<span className='pk-card-front' aria-hidden={over}>
+										<strong>
+											{score != null ? Math.round(score) : "-"}
+											<small>points</small>
+										</strong>
+										<Face name={playerName} size={i === 0 ? 104 : 64} ring='rgba(255, 255, 255, 0.85)' zoom={false} />
+										<b>{playerName}</b>
+										<small>{place}</small>
+										<i className='pk-card-shine' aria-hidden='true' />
+									</span>
+									<span className='pk-card-back' aria-hidden={!over}>
+										{over ? back : null}
+									</span>
+								</span>
+								{i === 0 ? (
+									<>
+										<Burst at={1250} count={70} />
+										<Burst at={1280} count={90} confetti />
+									</>
+								) : null}
 							</button>
 						);
 					})}
 				</div>
-				<p key={String(second)} className='sc-podium-story'>
+				<p key={String(second)} className='pk-story'>
 					{podiumStory(top)[second ? 1 : 0]}
 				</p>
 			</div>
@@ -268,25 +216,50 @@ export function MonthPodium({ top, on, onPick }: { top: TopThree; /** Whose poin
 	);
 }
 
-/** Where someone's points came from: the sum behind each line and a bar for it, the biggest first. What was lost is grey, and at the end. Then the total. */
-export function PointsFrom({ lines, playKey }: { lines: PointsLine[]; playKey: string }) {
-	const most = Math.max(1, ...lines.map((l) => Math.abs(l.points)));
+/** Short enough for the back of a card. */
+const SHORT: Record<string, string> = { "Minutes played": "Minutes", "Man of the Match": "MoM", "Goals scored": "Goals", "Clean Sheets": "Clean sheets", "Goals Conceded": "Conceded", "Penalties Saved": "Pens saved", "Penalties Missed": "Pens missed", "Penalties Conceded": "Pens given", "Yellow Cards": "Yellows", "Red Cards": "Reds", "Own Goals": "Own goals" };
+
+/** The six squares on the back of a card. With more than that to show, the last one adds up what is left. */
+export function backOfCard(lines: readonly PointsLine[]): { label: string; points: number }[] {
+	const each = lines.map((l) => ({ label: SHORT[l.stat] ?? l.stat, points: l.points }));
+	return each.length <= 6 ? each : [...each.slice(0, 5), { label: "The rest", points: each.slice(5).reduce((sum, l) => sum + l.points, 0) }];
+}
+
+/** Each source keeps its own colour, whoever is being looked at. Anything lost is striped grey. */
+const COLOURS: Record<string, string> = { "Goals scored": "#f9ed32", Assists: "#4fc878", "Minutes played": "#d5ddd8", "Clean Sheets": "#6db8f0", "Man of the Match": "#ff9d5c", Saves: "#c9a7f5", "Penalties Saved": "#f59ac0" };
+const LOST = "repeating-linear-gradient(135deg, #a9b3ad 0 5px, #929d97 5px 10px)";
+const colourOf = (l: PointsLine): string => (l.points < 0 ? LOST : (COLOURS[l.stat] ?? "#8fd6c8"));
+
+/** A whole score as one bar, a colour for each thing that made it, the biggest first and anything lost at the end. Tapping a colour shows its sum. */
+export function PointsBar({ lines, playKey }: { lines: PointsLine[]; playKey: string }) {
+	const [chosen, setChosen] = useState<string | null>(null);
+	const now = lines.find((l) => l.stat === chosen) ?? lines[0];
 	return (
-		<Reveal playKey={`points:${playKey}`} length={lines.length * 90 + 900} className='pk-points' data-testid='points-from'>
-			{lines.map((l, i) => (
-				<div key={l.stat} style={step(i)} data-lost={l.points < 0 || undefined}>
-					<span>
-						{l.stat}
-						{l.working ? <small>{l.working}</small> : null}
-					</span>
-					<b>{l.points}</b>
-					<i>
-						<i style={{ width: `${Math.max(3, (Math.abs(l.points) / most) * 100)}%` }} />
-					</i>
-				</div>
-			))}
-			<div className='pk-total' style={step(lines.length)} data-testid='points-total'>
-				<span>Total</span>
+		<Reveal playKey={`points:${playKey}`} length={lines.length * 110 + 900} className='pk-points' data-testid='points-from'>
+			{now ? (
+				<>
+					<div className='pk-bar' role='group' aria-label='Where the points came from'>
+						{lines.map((l, i) => (
+							<button key={l.stat} type='button' style={{ ...step(i), flexGrow: Math.abs(l.points), background: colourOf(l) }} aria-pressed={l === now} aria-label={`${l.stat}, ${l.points} ${Math.abs(l.points) === 1 ? "point" : "points"}`} onClick={() => setChosen(l.stat)}>
+								{l.points}
+							</button>
+						))}
+					</div>
+					<div key={now.stat} className='pk-sum' data-testid='points-sum'>
+						<i style={{ background: colourOf(now) }} />
+						<span>
+							{now.stat}
+							{now.working ? <small>{now.working}</small> : null}
+						</span>
+						<b>{now.points}</b>
+					</div>
+				</>
+			) : null}
+			<div className='pk-total' data-testid='points-total'>
+				<span>
+					Total
+					{lines.length > 1 ? <small>Tap a colour to see its sum</small> : null}
+				</span>
 				<b>{lines.reduce((sum, l) => sum + l.points, 0)}</b>
 			</div>
 		</Reveal>

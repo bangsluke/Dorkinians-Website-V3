@@ -142,15 +142,11 @@ html[data-motion="full"] .mo-badge-bar > i { animation: mo-grow 0.7s var(--mo-ou
 .mo-cover { display: grid; justify-items: center; gap: 8px; width: 172px; margin: 0 auto 4px; padding: 18px 14px; border-radius: 8px; background: #f9ed32; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); color: #0f0f0f; text-align: center; }
 
 /* ---------- Podium ---------- */
-.sc-podium-crown.mo-tossed { z-index: 4; }
 .mo-points-fly { position: absolute; left: 0; top: 0; z-index: 20; color: #f9ed32; font-size: 20px; line-height: 1; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7); pointer-events: none; }
 .mo-keep-ball { position: absolute; left: 0; top: 0; z-index: 12; opacity: 0; pointer-events: none; }
 .sc-turn { display: inline-block; }
 html[data-motion="full"] [data-turning="true"] .sc-turn { animation: sc-turn 0.4s var(--mo-out) calc(var(--i, 0) * 40ms) backwards; }
 @keyframes sc-turn { from { opacity: 0; transform: perspective(200px) rotateX(-90deg); } }
-.sc-podium { position: relative; }
-.sc-podium-story { margin: -6px 0 16px; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
-html[data-motion="full"] .sc-podium-story { animation: mo-rise 0.35s var(--mo-out) backwards; }
 /* On a phone the columns close up, so the points are on the screen without swiping sideways. */
 @media (max-width: 767px) {
 	html[data-matchday="true"] .sc-dealt table :is(th, td) { padding-inline: 3px; }

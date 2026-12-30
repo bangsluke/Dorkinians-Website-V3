@@ -3,13 +3,13 @@ import { resetDevice } from "../../mocks/motionDom";
 import fs from "node:fs";
 import path from "node:path";
 import { createElement as h } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("@/lib/features/appVersionGate", () => jest.requireActual("../../mocks/motionDom").gate);
 jest.mock("@/lib/motion/seen", () => ({ ...jest.requireActual("@/lib/motion/seen"), claimEntrance: (key: string) => jest.requireActual("../../mocks/motionDom").claimEntrance(key) }));
 
 import { LineupRunsOut, nameWidth } from "@/components/motion/scenes/match";
-import { PointsFrom } from "@/components/motion/scenes/week";
+import { PointsBar } from "@/components/motion/scenes/week";
 import { linesFor } from "@/components/totw/PodiumViews";
 import { __resetMotionLevelForTests } from "@/lib/motion/preference";
 import { calculateFTPBreakdown, POINTS_WORTH, pointsBySource, type MatchDetailForFTP } from "@/lib/utils/fantasyPoints";
@@ -40,8 +40,9 @@ describe("points breakdown", () => {
 	});
 	it("ends on the official score, even when it was settled by hand", () => {
 		const lines = linesFor([{ class: "MID", min: 90, goals: 1 }], 9);
-		render(h(PointsFrom, { lines, playKey: "a" }));
-		expect(screen.getByTestId("points-total").textContent).toBe("Total9");
+		render(h(PointsBar, { lines, playKey: "a" }));
+		expect(screen.getByTestId("points-total").querySelector("b")?.textContent).toBe("9");
+		fireEvent.click(screen.getByRole("button", { name: /^Other, / }));
 		expect(screen.getByText("Brings it to the official score")).toBeTruthy();
 	});
 	it("lists what everything is worth exactly as it is counted", () => {

@@ -5,7 +5,8 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/r
 import Reveal from "@/components/motion/Reveal";
 import Unfold from "@/components/motion/Unfold";
 import { Burst, Face, step } from "@/components/motion/scenes/shared";
-import { MonthPodium, PointsFrom } from "@/components/motion/scenes/week";
+import { backOfCard, MonthCards, PointsBar } from "@/components/motion/scenes/week";
+import Bone from "@/components/skeletons/Bone";
 import { PodiumSketch, PointsSketch } from "@/components/skeletons/Sketches";
 import Segments from "@/components/ui/Segments";
 import { appConfig } from "@/config-and-release/config";
@@ -21,7 +22,7 @@ import { trackEvent } from "@/lib/utils/trackEvent";
 type Ranked = { rank: number; playerName: string; score: number | null };
 type Game = MatchDetailForFTP & { team?: string; date?: string; matchSummary?: string | null; opposition?: string | null; result?: string | null };
 
-/** Reads one of the Players of the Month lists. What was there before stays until the next one has arrived, so the podium can change places. */
+/** Reads one of the Players of the Month lists. What was there before stays until the next one has arrived, so its cards can be dealt again. */
 function usePom<T>(path: string | null): { value: T | null; waiting: boolean; failed: boolean } {
 	const getCachedPageData = useNavigationStore((s) => s.getCachedPageData);
 	const setCachedPageData = useNavigationStore((s) => s.setCachedPageData);
@@ -97,27 +98,34 @@ function Worth() {
 	);
 }
 
+type When = { season: string; month?: string };
+type Points = { games: Game[]; lines: PointsLine[]; waiting: boolean };
+
+/** Someone's games and where their points came from. While `stale`, their last ones stay up and nothing new is asked for. */
+function usePoints(who: Ranked | undefined, when: When, stale = false): Points {
+	const { value, waiting } = usePom<{ matchDetails?: Game[] }>(who && !stale ? `player-stats?${query({ ...when, playerName: who.playerName })}` : null);
+	const games = value?.matchDetails ?? [];
+	return { games, lines: linesFor(games, Math.round(who?.score ?? 0)), waiting };
+}
+
 /** Whoever is chosen, and the sum that makes their score. */
-function PointsBreakdown({ who, when, title }: { who: Ranked; when: { season: string; month?: string }; title: string }) {
+function PointsBreakdown({ who, points, title }: { who: Ranked; points: Points; title: string }) {
 	return (
 		<section className='pk-break' aria-live='polite' data-testid='pom-breakdown'>
 			<h3>Points Breakdown</h3>
 			<p>
 				{who.playerName}, {title}
 			</p>
-			<Breakdown key={who.playerName} name={who.playerName} score={who.score} when={when} />
+			<Breakdown key={`${who.playerName}:${title}`} points={points} playKey={`${who.playerName}:${title}`} />
 			<Worth />
 		</section>
 	);
 }
 
-function Breakdown({ name, score, when }: { name: string; score: number | null; when: { season: string; month?: string } }) {
+function Breakdown({ points: { games, lines, waiting }, playKey }: { points: Points; playKey: string }) {
 	const [allGames, setAllGames] = useState(false);
-	const path = `player-stats?${query({ ...when, playerName: name })}`;
-	const { value, waiting, failed } = usePom<{ matchDetails?: Game[] }>(path);
 	if (waiting) return <PointsSketch />;
-	const games = value?.matchDetails ?? [];
-	if (failed || games.length === 0) return <p className='pk-hint'>No breakdown for this one yet.</p>;
+	if (games.length === 0) return <p className='pk-hint'>No breakdown for this one yet.</p>;
 	const list = (
 		<ul className='pk-games'>
 			<li className='mo-game mo-game-head'>
@@ -149,7 +157,7 @@ function Breakdown({ name, score, when }: { name: string; score: number | null; 
 	);
 	return (
 		<>
-			<PointsFrom lines={linesFor(games, Math.round(score ?? 0))} playKey={path} />
+			<PointsBar lines={lines} playKey={playKey} />
 			{games.length <= 5 ? (
 				list
 			) : (
@@ -164,7 +172,15 @@ function Breakdown({ name, score, when }: { name: string; score: number | null; 
 	);
 }
 
-/** Everyone who is not on the podium, down to tenth, then whoever is chosen with the players either side of them. */
+/** One of the rows further down, opened. */
+function RowBreakdown({ who, when }: { who: Ranked; when: When }) {
+	return <Breakdown points={usePoints(who, when)} playKey={`${who.playerName}:${when.month ?? ""} ${when.season}`} />;
+}
+
+/** How long a bar is next to the winner's, as a percentage. */
+export const barFor = (score: number | null, best: number | null): number => (best && best > 0 ? Math.min(100, Math.max(0, ((score ?? 0) / best) * 100)) : 0);
+
+/** Everyone who is not on a card, down to tenth, then whoever is chosen with the players either side of them. */
 export function rowsToShow(rankings: readonly Ranked[], from: number, me: string | null, everyone: boolean): (Ranked | null)[] {
 	if (everyone) return rankings.slice(from);
 	const top = rankings.slice(from, Math.max(from, 10));
@@ -174,10 +190,11 @@ export function rowsToShow(rankings: readonly Ranked[], from: number, me: string
 	return [...top, ...(at - 1 > 10 ? [null] : []), ...near];
 }
 
-function Ranks({ rankings, from, when, watch }: { rankings: Ranked[]; from: number; when: { season: string; month?: string }; watch: string }) {
+function Ranks({ rankings, from, when, watch }: { rankings: Ranked[]; from: number; when: When; watch: string }) {
 	const me = useNavigationStore((s) => s.selectedPlayer);
 	const [open, setOpen] = useState<string | null>(null);
 	const [everyone, setEveryone] = useState(false);
+	const best = rankings[0]?.score ?? null;
 	const list = useRef<HTMLUListElement>(null);
 	const rows = rowsToShow(rankings, from, me, everyone);
 	useFoldedRows(list, everyone);
@@ -187,6 +204,7 @@ function Ranks({ rankings, from, when, watch }: { rankings: Ranked[]; from: numb
 	return (
 		<>
 			<h3 className='pk-how mt-7'>{from > 0 ? "The rest" : "Ranking"}</h3>
+			{from > 0 && barFor(1, best) > 0 ? <p className='pk-against'>Each bar is measured against the winner&apos;s {Math.round(best ?? 0).toLocaleString("en-GB")}</p> : null}
 			<Reveal playKey={`ranks:${watch}`} length={1000}>
 				<ul ref={list} className='pk-ranks' data-testid='pom-ranks'>
 					{rows.map((r, i) =>
@@ -203,6 +221,7 @@ function Ranks({ rankings, from, when, watch }: { rankings: Ranked[]; from: numb
 										if (open !== r.playerName) trackEvent(UmamiEvents.PlayersOfMonthRowExpanded, { playerName: r.playerName, season: when.season, month: when.month ?? "", totwSubPage: "players-of-month" });
 										setOpen(open === r.playerName ? null : r.playerName);
 									}}>
+									<i style={{ width: `${barFor(r.score, best)}%` }} aria-hidden='true' />
 									<span>{r.rank}</span>
 									<span>{r.playerName}</span>
 									<b>{r.score == null ? "-" : Math.round(r.score)}</b>
@@ -210,7 +229,7 @@ function Ranks({ rankings, from, when, watch }: { rankings: Ranked[]; from: numb
 								</button>
 								<Unfold open={open === r.playerName}>
 									<div>
-										<Breakdown name={r.playerName} score={r.score} when={when} />
+										<RowBreakdown who={r} when={when} />
 									</div>
 								</Unfold>
 							</li>
@@ -248,24 +267,49 @@ function Stepper({ label, before, after, back, on, value, onPick, children, test
 	);
 }
 
-/** The top three, and the points of whoever is tapped. */
-function Podium({ rankings, when, title }: { rankings: Ranked[]; when: { season: string; month?: string }; title: string }) {
+/** The back of a card: what made the score, in a few squares. */
+function CardBack({ points: { games, lines, waiting } }: { points: Points }) {
+	if (waiting) return <Bone height={60} width={96} />;
+	if (games.length === 0) return <small>No breakdown for this one yet.</small>;
+	return backOfCard(lines).map(({ label, points }) => (
+		<span key={label}>
+			<b>{points}</b>
+			{label}
+		</span>
+	));
+}
+
+/** The top three on cards, and the points of whoever was turned over last. */
+function TopThree({ rankings, when, title, stale }: { rankings: Ranked[]; when: When; title: string; stale: boolean }) {
 	const [at, setAt] = useState(0);
+	const [turned, setTurned] = useState<number | null>(null);
+	const [dealt, setDealt] = useState(title);
+	// Another month starts with every card face up, on its winner.
+	if (!stale && dealt !== title) {
+		setDealt(title);
+		setAt(0);
+		setTurned(null);
+	}
 	const top = rankings.slice(0, 3);
 	const who = top[at] ?? top[0];
+	const enough = top.length === 3;
+	const points = usePoints(enough ? who : undefined, when, stale);
 	if (!who) return <p className='py-8 text-center text-white'>No rankings available for {title} yet.</p>;
-	const podium = top.length === 3;
+	if (!enough) return null;
+	const turn = (place: number): void => {
+		setAt(place);
+		setTurned(turned === place ? null : place);
+	};
 	return (
 		<>
-			<MonthPodium top={top} on={at} onPick={setAt} />
-			{podium ? (
-				<PointsBreakdown who={who} when={when} title={title} />
-			) : null}
+			<MonthCards top={top} turned={turned} onTurn={turn} back={<CardBack points={points} />} />
+			<PointsBreakdown who={who} points={points} title={title} />
 		</>
 	);
 }
 
-function Champion({ best, season }: { best: Ranked | undefined; season: string }) {
+function Champion({ best, season, stale }: { best: Ranked | undefined; season: string; stale: boolean }) {
+	const points = usePoints(best, { season }, stale);
 	if (!best) return <p className='py-8 text-center text-white'>No rankings available for {season}.</p>;
 	return (
 		<>
@@ -279,14 +323,14 @@ function Champion({ best, season }: { best: Ranked | undefined; season: string }
 					<b>{Math.round(best.score ?? 0).toLocaleString("en-GB")}</b> points, the most in {season}
 				</p>
 			</Reveal>
-			<PointsBreakdown who={best} when={{ season }} title={season} />
+			<PointsBreakdown who={best} points={points} title={season} />
 		</>
 	);
 }
 
 const VIEWS = ["Month", "Season", "Past"] as const;
 
-/** Players of the Month: one podium, and three ways to look at it. */
+/** Players of the Month: one list, and three ways to look at it. */
 export default function PodiumViews() {
 	const me = useNavigationStore((s) => s.selectedPlayer);
 	const [view, setView] = useState<(typeof VIEWS)[number]>("Month");
@@ -313,7 +357,7 @@ export default function PodiumViews() {
 	const rankings = value?.rankings ?? [];
 	const title = view === "Month" ? `${month ?? ""} ${season ?? ""}`.trim() : (season ?? "");
 	const noMonths = view === "Month" && !monthsWaiting && monthList != null && months.length === 0;
-	/** The last podium stays up while the next month is fetched. Going to another view starts again. */
+	/** The last cards stay up while the next month is fetched. Going to another view starts again. */
 	const [shownIn, setShownIn] = useState<string | null>(null);
 	if (!waiting && path && shownIn !== view) setShownIn(view);
 	const loading = appConfig.forceSkeletonView || (!noSeasons && !noMonths && (!path || waiting) && !(shownIn === view && rankings.length > 0));
@@ -376,7 +420,7 @@ export default function PodiumViews() {
 							{me} has no fantasy points for {title}.
 						</p>
 					) : null}
-					{view === "Past" ? <Champion best={rankings[0]} season={title} /> : <Podium key={view} rankings={rankings} when={when} title={title} />}
+					{view === "Past" ? <Champion best={rankings[0]} season={title} stale={waiting} /> : <TopThree key={view} rankings={rankings} when={when} title={title} stale={waiting} />}
 					<Ranks key={title} rankings={rankings} from={view === "Past" ? 1 : rankings.length >= 3 ? 3 : 0} when={when} watch={title} />
 				</div>
 			)}

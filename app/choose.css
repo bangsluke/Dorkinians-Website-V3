@@ -13,7 +13,7 @@ html[data-motion="full"] .pk-seg::before { transition: translate 0.32s var(--mo-
 .pk-also { border: 1.5px solid rgba(255, 255, 255, 0.45); color: #fff; }
 .pk-link { min-height: 44px; padding: 0 12px; color: #f9ed32; font-size: 14px; font-weight: 600; }
 .pk-hint { margin-top: 12px; color: rgba(255, 255, 255, 0.85); font-size: 13px; text-align: center; }
-.pk-seg > button:focus-visible, .pk-yes:focus-visible, .pk-also:focus-visible, .pk-link:focus-visible, .pk-face:focus-visible, .pk-sides > button:focus-visible, .pk-list button:focus-visible, .pk-questions > button:focus-visible, .pk-tiles > a:focus-visible, .pk-step > button:focus-visible, .pk-ranks button:focus-visible, .sc-podium > button:focus-visible { outline: 2px solid #f9ed32; outline-offset: 2px; }
+.pk-seg > button:focus-visible, .pk-yes:focus-visible, .pk-also:focus-visible, .pk-link:focus-visible, .pk-face:focus-visible, .pk-sides > button:focus-visible, .pk-list button:focus-visible, .pk-questions > button:focus-visible, .pk-tiles > a:focus-visible, .pk-step > button:focus-visible, .pk-ranks button:focus-visible, .pk-card:focus-visible, .pk-bar > button:focus-visible { outline: 2px solid #f9ed32; outline-offset: 2px; }
 
 /* ---------- A search box that is always there ---------- */
 .pk-search { position: relative; display: block; color: #f9ed32; }
@@ -100,9 +100,36 @@ html[data-motion="full"] .pk-list li { animation: mo-rise 0.22s var(--mo-out) ca
 }
 
 /* ---------- Players of the Month: one podium, three views ---------- */
-.sc-podium > button { display: block; min-width: 0; border-radius: 8px 8px 0 0; }
-.sc-podium > button > .sc-podium-who > span:not(.sc-face) { transition: color 0.2s; }
-.sc-podium > [aria-pressed="true"] > .sc-podium-who > span:not(.sc-face) { color: #f9ed32; text-decoration: underline; text-underline-offset: 3px; }
+/* The top three as trading cards: gold across the top, silver and bronze under it */
+.pk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 420px; margin: 6px auto 12px; }
+.pk-card { min-width: 0; border-radius: 8px; color: #10241a; perspective: 900px; }
+.pk-card:first-child { grid-column: 1 / -1; }
+.pk-card-in { display: grid; height: 100%; min-height: 172px; transform-style: preserve-3d; }
+.pk-card:first-child > .pk-card-in { min-height: 208px; }
+.pk-card[aria-pressed="true"] > .pk-card-in { transform: rotateY(180deg); }
+html[data-motion="full"] .pk-card-in { transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.4, 1); }
+.pk-card-front, .pk-card-back { position: relative; grid-area: 1 / 1; display: grid; justify-items: center; align-content: center; min-width: 0; padding: 12px 8px; overflow: hidden; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.5), 0 6px 14px rgba(0, 0, 0, 0.4); text-align: center; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pk-card-back { grid-template-columns: repeat(2, auto); justify-content: space-evenly; gap: 8px 6px; font-size: 12px; line-height: 16px; font-weight: 600; transform: rotateY(180deg); }
+.pk-card-back b { display: block; font-size: 19px; line-height: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pk-card-back > small { grid-column: 1 / -1; }
+.pk-card:first-child .pk-card-back { grid-template-columns: repeat(3, auto); gap: 18px 10px; font-size: 14px; line-height: 20px; }
+.pk-card:first-child .pk-card-back b { font-size: 30px; line-height: 32px; }
+.pk-card { --card: linear-gradient(150deg, #fff3a0, #f2c900 45%, #cda00a); }
+.pk-card:nth-child(2) { --card: linear-gradient(150deg, #fff, #c2ccd4 50%, #98a5af); }
+.pk-card:nth-child(3) { --card: linear-gradient(150deg, #f6cfa4, #d99a62 50%, #bf7d45); }
+.pk-card-front > strong { position: absolute; left: 12px; top: 10px; font-size: 26px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; text-align: left; }
+.pk-card-front small { display: block; font-size: 12px; line-height: 16px; font-weight: 600; }
+.pk-card-front > b { max-width: 100%; margin-top: 8px; overflow-wrap: anywhere; font-size: 15px; line-height: 18px; font-weight: 800; }
+.pk-card:first-child .pk-card-front > strong { font-size: 44px; }
+.pk-card:first-child .pk-card-front > b { font-size: 20px; line-height: 24px; }
+.pk-card:nth-child(n + 2) .sc-face { margin-left: 34px; }
+.pk-card-shine { position: absolute; inset: 0; translate: -130% 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%); pointer-events: none; }
+.pk-story { margin: 0 0 14px; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+html[data-motion="full"] .pk-story { animation: mo-rise 0.35s var(--mo-out) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .pk-card { animation: pk-deal 0.6s var(--mo-out) calc(var(--i) * 350ms + 80ms) backwards; }
+:is([data-mo="play"], [data-mo="armed"]) .pk-card-shine { animation: pk-shine 0.8s ease-in-out calc(var(--i) * 350ms + 750ms) backwards; }
+@keyframes pk-deal { from { opacity: 0; transform: perspective(900px) translateY(40px) rotateY(-180deg); } 30% { opacity: 1; } }
+@keyframes pk-shine { to { translate: 130% 0; } }
 .pk-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; max-width: 420px; margin: 0 auto 6px; color: #fff; text-align: center; }
 .pk-step > button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #f9ed32; }
 .pk-step > button:disabled { opacity: 0.25; }
@@ -124,26 +151,39 @@ html[data-motion="full"] .pk-list li { animation: mo-rise 0.22s var(--mo-out) ca
 .pk-break { margin-bottom: 4px; padding: 14px 14px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: #fff; }
 .pk-break > h3 { font-size: 16px; font-weight: 600; }
 .pk-break > h3 + p { margin: 2px 0 14px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
-.pk-points { display: grid; gap: 12px; color: #fff; }
-.pk-points > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; font-size: 14px; font-weight: 600; }
+.pk-points { color: #fff; }
 .pk-points small { display: block; margin-top: 1px; color: rgba(255, 255, 255, 0.85); font-size: 13px; font-weight: 400; line-height: 1.35; }
-.pk-points b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.pk-points > .pk-total { padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 16px; }
-.pk-points > .pk-total > b { color: #f9ed32; font-size: 22px; }
+/* The whole score in one bar. Even one point is wide enough to tap. */
+.pk-bar { display: flex; gap: 2px; height: 56px; padding-top: 6px; }
+.pk-bar > button { flex: 1 1 0; min-width: 24px; border-radius: 4px; color: #10241a; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; transform-origin: 0 50%; }
+.pk-bar > button:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.pk-bar > button:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.pk-bar > [aria-pressed="true"] { translate: 0 -6px; box-shadow: 0 6px 0 -3px #fff; }
+html[data-motion="full"] .pk-bar > button { transition: translate 0.2s; }
+.pk-sum, .pk-total { display: grid; align-items: center; gap: 0 12px; font-weight: 600; }
+.pk-sum { grid-template-columns: 6px minmax(0, 1fr) auto; min-height: 66px; margin-top: 12px; padding: 10px 14px 10px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); font-size: 16px; }
+.pk-sum > i { align-self: stretch; border-radius: 3px; }
+.pk-sum > b { font-size: 30px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pk-total { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px 0 2px; font-size: 16px; }
+.pk-total > b { color: #f9ed32; font-size: 22px; font-variant-numeric: tabular-nums; }
+:is([data-mo="play"], [data-mo="armed"]).pk-points .pk-bar > button { animation: sc-grow-x 0.4s var(--mo-out) calc(var(--i) * 110ms + 100ms) backwards; }
+html[data-motion="full"] .pk-sum { animation: mo-rise 0.25s var(--mo-out) backwards; }
 .pk-worth { width: 100%; margin: 4px 0 10px; color: #fff; font-size: 13px; }
 .pk-worth th { padding: 5px 4px; color: rgba(255, 255, 255, 0.85); font-size: 12px; font-weight: 600; text-align: center; }
 .pk-worth td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-variant-numeric: tabular-nums; text-align: center; }
 .pk-worth :is(th, td):first-child { padding-left: 0; text-align: left; }
-.pk-points > div > i { grid-row: 2; grid-column: 1 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, 0.14); }
-.pk-points > div > i > i { display: block; height: 100%; border-radius: 5px; background: #f9ed32; transform-origin: 0 50%; }
-.pk-points > [data-lost] > i > i { background: #b9c3bc; }
-:is([data-mo="play"], [data-mo="armed"]).pk-points > div > i > i { animation: sc-grow-x 0.6s var(--mo-out) calc(var(--i) * 90ms + 120ms) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).pk-points > div > b { animation: mo-pop 0.35s var(--mo-spring) calc(var(--i) * 90ms + 420ms) backwards; }
 .pk-games { margin-top: 12px; color: #fff; }
 .pk-ranks { display: grid; gap: 5px; color: #fff; }
 .pk-ranks > li { overflow: hidden; border-radius: 8px; background: rgba(255, 255, 255, 0.1); }
 .pk-ranks > li[data-rank-row="me"] { background: rgba(249, 237, 50, 0.2); box-shadow: inset 0 0 0 1.5px rgba(249, 237, 50, 0.7); }
 .pk-ranks > li > button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 18px; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 10px; font-size: 15px; text-align: left; }
+.pk-against { margin: -4px 0 10px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
+/* How near each player was to the winner */
+.pk-ranks > li > button { position: relative; }
+.pk-ranks > li > button > i { position: absolute; inset: 0 auto 0 0; border-radius: 8px 0 0 8px; background: #1c8841; transform-origin: 0 50%; }
+.pk-ranks > [data-rank-row="me"] > button > i { background: #6f7d1f; }
+.pk-ranks > li > button > :not(i) { position: relative; }
+:is([data-mo="play"], [data-mo="armed"]) > .pk-ranks > li > button > i { animation: sc-grow-x 0.6s var(--mo-out) calc(var(--i) * 55ms + 250ms) backwards; }
 .pk-ranks > li > button > b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .pk-ranks > li > button > svg { width: 16px; height: 16px; color: #f9ed32; transition: rotate 0.25s; }
 .pk-ranks > li > button[aria-expanded="true"] > svg { rotate: 180deg; }

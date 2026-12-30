@@ -3,7 +3,7 @@ import { device, resetDevice } from "../../mocks/motionDom";
 import fs from "node:fs";
 import path from "node:path";
 import { createElement as h } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 jest.mock("@/lib/features/appVersionGate", () => jest.requireActual("../../mocks/motionDom").gate);
 jest.mock("@/lib/motion/seen", () => ({ ...jest.requireActual("@/lib/motion/seen"), claimEntrance: (key: string) => jest.requireActual("../../mocks/motionDom").claimEntrance(key) }));
@@ -11,9 +11,9 @@ jest.mock("@/lib/motion/seen", () => ({ ...jest.requireActual("@/lib/motion/seen
 import { AskNext, ChatThread, TopicPicker } from "@/components/motion/scenes/ask";
 import { headlineFigures } from "@/lib/stats/headlineFigures";
 import { FacePicker, LinkTiles, Versus, WelcomeBack } from "@/components/motion/scenes/choose";
-import { MonthPodium, PointsFrom } from "@/components/motion/scenes/week";
+import { backOfCard, MonthCards, PointsBar } from "@/components/motion/scenes/week";
 import { badgeStanding } from "@/components/stats/PlayerBadgeMilestoneGrid";
-import PodiumViews, { linesFor, rowsToShow, shortDay } from "@/components/totw/PodiumViews";
+import PodiumViews, { barFor, linesFor, rowsToShow, shortDay } from "@/components/totw/PodiumViews";
 import { askTopics, nextQuestions, notAsked, sameQuestion } from "@/config-and-release/askTopics";
 import { usefulLinks } from "@/config-and-release/config";
 import { __resetMotionLevelForTests } from "@/lib/motion/preference";
@@ -190,19 +190,36 @@ describe("players of the month: where the points came from", () => {
 		expect(ranks(null, true)).toHaveLength(37);
 	});
 	it.each([["2026-12-05", "5 Dec"], ["05/12/2026", "5 Dec"], ["soon", "soon"]])("writes %s as %s", (from, to) => expect(shortDay(from)).toBe(to));
-	it("lets anyone on the podium be tapped", () => {
-		const onPick = jest.fn();
-		render(h(MonthPodium, { top: P.slice(0, 3).map((playerName, i) => ({ playerName, score: 46 - i })), on: 0, onPick }));
-		expect(screen.getByTestId("podium-1").getAttribute("aria-pressed")).toBe("true");
-		fireEvent.click(screen.getByTestId("podium-3"));
-		expect(onPick).toHaveBeenCalledWith(2);
+	it("turns a card over when it is tapped", () => {
+		const onTurn = jest.fn();
+		const top = P.slice(0, 3).map((playerName, i) => ({ playerName, score: 46 - i }));
+		const view = render(h(MonthCards, { top, turned: null, onTurn, back: "The back" }));
+		expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["46pointsLuke Bangs1st place", "45pointsOscar Pell2nd place", "44pointsDan Harwick3rd place"]);
+		fireEvent.click(screen.getByTestId("pom-card-3"));
+		expect(onTurn).toHaveBeenCalledWith(2);
+		view.rerender(h(MonthCards, { top, turned: 2, onTurn, back: "The back" }));
+		expect(screen.getByRole("button", { name: "The back" })).toBe(screen.getByTestId("pom-card-3"));
 		expect(document.querySelector("button button")).toBeNull();
 	});
-	it("gives the biggest source the longest bar", () => {
-		render(h(PointsFrom, { playKey: "x", lines: [{ stat: "Goals", count: 3, points: 12 }, { stat: "Yellow Cards", count: 1, points: -1 }] }));
-		const bars = Array.from(document.querySelectorAll<HTMLElement>(".pk-points > div > i > i")).map((b) => parseFloat(b.style.width));
-		expect(bars[0]).toBe(100);
-		expect(bars[1]).toBeLessThan(10);
+	it("fits the back of a card into six squares that still add up", () => {
+		const lines = [9, 8, 7, 4, 3, 2, -1].map((points, i) => ({ stat: `S${i}`, count: 1, points }));
+		expect(backOfCard(lines.slice(0, 6))).toHaveLength(6);
+		expect(backOfCard(lines)).toHaveLength(6);
+		expect(backOfCard(lines)[5]).toEqual({ label: "The rest", points: 1 });
+		expect(backOfCard([{ stat: "Man of the Match", count: 1, points: 3 }])[0].label).toBe("MoM");
+	});
+	it("draws the whole score as one bar, and shows the sum of whichever colour is tapped", () => {
+		render(h(PointsBar, { playKey: "x", lines: [{ stat: "Goals scored", count: 3, points: 12, working: "3 × 4 points" }, { stat: "Yellow Cards", count: 1, points: -1, working: "1 × -1 point" }] }));
+		const parts = screen.getAllByRole("button");
+		expect(parts.map((b) => b.style.flexGrow)).toEqual(["12", "1"]);
+		expect(screen.getByTestId("points-sum").textContent).toBe("Goals scored3 × 4 points12");
+		press("Yellow Cards, -1 point");
+		expect(screen.getByTestId("points-sum").textContent).toBe("Yellow Cards1 × -1 point-1");
+		expect(parts[1].getAttribute("aria-pressed")).toBe("true");
+		expect(screen.getByTestId("points-total").querySelector("b")?.textContent).toBe("11");
+	});
+	it("measures every bar against the winner", () => {
+		expect([barFor(46, 46), barFor(23, 46), barFor(0, 46), barFor(-2, 46), barFor(null, 46), barFor(5, 0), barFor(5, null)]).toEqual([100, 50, 0, 0, 0, 0, 0]);
 	});
 });
 
@@ -218,7 +235,7 @@ describe("players of the month: month, season and past", () => {
 			asked.push(url);
 			const u = new URL(url, "http://x");
 			const last = u.pathname.split("/").pop();
-			const json = last === "seasons" ? { seasons: Object.keys(months) } : last === "months" ? { months: months[u.searchParams.get("season") ?? ""] } : last === "player-stats" ? { matchDetails: [] } : { rankings: P.slice(0, 6).map((playerName, i) => ({ rank: i + 1, playerName, score: 50 - i })) };
+			const json = last === "seasons" ? { seasons: Object.keys(months) } : last === "months" ? { months: months[u.searchParams.get("season") ?? ""] } : last === "player-stats" ? { matchDetails: u.searchParams.get("playerName") === P[5] ? [] : [{ class: "MID", min: 90, goals: 2, result: "W", matchSummary: "2-0", opposition: "Oxted", date: "2026-10-05" }] } : { rankings: P.slice(0, 6).map((playerName, i) => ({ rank: i + 1, playerName, score: 50 - i })) };
 			return { ok: true, status: 200, json: async () => json };
 		}) as unknown as typeof fetch;
 	});
@@ -258,6 +275,36 @@ describe("players of the month: month, season and past", () => {
 		await settle(500);
 		expect(screen.getByTestId("players-of-month-season-heading").textContent).toBe("2024/25");
 		expect((screen.getByRole("button", { name: "Earlier season" }) as HTMLButtonElement).disabled).toBe(true);
+	});
+	it("turns one card at a time, shows its points once asked for, and starts again with a new month", async () => {
+		render(h(PodiumViews));
+		await settle(500);
+		const card = (n: number): HTMLElement => screen.getByTestId(`pom-card-${n}`);
+		const askedFor = (name: string): number => asked.filter((u) => u.includes("player-stats") && u.includes(name)).length;
+		fireEvent.click(card(2));
+		await settle(500);
+		expect(card(2).querySelector(".pk-card-back")?.textContent).toBe("10Goals2Minutes37Other");
+		expect(screen.getByTestId("pom-breakdown").textContent).toContain("Oscar Pell, October 2026/27");
+		expect(askedFor("Oscar")).toBe(1);
+		fireEvent.click(card(3));
+		await settle(500);
+		expect([1, 2, 3].map((n) => card(n).getAttribute("aria-pressed"))).toEqual(["false", "false", "true"]);
+		press("Earlier month");
+		await settle(500);
+		expect([1, 2, 3].map((n) => card(n).getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
+		expect(screen.getByTestId("pom-breakdown").textContent).toContain("Luke Bangs, September 2026/27");
+		// Nobody was looked up in a month they were only passing through.
+		expect(asked.filter((u) => u.includes("player-stats") && u.includes("September") && u.includes("Dan"))).toHaveLength(0);
+	});
+	it("puts a bar behind everyone who is not on a card", async () => {
+		render(h(PodiumViews));
+		await settle(500);
+		const rows = within(screen.getByTestId("pom-ranks")).getAllByRole("button");
+		expect(rows.map((r) => r.querySelector("i")?.style.width)).toEqual(["94%", "92%", "90%"]);
+		expect(screen.getByText("Each bar is measured against the winner's 50")).toBeTruthy();
+		fireEvent.click(rows[2]);
+		await settle(500);
+		expect(screen.getByText("No breakdown for this one yet.")).toBeTruthy();
 	});
 	it("says so when nothing can be loaded, rather than loading for ever", async () => {
 		global.fetch = jest.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })) as unknown as typeof fetch;

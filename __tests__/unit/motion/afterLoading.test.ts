@@ -17,7 +17,7 @@ import SignalBall from "@/components/motion/SignalBall";
 import StatTiles from "@/components/motion/StatTiles";
 import Unfold from "@/components/motion/Unfold";
 import { DealtTable, lastColumn, LastColumnCell, LastColumnHead } from "@/components/motion/scenes/league";
-import { MonthPodium, podiumStory } from "@/components/motion/scenes/week";
+import { MonthCards, podiumStory } from "@/components/motion/scenes/week";
 import Bone, { BlankMedal, chalkKind, WarmUpShirt } from "@/components/skeletons/Bone";
 import InfoDot from "@/components/ui/InfoDot";
 import { startEncores } from "@/lib/motion/encore";
@@ -182,7 +182,7 @@ describe("league table", () => {
 	});
 });
 
-describe("podium", () => {
+describe("month cards", () => {
 	const top = (names: string[], scores = [40, 33, 30]) => names.map((playerName, i) => ({ playerName, score: scores[i] }));
 	const abc = ["Oscar Pell", "Dan Harwick", "Tom Ellery"];
 	it("only says what the scores say", () => {
@@ -191,36 +191,32 @@ describe("podium", () => {
 		expect(podiumStory(top(abc, [33, 33, 30]))[0]).toBe("Oscar Pell and Dan Harwick are level");
 		expect(podiumStory(top(abc, [33, 33, 33]))[0]).toBe("All three are level");
 	});
-	it("tosses the crown and changes its line, then changes it back", async () => {
-		render(h(MonthPodium, { top: top(abc) }));
+	it("catches the light and changes its line, then changes it back", async () => {
+		render(h(MonthCards, { top: top(abc) }));
 		await wait(4000);
 		moves.length = 0;
-		itsTurn($("[data-encore='podium']"));
-		expect(moves.some((m) => m.el.classList.contains("sc-podium-crown"))).toBe(true);
+		itsTurn($("[data-encore='cards']"));
+		expect(moves.filter((m) => m.el.classList.contains("pk-card-shine"))).toHaveLength(3);
 		await wait(1600);
-		expect($(".sc-podium-story").textContent).toContain("between the three");
+		expect($(".pk-story").textContent).toContain("between the three");
 		await wait(5100);
-		expect($(".sc-podium-story").textContent).toContain("clear");
+		expect($(".pk-story").textContent).toContain("clear");
 	});
-	it("changes hands: movers jump, leavers go for good, new players run on", async () => {
-		const view = render(h(MonthPodium, { top: top(abc) }));
+	it("deals a new card only where the player has changed", async () => {
+		const view = render(h(MonthCards, { top: top(abc) }));
 		await wait(4000);
 		moves.length = 0;
-		view.rerender(h(MonthPodium, { top: top(["Tom Ellery", "Oscar Pell", "Sam Rudge"]) }));
-		const whoRan = moves.map((m) => (m.el as HTMLElement).dataset.who ?? "gone");
-		expect(whoRan).toContain("Sam Rudge");
-		expect(whoRan).toContain("gone");
-		expect(all(".sc-podium-who")).toHaveLength(4);
-		await wait(2000);
-		expect(all(".sc-podium-who").map((e) => e.dataset.who).sort()).toEqual(["Oscar Pell", "Sam Rudge", "Tom Ellery"]);
+		view.rerender(h(MonthCards, { top: top(["Oscar Pell", "Sam Rudge", "Tom Ellery"]) }));
+		expect(moves.map((m) => (m.el as HTMLElement).dataset.who)).toEqual(["Sam Rudge"]);
+		expect(all(".pk-card")).toHaveLength(3);
 	});
 	it("just shows the new month with reduced motion", async () => {
 		device.reduced = true;
-		const view = render(h(MonthPodium, { top: top(abc) }));
-		view.rerender(h(MonthPodium, { top: top(["Tom Ellery", "Oscar Pell", "Sam Rudge"]) }));
+		const view = render(h(MonthCards, { top: top(abc) }));
+		view.rerender(h(MonthCards, { top: top(["Tom Ellery", "Oscar Pell", "Sam Rudge"]) }));
 		await wait(100);
 		expect(moves).toHaveLength(0);
-		expect(all(".sc-podium-who")).toHaveLength(3);
+		expect(all(".pk-card").map((e) => e.dataset.who)).toEqual(["Tom Ellery", "Oscar Pell", "Sam Rudge"]);
 	});
 });
 
@@ -495,8 +491,8 @@ describe("no signal", () => {
 
 it("draws no sparks by itself with reduced motion", async () => {
 	device.reduced = true;
-	render(h(MonthPodium, { top: [40, 33, 30].map((score, i) => ({ playerName: `Player ${i}`, score })) }));
-	itsTurn($("[data-encore='podium']"));
+	render(h(MonthCards, { top: [40, 33, 30].map((score, i) => ({ playerName: `Player ${i}`, score })) }));
+	itsTurn($("[data-encore='cards']"));
 	await wait(3000);
 	expect(drawn.canvases).toBe(0);
 	expect(moves).toHaveLength(0);

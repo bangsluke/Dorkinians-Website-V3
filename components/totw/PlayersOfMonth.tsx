@@ -108,7 +108,7 @@ function getRankingTableRows(
 	return rows;
 }
 
-/** One podium with three views. Devices that have not taken the update keep the two tables. */
+/** One list with three views. Devices that have not taken the update keep the two tables. */
 export default function PlayersOfMonth() {
 	return useMatchday() ? <PodiumViews /> : <RankingTables />;
 }

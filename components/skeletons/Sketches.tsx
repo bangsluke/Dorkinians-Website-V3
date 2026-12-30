@@ -428,25 +428,23 @@ export function CompareSketch() {
 export const StarManArt = () => <Art d={art.starMan()} w={176} h={240} className='w-[176px]' />;
 
 /** A bar for each thing the points came from. */
-export const PointsSketch = ({ count = 5 }: { count?: number }) => (
-	<div className='grid gap-3' role='status' data-testid='points-sketch'>
+export const PointsSketch = () => (
+	<div role='status' data-testid='points-sketch'>
 		<span className='sr-only'>Loading...</span>
-		{times(count, (i) => (
-			<div key={i} className='grid gap-1'>
-				<div className='flex h-[38px] items-center justify-between'>
-					<div className='grid gap-1.5'>
-						<Bone height={14} width={i % 2 ? 84 : 122} />
-						<Bone height={11} width={i % 2 ? 46 : 150} />
-					</div>
-					<Bone height={16} width={20} />
-				</div>
-				<Bone height={9} />
-			</div>
-		))}
+		<div className='flex h-14 gap-0.5 pt-1.5'>
+			{[36, 28, 18, 11, 7].map((w) => (
+				<Bone key={w} height={50} style={{ flex: w }} />
+			))}
+		</div>
+		<Bone height={66} className='mt-3' />
+		<div className='mt-3 flex h-[38px] items-center justify-between pr-3.5'>
+			<Bone height={16} width={130} />
+			<Bone height={20} width={34} />
+		</div>
 	</div>
 );
 
-/** The podium, or for a season gone by its winner on their own, and how the points were made. */
+/** The three cards, or for a season gone by its winner on their own, and how the points were made. */
 export function PodiumSketch({ champion = false }: { champion?: boolean }) {
 	return (
 		<>
@@ -457,7 +455,7 @@ export function PodiumSketch({ champion = false }: { champion?: boolean }) {
 					<Bone height={14} width={190} className='mt-2.5' />
 				</div>
 			) : (
-				<Art d={art.podium()} w={358} h={318} className='mx-auto mb-1 max-w-[380px]' />
+				<Art d={art.monthCards()} w={336} h={428} className='mx-auto mt-1.5 max-w-[420px]' />
 			)}
 			<div className='rounded-lg bg-white/10 px-3.5 pb-3.5 pt-3.5'>
 				<Bone height={16} width={142} className='mb-2' />
