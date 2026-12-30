@@ -60,12 +60,12 @@ export function Crest({ size, className, color = "#f9ed32" }: { size: number; cl
 }
 
 /** A round player photo, or the floodlit figure when there is no photo. */
-export function Face({ name, size = 44, ring = "#f9ed32", className = "" }: { name: string | null | undefined; size?: number; ring?: string; className?: string }) {
+export function Face({ name, size = 44, ring = "#f9ed32", className = "", zoom = true }: { name: string | null | undefined; size?: number; ring?: string; className?: string; /** Off when the face is inside a button. */ zoom?: boolean }) {
 	return (
 		<span className={`sc-face ${className}`} style={{ width: size, height: size, borderColor: ring }}>
 			<PlayerFigure name={name} crest={size >= 90} />
 			<span className='sc-face-photo'>
-				<PlayerPhoto playerName={name} size={size} fallback={false} className='!rounded-full !bg-transparent' />
+				<PlayerPhoto playerName={name} size={size} fallback={false} zoom={zoom} className='!rounded-full !bg-transparent' />
 			</span>
 		</span>
 	);

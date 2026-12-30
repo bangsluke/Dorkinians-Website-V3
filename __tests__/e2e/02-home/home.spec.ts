@@ -25,8 +25,8 @@ test.describe("Home Page Tests", () => {
 		await page.goto("/");
 		// Welcome strip at top of the landing column.
 		await expect(page.getByTestId("home-welcome-heading")).toBeVisible({ timeout: 15000 });
-		// Primary CTA is either the Headless UI listbox trigger (test id) or an accessible “Choose a player” button variant.
-		await expect(page.getByTestId("player-selection-button").or(page.getByRole("button", { name: /Choose a player/i }))).toBeVisible({
+		// The search box is there straight away.
+		await expect(page.getByTestId("player-selection-input").or(page.getByRole("button", { name: /Choose a player/i }))).toBeVisible({
 			timeout: 15000,
 		});
 	});
@@ -89,10 +89,19 @@ test.describe("Home Page Tests", () => {
 	test("2.7. should display recently selected players", async ({ page }) => {
 		await page.goto("/");
 		await selectPlayer(page, DEFAULT_PLAYER);
-		// Re-open chooser: listbox shows recents above search results.
+		// Changing player shows the recent ones as faces until something is typed.
 		await page.getByTestId("home-edit-player-button").click({ timeout: 10000 });
-		await expect(page.getByText("Recently Selected Players")).toBeVisible({ timeout: 15000 });
-		await expect(page.getByText(DEFAULT_PLAYER).first()).toBeVisible({ timeout: 10000 });
+		await expect(page.getByText("Your recent players, until you type.")).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId("player-selection-option").filter({ hasText: DEFAULT_PLAYER })).toBeVisible({ timeout: 10000 });
+	});
+
+	test("2.7a. someone who has been before is welcomed back, and can go straight to their stats", async ({ page }) => {
+		await page.goto("/");
+		await selectPlayer(page, DEFAULT_PLAYER);
+		await page.reload();
+		await expect(page.getByTestId("welcome-back").getByRole("heading", { name: DEFAULT_PLAYER })).toBeVisible({ timeout: 15000 });
+		await page.getByTestId("welcome-stats").click();
+		await expect(page.getByTestId("stats-page-heading").first()).toBeVisible({ timeout: 20000 });
 	});
 
 	test("2.8. should open example questions modal and display specific question", async ({ page }) => {

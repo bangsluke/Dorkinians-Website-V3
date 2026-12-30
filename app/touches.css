@@ -195,14 +195,6 @@ html[data-motion="full"] .mo-tuck-name { transition: grid-template-columns 0.34s
 @keyframes mo-bg-flame { from { transform: scaleY(0.7); } }
 
 /* ---------- Badges: a short number inside, everything else underneath ---------- */
-.mo-badge { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 2px; border-radius: 8px; text-align: center; }
 .mo-badge-dot.mo-badge-dot { width: 56px; height: 56px; min-width: 56px; min-height: 56px; }
 .mo-badge-value { font-weight: 800; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mo-badge-dot[role="img"] .mo-badge-value { color: rgba(0, 0, 0, 0.9); }
-.mo-badge-name { margin-top: 4px; color: #fff; font-size: 13px; line-height: 1.25; font-weight: 600; }
-@media (max-width: 767px) {
-	/* The boxes inside boxes take less of a phone's width, so no name has to be split. */
-	html[data-matchday="true"] #player-achievement-badges > div:has(.mo-badge) { margin-inline: -8px; padding-inline: 6px; }
-	html[data-matchday="true"] #player-achievement-badges .grid:has(> .mo-badge) { gap: 6px; }
-	.mo-badge-name { font-size: 12px; letter-spacing: -0.01em; }
-}

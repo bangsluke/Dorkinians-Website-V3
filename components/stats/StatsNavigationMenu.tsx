@@ -5,6 +5,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import ShareStatsButton from "./share/ShareStatsButton";
 import { preloadStatsSubPages } from "./statsSubPages";
 import { useNavigationStore, type StatsSubPage } from "@/lib/stores/navigation";
+import { useComparisonView } from "@/lib/stats/comparisonView";
 import { useState, useEffect, useMemo } from "react";
 import Unfold from "@/components/motion/Unfold";
 import { SectionIcon } from "@/components/motion/scenes/panels";
@@ -198,6 +199,8 @@ export default function StatsNavigationMenu({ isOpen, onClose }: StatsNavigation
 		setDataTableMode(false);
 		setStatsSubPage(pageId);
 		onClose();
+		if (sectionId === "comparison-radar-chart") useComparisonView.getState().show("Radar");
+		if (sectionId === "comparison-full-comparison") useComparisonView.getState().show("Scorecard");
 
 		// Scroll to section if provided - the scrollToSection function will handle waiting
 		if (sectionId) {

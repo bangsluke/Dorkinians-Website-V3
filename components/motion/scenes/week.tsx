@@ -6,6 +6,7 @@ import { Burst, Face, gapFor, step, StepCount } from "@/components/motion/scenes
 import { keepBall } from "@/lib/motion/keepBall";
 import { fireSparks } from "@/lib/motion/particles";
 import { isMotionOn } from "@/lib/motion/preference";
+import type { PointsLine } from "@/lib/utils/fantasyPoints";
 import { useEncore } from "@/lib/motion/useEncore";
 import Ball from "@/components/motion/Ball";
 
@@ -205,7 +206,7 @@ function usePodiumChange(podium: RefObject<HTMLElement | null>, playKey: string)
 }
 
 /** Third, second, then first, and the crown lands last. After that the players change places when the month does. */
-export function MonthPodium({ top }: { top: TopThree }) {
+export function MonthPodium({ top, on, onPick }: { top: TopThree; /** Whose points are showing underneath: 0, 1 or 2. */ on?: number | null; onPick?: (place: number) => void }) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [second, setSecond] = useState(false);
 	const ready = top.length >= 3;
@@ -235,14 +236,14 @@ export function MonthPodium({ top }: { top: TopThree }) {
 						const who = top[p.rank - 1];
 						const order = 3 - p.rank;
 						return (
-							<div key={p.rank} style={step(order, { "--c": p.colour })}>
+							<button key={p.rank} type='button' style={step(order, { "--c": p.colour })} aria-pressed={on === p.rank - 1} onClick={() => onPick?.(p.rank - 1)} data-testid={`podium-${p.rank}`}>
 								<div className='sc-podium-who' data-who={who.playerName}>
 									{p.rank === 1 ? (
 										<svg className='sc-podium-crown' viewBox='0 0 44 30' width='40' aria-hidden='true'>
 											<path d='M3 27 0 6l11 9L22 0l11 15 11-9-3 21Z' fill='#f9ed32' stroke='#b98f1c' strokeWidth='1.5' />
 										</svg>
 									) : null}
-									<Face name={who.playerName} size={p.size} ring={p.colour} />
+									<Face name={who.playerName} size={p.size} ring={p.colour} zoom={false} />
 									<span>{who.playerName}</span>
 									<b>{who.score != null ? Math.round(who.score) : "-"} pts</b>
 									{p.rank === 1 ? (
@@ -255,7 +256,7 @@ export function MonthPodium({ top }: { top: TopThree }) {
 								<div className='sc-podium-block sc-big' style={{ height: p.height }}>
 									{p.rank}
 								</div>
-							</div>
+							</button>
 						);
 					})}
 				</div>
@@ -263,6 +264,27 @@ export function MonthPodium({ top }: { top: TopThree }) {
 					{podiumStory(top)[second ? 1 : 0]}
 				</p>
 			</div>
+		</Reveal>
+	);
+}
+
+/** Where someone's points came from: a bar for each thing, the biggest first. What was lost is grey, and at the end. */
+export function PointsFrom({ lines, playKey }: { lines: PointsLine[]; playKey: string }) {
+	const most = Math.max(1, ...lines.map((l) => Math.abs(l.points)));
+	return (
+		<Reveal playKey={`points:${playKey}`} length={lines.length * 90 + 900} className='pk-points' data-testid='points-from'>
+			{lines.map((l, i) => (
+				<div key={l.stat} style={step(i)} data-lost={l.points < 0 || undefined}>
+					<span>
+						{l.stat}
+						{l.count > 0 ? <small>{l.stat === "Minutes played" ? `${l.count} ${l.count === 1 ? "game" : "games"}` : l.count}</small> : null}
+					</span>
+					<i>
+						<i style={{ width: `${Math.max(3, (Math.abs(l.points) / most) * 100)}%` }} />
+					</i>
+					<b>{l.points}</b>
+				</div>
+			))}
 		</Reveal>
 	);
 }

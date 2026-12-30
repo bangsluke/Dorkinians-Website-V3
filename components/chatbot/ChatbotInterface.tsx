@@ -8,9 +8,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { nextQuestions } from "@/config-and-release/askTopics";
+import { answerHeadline } from "@/lib/utils/answerHeadline";
 import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config-and-release/config";
 import Reveal from "@/components/motion/Reveal";
-import { ConversationStack } from "@/components/motion/scenes/home";
+import { AskNext, ChatThread, TopicPicker } from "@/components/motion/scenes/ask";
 import { useMatchday } from "@/lib/motion/preference";
 import NumberCard from "./NumberCard";
 import Calendar from "./Calendar";
@@ -42,6 +44,30 @@ interface SavedConversation {
 
 type ChatbotSubmissionSource = "custom" | "example";
 
+/** Words in an answer that mean there was no answer. */
+const NO_ANSWER = [
+	"i couldn't find relevant information",
+	"i couldn't process your question",
+	"no data found",
+	"couldn't find any",
+	"no information",
+	"no data",
+	"doesn't exist",
+	"couldn't find any matches",
+	"player not found",
+	"team not found",
+	"database error",
+	"database connection error",
+];
+
+/** Questions to try instead, when this one could not be answered. */
+function insteadOf(response: ChatbotResponse): string[] {
+	const answer = (response.answer || "").toLowerCase();
+	if (!NO_ANSWER.some((words) => answer.includes(words))) return [];
+	const asked = (response.debug?.question || "").toLowerCase().trim();
+	return (response.suggestions ?? []).filter((s) => s.toLowerCase().trim() !== asked);
+}
+
 // LRU cache for chatbot responses (max 50 entries, 10 minute TTL)
 interface CachedResponse {
 	response: ChatbotResponse;
@@ -69,6 +95,9 @@ export default function ChatbotInterface() {
 		}, 0);
 	};
 	const [isLoading, setIsLoading] = useState(false);
+	/** The question being answered, and how many have been asked since this opened. */
+	const [asking, setAsking] = useState("");
+	const [asked, setAsked] = useState(0);
 	const [loadingMessage, setLoadingMessage] = useState("Thinking...");
 	const [response, setResponse] = useState<ChatbotResponse | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -112,7 +141,7 @@ export default function ChatbotInterface() {
 						// Restore the last question and answer if available for this player
 						if (lastThree.length > 0) {
 							const lastConversation = lastThree[lastThree.length - 1];
-							setQuestion(lastConversation.question);
+							if (!matchday) setQuestion(lastConversation.question);
 							setResponse(lastConversation.response);
 							setShowExampleQuestions(false);
 						} else {
@@ -127,7 +156,7 @@ export default function ChatbotInterface() {
 				setShowExampleQuestions(true);
 			}
 		}
-	}, [selectedPlayer]);
+	}, [selectedPlayer, matchday]);
 
 	// Clear answer when player changes
 	useEffect(() => {
@@ -192,6 +221,8 @@ export default function ChatbotInterface() {
 	) => {
 		if (!questionToSubmit.trim() || isLoading) return; // If the question is empty or the chatbot is loading, return
 
+		setAsking(questionToSubmit.trim());
+		setAsked((n) => n + 1);
 		const submissionSource: ChatbotSubmissionSource = opts?.submissionSource ?? "custom";
 
 		// Client-side logging for debugging
@@ -219,11 +250,14 @@ export default function ChatbotInterface() {
 				timestamp: Date.now(),
 				playerContext: selectedPlayer || undefined,
 			};
-			setConversationHistory((prev) => [...prev, newConversation]);
+			setConversationHistory((prev) => [...prev, newConversation].slice(-3));
+			setShowExampleQuestions(false);
+			setQuestion("");
 			return;
 		}
 
-		setQuestion(questionToSubmit); // An example question shows in the box while it is being answered
+		// An example question shows in the box while it is being answered; in a conversation it is already on the page.
+		setQuestion(matchday ? "" : questionToSubmit);
 		setIsLoading(true);
 		setError(null);
 		setResponse(null);
@@ -515,48 +549,139 @@ export default function ChatbotInterface() {
 		await submitQuestion(question);
 	};
 
+	const form = (
+		<form key='ask' onSubmit={handleSubmit} className='space-y-3 md:space-y-4'>
+			<div className='space-y-2'>
+				<label htmlFor="chatbot-input" className='block text-sm font-medium text-dorkinians-yellow'>
+					Ask a Question
+				</label>
+				<div className='flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2'>
+					<Input
+						id="chatbot-input"
+						data-testid="chatbot-input"
+						type='text'
+						maxLength={MAX_QUESTION_LENGTH}
+						value={question}
+						onChange={(e) => setQuestion(e.target.value)}
+						placeholder={matchday && conversationHistory.length > 0 ? "Ask something else..." : "Ask me about player, club or team stats..."}
+						className='w-full border-2 border-dorkinians-yellow focus:border-dorkinians-yellow-dark'
+						size="sm"
+						disabled={isLoading}
+						required
+						onKeyDown={(e) => {
+							// Prevent Enter key submission when input is empty
+							if (e.key === 'Enter' && !question.trim()) {
+								e.preventDefault();
+							}
+						}}
+					/>
+					<Button
+						data-testid="chatbot-submit"
+						type='submit'
+						variant="secondary"
+						size="sm"
+						disabled={!question.trim() || isLoading}
+						iconLeft={!isLoading ? <MagnifyingGlassIcon className='h-5 w-5' /> : undefined}
+						className='w-full md:w-auto'>
+						{isLoading ? "Searching..." : "Search"}
+					</Button>
+				</div>
+			</div>
+		</form>
+	);
+	const modal = (
+		<ExampleQuestionsModal
+			isOpen={showExampleQuestionsModal}
+			onClose={() => setShowExampleQuestionsModal(false)}
+			onSelectQuestion={(question, questionId) => {
+				if (!matchday) scrollToTop();
+				setShowExampleQuestionsModal(false);
+				void submitQuestion(question, { submissionSource: "example" });
+			}}
+		/>
+	);
+	/** Whatever comes with an answer: a way to the page it is about, and any chart or table. */
+	const extras = (response: ChatbotResponse) => (
+		<>
+			{/* Navigation button for full stats question */}
+			{response.answer.includes("Player Stats page") && (
+				<div className='mb-3 md:mb-4 flex justify-center'>
+					<Button
+						variant="secondary"
+						size="md"
+						onClick={() => {
+							trackEvent(UmamiEvents.ChatbotCtaClicked, { cta: "view_player_stats" });
+							setMainPage("stats");
+							setStatsSubPage("player-stats");
+						}}
+						className='w-full md:w-auto'>
+						View Player Stats
+					</Button>
+				</div>
+			)}
+
+			{/* Visualization */}
+			{response.visualization && (
+				<Reveal playKey={`answer:${response.debug?.question ?? ""}:${response.answer}`} className='mo-answer' length={response.visualization?.type === "Table" ? 3600 : 1600}>
+					{
+				response.visualization.type === "NumberCard" ? (
+					<NumberCard 
+						visualization={response.visualization} 
+						metricKey={response.debug?.processingDetails?.questionAnalysis?.metrics?.[0]}
+					/>
+				) :
+				response.visualization.type === "Calendar" ? <Calendar visualization={response.visualization} /> :
+				response.visualization.type === "Table" ? <Table visualization={response.visualization} /> :
+				response.visualization.type === "Chart" ? <Chart visualization={response.visualization} /> :
+				null
+					}
+				</Reveal>
+			)}
+		</>
+	);
+
+	if (matchday) {
+		const latest = conversationHistory[conversationHistory.length - 1];
+		const talking = Boolean(latest) || isLoading;
+		const instead = latest ? insteadOf(latest.response) : [];
+		const ask = (q: string): void => void submitQuestion(q, { submissionSource: "example" });
+		return (
+			<div className='pk-ask max-w-2xl xl:max-w-3xl'>
+				{talking ? (
+					<ChatThread
+						key='thread'
+						asked={asked}
+						waiting={isLoading ? { question: asking, note: <p>{loadingMessage}</p> } : null}
+						turns={conversationHistory.map((c) => {
+							const value = answerHeadline(c.response);
+							// One number on its own is already the biggest thing in the answer.
+							const again = value != null && c.response.visualization?.type === "NumberCard";
+							return { id: c.timestamp, question: c.question, answer: c.response.answer, value, extra: extras(again ? { ...c.response, visualization: undefined } : c.response) };
+						})}
+					/>
+				) : null}
+				{latest && !isLoading ? (
+					<AskNext key='next' title={instead.length > 0 ? "Try one of these instead" : "Ask next"} questions={instead.length > 0 ? instead.slice(0, 3) : nextQuestions(latest.question, conversationHistory.map((c) => c.question))} onAsk={ask} />
+				) : null}
+				{form}
+				{isLoading ? null : (
+					<div key='topics'>
+						<TopicPicker onAsk={(q, card) => (talking ? ask(q) : askFly(card, q, () => ask(q)))} />
+						<div className='mt-4 flex justify-center'>
+							<Button variant='ghost' size='sm' onClick={() => setShowExampleQuestionsModal(true)} data-testid='chatbot-show-more-example-questions' className='house-btn text-yellow-300 underline hover:text-yellow-200'>
+								Show more example questions
+							</Button>
+						</div>
+					</div>
+				)}
+				{modal}
+			</div>
+		);
+	}
 
 	return (
 		<div className='w-full max-w-2xl xl:max-w-3xl'>
-			{/* Question Input */}
-			<form onSubmit={handleSubmit} className='space-y-3 md:space-y-4'>
-				<div className='space-y-2'>
-					<label htmlFor="chatbot-input" className='block text-sm font-medium text-dorkinians-yellow'>
-						Ask a Question
-					</label>
-					<div className='flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2'>
-						<Input
-							id="chatbot-input"
-							data-testid="chatbot-input"
-							type='text'
-							maxLength={MAX_QUESTION_LENGTH}
-							value={question}
-							onChange={(e) => setQuestion(e.target.value)}
-							placeholder='Ask me about player, club or team stats...'
-							className='w-full border-2 border-dorkinians-yellow focus:border-dorkinians-yellow-dark'
-							size="sm"
-							disabled={isLoading}
-							required
-							onKeyDown={(e) => {
-								// Prevent Enter key submission when input is empty
-								if (e.key === 'Enter' && !question.trim()) {
-									e.preventDefault();
-								}
-							}}
-						/>
-						<Button
-							data-testid="chatbot-submit"
-							type='submit'
-							variant="secondary"
-							size="sm"
-							disabled={!question.trim() || isLoading}
-							iconLeft={!isLoading ? <MagnifyingGlassIcon className='h-5 w-5' /> : undefined}
-							className='w-full md:w-auto'>
-							{isLoading ? "Searching..." : "Search"}
-						</Button>
-					</div>
-				</div>
-			</form>
+			{form}
 
 			{/* Response Display */}
 			<div className='mt-3 md:mt-4'>
@@ -605,92 +730,28 @@ export default function ChatbotInterface() {
 							<p className='text-yellow-100 text-sm'>{response.answer}</p>
 						</div>
 
-						{/* Navigation button for full stats question */}
-						{response.answer.includes("Player Stats page") && (
-							<div className='mb-3 md:mb-4 flex justify-center'>
-								<Button
-									variant="secondary"
-									size="md"
-									onClick={() => {
-										trackEvent(UmamiEvents.ChatbotCtaClicked, { cta: "view_player_stats" });
-										setMainPage("stats");
-										setStatsSubPage("player-stats");
-									}}
-									className='w-full md:w-auto'>
-									View Player Stats
-								</Button>
-							</div>
-						)}
-
-						{/* Visualization */}
-						{response.visualization && (
-							<Reveal playKey={`answer:${response.debug?.question ?? ""}:${response.answer}`} className='mo-answer' length={response.visualization?.type === "Table" ? 3600 : 1600}>
-								{
-							response.visualization.type === "NumberCard" ? (
-								<NumberCard 
-									visualization={response.visualization} 
-									metricKey={response.debug?.processingDetails?.questionAnalysis?.metrics?.[0]}
-								/>
-							) :
-							response.visualization.type === "Calendar" ? <Calendar visualization={response.visualization} /> :
-							response.visualization.type === "Table" ? <Table visualization={response.visualization} /> :
-							response.visualization.type === "Chart" ? <Chart visualization={response.visualization} /> :
-							null
-								}
-							</Reveal>
-						)}
+						{extras(response)}
 
 						{/* Suggestions when response indicates failure - appears after visualization */}
-						{response.suggestions && response.suggestions.length > 0 && (() => {
-							// Check if the answer indicates failure
-							const answer = response.answer || "";
-							const answerLower = answer.toLowerCase();
-							const noDataPatterns = [
-								"i couldn't find relevant information",
-								"no data found",
-								"couldn't find any",
-								"no information",
-								"no data",
-								"doesn't exist",
-								"couldn't find any matches",
-								"player not found",
-								"team not found",
-								"database error",
-								"database connection error"
-							];
-							const isFailedAnswer = noDataPatterns.some(pattern => answerLower.includes(pattern));
-							
-							// Only show suggestions if the answer indicates failure
-							if (!isFailedAnswer) {
-								return null;
-							}
-							
-							// Filter out the current question from suggestions (case-insensitive)
-							const currentQuestion = response.debug?.question || "";
-							const filteredSuggestions = response.suggestions.filter(
-								suggestion => suggestion.toLowerCase().trim() !== currentQuestion.toLowerCase().trim()
-							);
-							
-							return filteredSuggestions.length > 0 && (
-								<div className='mb-3 md:mb-4 mt-3 md:mt-4'>
-									<p className='text-white/80 text-sm mb-3'>Try asking one of these instead:</p>
-									<div className='space-y-2'>
-										{filteredSuggestions.map((suggestion, index) => (
-											<button
-												key={index}
-												onClick={() => {
-													setResponse(null);
-													setQuestion(suggestion);
-													void submitQuestion(suggestion, { submissionSource: "custom" });
-												}}
-												className='w-full text-left px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-white text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'>
-												{suggestion}
-											</button>
-										))}
-									</div>
+						{insteadOf(response).length > 0 && (
+							<div className='mb-3 md:mb-4 mt-3 md:mt-4'>
+								<p className='text-white/80 text-sm mb-3'>Try asking one of these instead:</p>
+								<div className='space-y-2'>
+									{insteadOf(response).map((suggestion, index) => (
+										<button
+											key={index}
+											onClick={() => {
+												setResponse(null);
+												setQuestion(suggestion);
+												void submitQuestion(suggestion, { submissionSource: "custom" });
+											}}
+											className='w-full text-left px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-white text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dorkinians-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'>
+											{suggestion}
+										</button>
+									))}
 								</div>
-							);
-						})()}
+							</div>
+						)}
 					</motion.div>
 				)}
 			</AnimatePresence>
@@ -753,15 +814,7 @@ export default function ChatbotInterface() {
 						</div>
 
 						{/* Show past conversations or example questions based on toggle */}
-						{!showExampleQuestions && matchday ? (
-							<ConversationStack
-								onPick={reuseQuestion}
-								chats={conversationHistory
-									.slice(-3)
-									.reverse()
-									.map((conv) => ({ id: conv.timestamp, question: conv.question, answer: conv.response.answer, time: new Date(conv.timestamp).toLocaleTimeString() }))}
-							/>
-						) : !showExampleQuestions ? (
+						{!showExampleQuestions ? (
 							<div 
 								className='space-y-2 md:space-y-3 overflow-y-auto max-h-48 md:max-h-60 pr-2 flex flex-col items-center'
 								style={{ WebkitOverflowScrolling: 'touch' }}>
@@ -785,12 +838,12 @@ export default function ChatbotInterface() {
 									))}
 							</div>
 						) : (
- 							<div data-open={matchday} className='mo-unfolded space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
+							<div className='space-y-2 md:space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-3 pb-4'>
 								{homepageQuestions.map((q, index) => (
 									<motion.div
 										key={q.id}
 										data-testid={`chatbot-example-question-${index}`}
-										initial={matchday ? false : { opacity: 0, x: -20 }}
+										initial={{ opacity: 0, x: -20 }}
 										animate={{ opacity: 1, x: 0 }}
 										transition={{ delay: index * 0.1 }}
 										className={`rounded-lg p-3 md:p-4 cursor-pointer hover:bg-yellow-400/5 transition-colors bg-gradient-to-b from-white/[0.22] to-white/[0.05] active:bg-none active:bg-black`}
@@ -824,16 +877,7 @@ export default function ChatbotInterface() {
 				)}
 			</div>
 
-			{/* Example Questions Modal */}
-			<ExampleQuestionsModal
-				isOpen={showExampleQuestionsModal}
-				onClose={() => setShowExampleQuestionsModal(false)}
-				onSelectQuestion={(question, questionId) => {
-					scrollToTop();
-					setShowExampleQuestionsModal(false);
-					void submitQuestion(question, { submissionSource: "example" });
-				}}
-			/>
+			{modal}
 		</div>
 	);
 }

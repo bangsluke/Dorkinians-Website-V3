@@ -1,11 +1,7 @@
 "use client";
 
-import { PodiumSketch, Sketch } from "@/components/skeletons/Sketches";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useRankClimb } from "@/lib/motion/rankClimb";
-import Reveal from "@/components/motion/Reveal";
-import { MonthPodium } from "@/components/motion/scenes/week";
-import { useFoldedRows } from "@/lib/motion/unfold";
+import PodiumViews from "@/components/totw/PodiumViews";
 import { useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
@@ -112,7 +108,12 @@ function getRankingTableRows(
 	return rows;
 }
 
+/** One podium with three views. Devices that have not taken the update keep the two tables. */
 export default function PlayersOfMonth() {
+	return useMatchday() ? <PodiumViews /> : <RankingTables />;
+}
+
+function RankingTables() {
 	const {
 		cachePOMSeasons,
 		cachePOMMonths,
@@ -405,14 +406,6 @@ export default function PlayersOfMonth() {
 		setShowSeasonSelectedPlayerContext(true);
 	}, [selectedSeason, selectedMonth]);
 
-	const matchday = useMatchday();
-	const monthTableRef = useRef<HTMLTableSectionElement>(null);
-	const seasonTableRef = useRef<HTMLTableSectionElement>(null);
-	const rankIn = (rows: { playerName: string; rank: number | null }[]): number | null =>
-		selectedPlayer ? (rows.find((r) => r.playerName === selectedPlayer)?.rank ?? null) : null;
-	useFoldedRows(monthTableRef, showSelectedPlayerContext);
-	useFoldedRows(seasonTableRef, showSeasonSelectedPlayerContext);
-	useRankClimb(monthTableRef, selectedPlayer && selectedMonth && !loadingMonthRankings ? `${selectedPlayer}:${selectedSeason}:${selectedMonth}` : null, rankIn(monthRows));
 
 	const displayedSeasonRows = useMemo(() => {
 		if (seasonRankings.length === 0) return [];
@@ -425,7 +418,6 @@ export default function PlayersOfMonth() {
 		}
 		return getRankingTableRows(seasonRankings, selectedPlayer);
 	}, [seasonRankings, selectedPlayer, showSeasonSelectedPlayerContext]);
-	useRankClimb(seasonTableRef, selectedPlayer && selectedSeason && !loadingSeasonRankings ? `${selectedPlayer}:${selectedSeason}` : null, rankIn(displayedSeasonRows));
 
 	// Fetch month rankings when season and month are ready (does not depend on selected player)
 	useEffect(() => {
@@ -1113,12 +1105,10 @@ export default function PlayersOfMonth() {
 			!isMonthValidating &&
 			!isMonthValidatingRef.current,
 	);
-	/** With the new look, last month's podium stays up until the next one is known, so the players can change places. */
 	const monthWaiting = !monthSelectionReady || loadingMonthRankings || monthAnswered !== `${selectedSeason}|${selectedMonth}`;
 	const seasonWaiting = Boolean(selectedPlayer) && seasonRankings.length === 0 && seasonAnswered !== selectedSeason;
-	const monthRankingsChanging = matchday && monthRankings.length > 0 && monthWaiting;
 	const shouldShowRankingsSkeleton =
-		appConfig.forceSkeletonView || (monthWaiting && !monthRankingsChanging) || seasonWaiting;
+		appConfig.forceSkeletonView || monthWaiting || seasonWaiting;
 
 	const monthFtpHeading =
 		selectedMonth && selectedSeason ? `${selectedMonth} ${selectedSeason} FTP Ranking` : "FTP Ranking";
@@ -1138,27 +1128,27 @@ export default function PlayersOfMonth() {
 			{/* Loading Skeleton - Show during initial load */}
 			{isInitialLoading && (
 				<>
-					<div className={`flex flex-row justify-center gap-4 w-full ${matchday ? "mb-4" : "mb-6"}`}>
+					<div className='flex flex-row justify-center gap-4 w-full mb-6'>
 						<div className='w-full max-w-[14rem]'>
-							<Skeleton height={matchday ? 44 : 36} width="100%" className="rounded-md" />
+							<Skeleton height={36} width="100%" className="rounded-md" />
 						</div>
 						<div className='w-full max-w-[14rem]'>
-							<Skeleton height={matchday ? 44 : 36} width="100%" className="rounded-md" />
+							<Skeleton height={36} width="100%" className="rounded-md" />
 						</div>
 					</div>
 					<div data-testid="loading-skeleton" className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 						<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 							<div className='min-w-0'>
 								<div className='mb-4'>
-									<Skeleton height={24} width="60%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
+									<Skeleton height={24} width="60%" />
 								</div>
-								<Sketch as={<PodiumSketch />} old={<RankingTableSkeleton />} />
+								<RankingTableSkeleton />
 							</div>
 							<div className='min-w-0'>
 								<div className='mb-4'>
-									<Skeleton height={24} width="55%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
+									<Skeleton height={24} width="55%" />
 								</div>
-								<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
+								<RankingTableSkeleton />
 							</div>
 						</div>
 					</div>
@@ -1255,15 +1245,15 @@ export default function PlayersOfMonth() {
 							<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 								<div className='min-w-0'>
 									<div className='mb-4'>
-										<Skeleton height={24} width="70%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
+										<Skeleton height={24} width="70%" />
 									</div>
-									<Sketch as={<PodiumSketch />} old={<RankingTableSkeleton />} />
+									<RankingTableSkeleton />
 								</div>
 								<div className='min-w-0'>
 									<div className='mb-4'>
-										<Skeleton height={24} width="55%" className={matchday ? "mx-auto lg:mx-0" : undefined} />
+										<Skeleton height={24} width="55%" />
 									</div>
-									<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
+									<RankingTableSkeleton />
 								</div>
 							</div>
 						</div>
@@ -1272,7 +1262,7 @@ export default function PlayersOfMonth() {
 					<div className='bg-white/10 backdrop-blur-sm rounded-lg p-2 md:p-4'>
 						<div className='lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start space-y-10 lg:space-y-0'>
 							{/* Month FTP — first on mobile, left on desktop */}
-							<div className={`min-w-0 transition-opacity ${monthRankingsChanging ? "opacity-60" : ""}`} aria-busy={monthRankingsChanging} data-testid='players-of-month-month-column'>
+							<div className='min-w-0' data-testid='players-of-month-month-column'>
 								<div className='mb-4'>
 									<h2
 										data-testid='players-of-month-month-heading'
@@ -1291,8 +1281,7 @@ export default function PlayersOfMonth() {
 									</div>
 								) : (
 									<>
-										{matchday ? <MonthPodium top={monthRankings.slice(0, 3)} /> : null}
-										<Reveal playKey={`podium-rows:${monthRankings.map((r) => `${r.playerName}${r.score}`).join()}`} className='sc-podium-rows overflow-x-auto'>
+										<div className='overflow-x-auto'>
 											<table className='w-full text-white'>
 												<thead>
 													<tr className='border-b-2 border-dorkinians-yellow'>
@@ -1301,7 +1290,7 @@ export default function PlayersOfMonth() {
 														<th className='w-[8.33%] text-right py-2 px-2 text-xs md:text-sm whitespace-nowrap'>FTP Points</th>
 													</tr>
 												</thead>
-												<tbody ref={monthTableRef}>
+												<tbody>
 													{monthRows.map((row, index) => {
 														if ("isDots" in row && row.isDots) {
 															return (
@@ -1326,7 +1315,6 @@ export default function PlayersOfMonth() {
 														return (
 															<React.Fragment key={row.playerName}>
 																<tr
-																	data-rank-row={isSelected ? "me" : ""}
 																	className={`cursor-pointer transition-colors ${isLastRow ? "" : "border-b border-green-500"} ${isSelected ? "bg-yellow-400/20 hover:bg-dorkinians-yellow/30" : "hover:bg-gray-800"}`}
 																	style={
 																		isSelected
@@ -1348,7 +1336,7 @@ export default function PlayersOfMonth() {
 																>
 																	<td colSpan={3} className='p-0 relative'>
 																		<div className='flex flex-col'>
-																			<div className='pom-line flex items-center py-2 px-2'>
+																			<div className='flex items-center py-2 px-2'>
 																				<div className='w-1/12 text-base md:text-lg'>{row.rank}</div>
 																				<div className='flex-1 text-base md:text-lg'>{row.playerName}</div>
 																				<div className='w-1/12 text-center text-base md:text-lg font-bold'>
@@ -1391,7 +1379,7 @@ export default function PlayersOfMonth() {
 																				</div>
 																			)}
 																			{!isExpanded && (
-																				<div className='pom-chev absolute bottom-1 left-2'>
+																				<div className='absolute bottom-1 left-2'>
 																					<ChevronDownIcon className='h-4 w-4 text-yellow-300' />
 																				</div>
 																			)}
@@ -1413,7 +1401,7 @@ export default function PlayersOfMonth() {
 													})}
 												</tbody>
 											</table>
-										</Reveal>
+										</div>
 										{selectedPlayer && monthRankings.length > 5 && (
 											<button
 												type='button'
@@ -1439,7 +1427,7 @@ export default function PlayersOfMonth() {
 								{selectedPlayer ? (
 									<>
 										{loadingSeasonRankings ? (
-											<Sketch as={<PodiumSketch podium={false} />} old={<RankingTableSkeleton />} />
+											<RankingTableSkeleton />
 										) : seasonRankings.length > 0 ? (
 											(() => {
 												const selectedInSeason = seasonRankings.findIndex((p) => p.playerName === selectedPlayer) !== -1;
@@ -1463,7 +1451,7 @@ export default function PlayersOfMonth() {
 																	<th className='w-[8.33%] text-right py-2 px-2 text-xs md:text-sm whitespace-nowrap'>FTP Points</th>
 																</tr>
 															</thead>
-															<tbody ref={seasonTableRef}>
+															<tbody>
 																{displayedSeasonRows.map((row, index) => {
 																	if ("isDots" in row && row.isDots) {
 																		return (
@@ -1489,7 +1477,6 @@ export default function PlayersOfMonth() {
 																	return (
 																		<React.Fragment key={`${row.playerName}-${row.rank}`}>
 																			<tr
-																				data-rank-row={row.isSelected ? "me" : ""}
 																				className={`cursor-pointer transition-colors ${isLastRow ? "" : "border-b border-green-500"} ${row.isSelected ? "bg-yellow-400/20 hover:bg-dorkinians-yellow/30" : "hover:bg-gray-800"}`}
 																				style={
 																					row.isSelected
@@ -1510,7 +1497,7 @@ export default function PlayersOfMonth() {
 																				}}>
 																				<td colSpan={3} className='p-0 relative'>
 																					<div className='flex flex-col'>
-																						<div className='pom-line flex items-center py-2 px-2'>
+																						<div className='flex items-center py-2 px-2'>
 																							<div className='w-1/12 text-base md:text-lg'>{row.rank}</div>
 																							<div className='flex-1 text-base md:text-lg'>{row.playerName}</div>
 																							<div className='w-1/12 text-center text-base md:text-lg font-bold'>
@@ -1549,7 +1536,7 @@ export default function PlayersOfMonth() {
 																							</div>
 																						)}
 																						{!isExpanded && (
-																							<div className='pom-chev absolute bottom-1 left-2'>
+																							<div className='absolute bottom-1 left-2'>
 																								<ChevronDownIcon className='h-4 w-4 text-yellow-300' />
 																							</div>
 																						)}

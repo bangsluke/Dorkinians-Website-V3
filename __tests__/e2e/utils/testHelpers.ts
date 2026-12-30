@@ -478,11 +478,17 @@ export async function selectPlayer(page: Page, playerName: string) {
 	// Wait for component to be ready (players might be loading)
 	await page.waitForTimeout(800);
 	
+	// The new home page has its search box out already, with nothing to open first.
+	const facePicker = page.getByTestId('face-picker');
+	const boxIsOut = await facePicker.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+
 	// 1. Open the dropdown - try test ID first, then fall back to role
 	let button = page.getByTestId('player-selection-button').first();
-	const buttonExists = await button.isVisible({ timeout: 5000 }).catch(() => false);
+	const buttonExists = !boxIsOut && (await button.isVisible({ timeout: 5000 }).catch(() => false));
 	
-	if (buttonExists) {
+	if (boxIsOut) {
+		// Nothing to open.
+	} else if (buttonExists) {
 		// The button can briefly detach/re-mount on mobile when entering stats routes.
 		// Retry a couple times, re-querying the locator each attempt.
 		for (let attempt = 0; attempt < 3; attempt++) {
@@ -531,7 +537,7 @@ export async function selectPlayer(page: Page, playerName: string) {
 	const optionsContainer = page.locator('[role="listbox"]').or(page.locator('ul[class*="dark-dropdown"]')).first();
 	// Best-effort: on some transitions, the container may not match reliably on mobile.
 	// The next step already falls back to the input placeholder selector.
-	await optionsContainer.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+	if (!boxIsOut) await optionsContainer.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
 	// 2. Wait for the search input to appear (Headless UI may use Portal or conditional rendering)
 	let searchInput;
@@ -731,6 +737,9 @@ export async function setupPlayerStatsPage(page: Page, playerName: string) {
 export async function waitForChatbot(page: Page) {
 	// Ensure the player selection has finished first (prevents racing with player/chatbot transitions)
 	await waitForElement(page, '[data-testid="home-edit-player-button"]', { timeout: 20000 });
+	// A player from an earlier visit is welcomed back first, with the questions one tap away.
+	const ask = page.getByTestId('welcome-ask');
+	if (await ask.isVisible().catch(() => false)) await ask.click();
 	
 	const viewport = page.viewportSize();
 	const isMobile = viewport !== null && viewport.width < 768;

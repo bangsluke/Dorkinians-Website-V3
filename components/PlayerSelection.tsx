@@ -1,11 +1,12 @@
 "use client";
 
-import { ListSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { FacePicker } from "@/components/motion/scenes/choose";
+import { useMatchday } from "@/lib/motion/preference";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import PenOnPaperIcon from "@/components/icons/PenOnPaperIcon";
 import { HoverTooltip } from "@/components/ui/Tooltip";
@@ -17,14 +18,17 @@ interface Player {
 }
 
 interface PlayerSelectionProps {
-	onPlayerSelect: (playerName: string) => void;
+	onPlayerSelect: (playerName: string, source?: "picker" | "recent") => void;
 	onEditClick: () => void;
 	onClearPlayer: () => void;
 	selectedPlayer: string | null;
 	isEditMode: boolean;
+	/** Players this device has looked at before, latest first. */
+	recentPlayers?: string[];
 }
 
-export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPlayer, selectedPlayer, isEditMode }: PlayerSelectionProps) {
+export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPlayer, selectedPlayer, isEditMode, recentPlayers = [] }: PlayerSelectionProps) {
+	const matchday = useMatchday();
 	const [localSelectedPlayer, setLocalSelectedPlayer] = useState(selectedPlayer || "");
 	const [isSubmitted, setIsSubmitted] = useState(!!selectedPlayer && !isEditMode);
 	const [query, setQuery] = useState("");
@@ -141,6 +145,10 @@ export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPl
 		}, 100);
 	};
 
+	if (matchday && (isEditMode || !selectedPlayer || !isSubmitted)) {
+		return <FacePicker recent={recentPlayers} players={allPlayers} loading={!playersLoaded} onPick={onPlayerSelect} />;
+	}
+
 	// If we're in edit mode, show the selection form
 	if (isEditMode) {
 		return (
@@ -203,7 +211,7 @@ export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPl
 											className='dark-input w-full text-sm'
 										/>
 									</div>
-									{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
+									{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
 									{playersLoaded && query.length < 3 && (
 										<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 									)}
@@ -326,7 +334,7 @@ export default function PlayerSelection({ onPlayerSelect, onEditClick, onClearPl
 										className='dark-input w-full text-sm'
 									/>
 								</div>
-								{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
+								{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
 								{playersLoaded && query.length < 3 && (
 									<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 								)}

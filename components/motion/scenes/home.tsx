@@ -3,47 +3,8 @@
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useEffect } from "react";
-import Reveal, { useOnReveal } from "@/components/motion/Reveal";
 import { step } from "@/components/motion/scenes/shared";
 import { fireSparks } from "@/lib/motion/particles";
-
-/* ---------- Previous conversations: a stack that fans out ---------- */
-
-export type PastChat = { id: string | number; question: string; answer: string; time: string };
-
-function FanOut() {
-	const ref = useRef<HTMLSpanElement>(null);
-	useOnReveal(() => {
-		const cards = Array.from(ref.current?.parentElement?.querySelectorAll<HTMLElement>(":scope > button") ?? []);
-		const top = cards[0]?.offsetTop ?? 0;
-		const runs = cards.slice(1).map((c, k) => {
-			const i = k + 1;
-			return c.animate([{ transform: `translateY(${top - c.offsetTop + i * 12}px) scale(${1 - i * 0.05})` }, { transform: "none" }], {
-				duration: 700,
-				delay: 450 + i * 90,
-				easing: "cubic-bezier(.3,1.25,.5,1)",
-				fill: "backwards",
-			});
-		});
-		return () => runs.forEach((r) => r.cancel());
-	});
-	return <span ref={ref} hidden />;
-}
-
-export function ConversationStack({ chats, onPick }: { chats: PastChat[]; onPick: (question: string) => void }) {
-	return (
-		<Reveal playKey={`chats:${chats[0]?.id}`} length={1600} className='sc-chats'>
-			<FanOut />
-			{chats.map((c, i) => (
-				<button key={c.id} type='button' style={{ zIndex: 9 - i }} onClick={() => onPick(c.question)}>
-					<span className='sc-chat-q'>{c.question}</span>
-					<span className='sc-chat-a'>{c.answer}</span>
-					<time>{c.time}</time>
-				</button>
-			))}
-		</Reveal>
-	);
-}
 
 /* ---------- The app landing on a home screen ---------- */
 
@@ -94,20 +55,5 @@ export function InstallLanding({ onDone }: { onDone: () => void }) {
 			</span>
 		</button>,
 		document.body,
-	);
-}
-
-/* ---------- Badge progress ring ---------- */
-
-const RING: Record<string, string> = { bronze: "#cd7f32", silver: "#c0c8cc", gold: "#e8c547", diamond: "#9be8ff" };
-
-/** How far along the current tier is; a full ring when there is nothing left to earn. */
-export function BadgeRing({ progress, tier, index }: { progress: number; tier: string; index: number }) {
-	const p = Math.min(1, Math.max(0, progress));
-	return (
-		<svg className='sc-ring' viewBox='0 0 80 80' aria-hidden='true' style={step(index)}>
-			<circle cx='40' cy='40' r='35' fill='rgba(0,0,0,.35)' stroke='rgba(255,255,255,.16)' strokeWidth='7' />
-			{p > 0 ? <circle className='sc-ring-fill' cx='40' cy='40' r='35' fill='none' stroke={RING[tier.toLowerCase()] ?? RING.bronze} strokeWidth='7' strokeLinecap='round' pathLength={100} strokeDasharray={`${p * 100} 200`} transform='rotate(-90 40 40)' /> : null}
-		</svg>
 	);
 }

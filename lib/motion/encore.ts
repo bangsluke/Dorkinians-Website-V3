@@ -64,7 +64,7 @@ const SMALL: [selector: string, move: Move][] = [
 	['[data-mo="done"] .sc-stamp', wobble],
 	['[data-mo="done"] .sc-steps-face', hop],
 	['[data-mo="done"] .sc-impact-delta', glint],
-	['[data-mo="done"] .sc-ring-wrap', glow],
+	['[data-mo="done"] .mo-badge-dot', glow],
 	['.mo-cabinet[data-mo="done"] .mo-trophy', wobble],
 ];
 const FIRST = 7000;

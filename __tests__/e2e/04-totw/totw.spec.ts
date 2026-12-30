@@ -14,22 +14,6 @@ const DEFAULT_PLAYER = process.env.E2E_PLAYER_NAME || "Luke Bangs";
 // (known flaky UI/data). Desktop tests still skip when selectors or API data are insufficient.
 
 function getListboxButton(page: import("@playwright/test").Page, buttonTestId: string) {
-	if (buttonTestId === "players-of-month-season-selector") {
-		return page
-			.getByTestId(buttonTestId)
-			.or(page.getByRole("button", { name: /Select season|\d{4}\/\d{2}/i }).first());
-	}
-	if (buttonTestId === "players-of-month-month-selector") {
-		return page
-			.getByTestId(buttonTestId)
-			.or(
-				page
-					.getByRole("button", {
-						name: /Select month|January|February|March|April|May|June|July|August|September|October|November|December/i,
-					})
-					.first(),
-			);
-	}
 	return page.getByTestId(buttonTestId);
 }
 
@@ -82,17 +66,6 @@ async function openListboxAndPickSecondOption(page: import("@playwright/test").P
 	}
 	await page.keyboard.press("Escape");
 	return false;
-}
-
-// True when PoM table header is visible, or loading skeleton cleared without an obvious API error banner.
-async function hasPlayersOfMonthDataReady(page: import("@playwright/test").Page): Promise<boolean> {
-	if (await page.getByRole("columnheader", { name: /Player Name/i }).first().isVisible({ timeout: 2500 }).catch(() => false)) {
-		return true;
-	}
-	const hasApiError = await page.getByText(/Failed to load|Error fetching|Internal Server Error/i).first().isVisible({ timeout: 1500 }).catch(() => false);
-	if (hasApiError) return false;
-	const stillSkeleton = await page.locator(".react-loading-skeleton, .chalk").first().isVisible({ timeout: 2000 }).catch(() => false);
-	return !stillSkeleton;
 }
 
 test.describe("TOTW Page Tests", () => {
@@ -243,131 +216,48 @@ test.describe("TOTW Page Tests", () => {
 		await expect(page.locator("main table").first()).toBeVisible({ timeout: 15000 });
 	});
 
-	test("4.9. should let the user change the season and month on the Players of the Month page", async ({ page }, testInfo) => {
-		const mobile = isMobileProject(testInfo);
+	/** Opens Players of the Month and waits for its podium. False when the month has too little data to show one. */
+	const openPodium = async (page: import("@playwright/test").Page, mobile: boolean): Promise<boolean> => {
 		await navigateToMainPage(page, "totw");
 		await goToTOTWSubPage(page, "players-of-month");
-		if (!(await page.getByRole("heading", { name: "Players of the Month" }).isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "Players of the Month page did not become ready.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 20000 : 45000);
-		if (!(await openListboxAndPickSecondOption(page, "players-of-month-season-selector"))) {
-			test.skip(true, "PoM season listbox missing or fewer than two options - cannot change season.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 20000 : 45000);
-		if (!(await openListboxAndPickSecondOption(page, "players-of-month-month-selector"))) {
-			test.skip(true, "PoM month listbox missing or fewer than two options - cannot change month.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 15000 : 30000);
-		await expect(getListboxButton(page, "players-of-month-season-selector").first()).toBeVisible();
-	});
-
-	test("4.10. should display the Players of the Month for the selected season and month", async ({ page }, testInfo) => {
-		const mobile = isMobileProject(testInfo);
-		if (mobile) {
-			test.setTimeout(120000);
-		}
-		await navigateToMainPage(page, "totw");
-		await goToTOTWSubPage(page, "players-of-month");
-		if (!(await page.getByRole("heading", { name: "Players of the Month" }).isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "Players of the Month page did not become ready.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 20000 : 60000);
-		// Also treat Headless/react skeleton glyphs as not-ready (testid may already be gone while content is still skeleton).
-		if (await page.locator(".react-loading-skeleton, .chalk").first().isVisible({ timeout: 1500 }).catch(() => false)) {
-			test.skip(true, "PoM still showing loading skeleton after wait - soft-skip.");
-			return;
-		}
-		const emptyMsg = page.getByText(/No rankings available for/i);
-		const monthHeading = page.getByTestId("players-of-month-month-heading");
-		await monthHeading.waitFor({ state: "visible", timeout: mobile ? 10000 : 20000 }).catch(() => {});
-		if (await emptyMsg.isVisible({ timeout: 3000 }).catch(() => false)) {
-			await expect(emptyMsg).toBeVisible();
-			return;
-		}
-		if (!(await hasPlayersOfMonthDataReady(page))) {
-			test.skip(true, "PoM table not ready (skeleton, API error, or empty) - skipping row assertion.");
-			return;
-		}
-		const table = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Player Name" }) }).first();
-		const firstRow = table.locator("tbody tr").first();
-		const rowTimeout = mobile ? 8000 : 25000;
-		if (!(await firstRow.isVisible({ timeout: rowTimeout }).catch(() => false))) {
-			test.skip(true, "PoM first data row not visible - table empty or slow.");
-			return;
-		}
-		await expect(firstRow).toBeVisible({ timeout: 10000 });
-	});
-
-	test("4.11. clicking a player row on the Players of the Month page should expand detailed stats", async ({ page }, testInfo) => {
-		const mobile = isMobileProject(testInfo);
-		await navigateToMainPage(page, "totw");
-		await goToTOTWSubPage(page, "players-of-month");
-		if (!(await page.getByRole("heading", { name: "Players of the Month" }).isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "Players of the Month page did not become ready.");
-			return;
-		}
 		await waitForTotwSkeletonsGone(page, mobile ? 25000 : 60000);
-		const table = page
-			.locator("table")
-			.filter({ has: page.getByRole("columnheader", { name: "Player Name" }) })
-			.filter({ has: page.getByRole("columnheader", { name: "FTP Points" }) })
-			.first();
-		const row = table.locator("tbody tr").first();
-		if (!(await row.isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "PoM table has no visible row - cannot test row expand.");
-			return;
-		}
-		await row.click({ timeout: 10000 });
-		await expect(page.getByText("Monthly Total").or(page.getByText("Appearances")).first()).toBeVisible({ timeout: 20000 });
+		return page.getByTestId("podium-1").waitFor({ state: "visible", timeout: 20000 }).then(() => true, () => false);
+	};
+
+	test("4.9. should step back a month on the Players of the Month page", async ({ page }, testInfo) => {
+		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		const heading = page.getByTestId("players-of-month-month-heading");
+		const before = (await heading.textContent()) ?? "";
+		await page.getByRole("button", { name: "Earlier month" }).click();
+		await expect(heading).not.toHaveText(before, { timeout: 20000 });
+		await expect(page.getByRole("button", { name: "Later month" })).toBeEnabled({ timeout: 20000 });
 	});
 
-	test("4.12. with a globally selected player, that player should be highlighted in both This Month and This Season FTP ranking tables when present", async ({
-		page,
-	}, testInfo) => {
-		const mobile = isMobileProject(testInfo);
+	test("4.10. should show the season so far and the winners of past seasons", async ({ page }, testInfo) => {
+		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		await page.getByRole("button", { name: "Season", exact: true }).click();
+		await expect(page.getByText(/^\d{4}\/\d{2} so far$/)).toBeVisible({ timeout: 20000 });
+		await page.getByRole("button", { name: "Past", exact: true }).click();
+		await expect(page.getByTestId("pom-champion")).toBeVisible({ timeout: 30000 });
+	});
+
+	test("4.11. tapping someone on the podium should show where their points came from", async ({ page }, testInfo) => {
+		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		const second = page.getByTestId("podium-2");
+		await second.click();
+		await expect(second).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByTestId("pom-how")).toContainText(/^How .+ got \d+$/);
+		await expect(page.getByTestId("points-from").first()).toBeVisible({ timeout: 20000 });
+	});
+
+	test("4.12. the chosen player's row should be picked out, once", async ({ page }, testInfo) => {
 		await page.goto("/", { waitUntil: "domcontentloaded" });
 		await selectPlayer(page, DEFAULT_PLAYER);
-		await navigateToMainPage(page, "totw");
-		await goToTOTWSubPage(page, "players-of-month");
-		if (!(await page.getByRole("heading", { name: "Players of the Month" }).isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "Players of the Month page did not become ready.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 25000 : 60000);
-		const noMonth = page.getByText(new RegExp(`${DEFAULT_PLAYER} has no fantasy points`, "i"));
-		if (await noMonth.isVisible({ timeout: 5000 }).catch(() => false)) {
-			test.skip(true, "Selected player has no fantasy points this month - skipping FTP highlight test.");
-			return;
-		}
-		const monthSection = page.getByTestId("players-of-month-month-column");
-		const seasonSection = page.getByTestId("players-of-month-season-column");
-		if (!(await monthSection.isVisible({ timeout: 8000 }).catch(() => false))) {
-			test.skip(true, "Month FTP column not visible - skipping.");
-			return;
-		}
-		if (!(await seasonSection.isVisible({ timeout: 8000 }).catch(() => false))) {
-			test.skip(true, "Season FTP column not visible - skipping.");
-			return;
-		}
-		const monthRow = monthSection.locator("tr", { hasText: DEFAULT_PLAYER }).first();
-		const seasonRow = seasonSection.locator("tr", { hasText: DEFAULT_PLAYER }).first();
-		if (!(await monthRow.isVisible({ timeout: 12000 }).catch(() => false)) || !(await seasonRow.isVisible({ timeout: 12000 }).catch(() => false))) {
-			test.skip(true, "Selected player not present in both FTP ranking tables.");
-			return;
-		}
-		await expect(monthRow).toHaveClass(/bg-yellow-400\/20/);
-		await expect(seasonRow).toHaveClass(/bg-yellow-400\/20/);
-
-		// Selected player should only appear once per ranking table.
-		const monthSelectedRows = monthSection.locator("tbody tr", { hasText: DEFAULT_PLAYER });
-		const seasonSelectedRows = seasonSection.locator("tbody tr", { hasText: DEFAULT_PLAYER });
-		await expect(monthSelectedRows).toHaveCount(1);
-		await expect(seasonSelectedRows).toHaveCount(1);
+		test.skip(!(await openPodium(page, isMobileProject(testInfo))), "No podium for the latest month.");
+		const row = page.getByTestId("pom-ranks").locator("li", { hasText: DEFAULT_PLAYER });
+		test.skip((await row.count()) === 0, "Chosen player is on the podium, or did not play this month.");
+		await expect(row).toHaveCount(1);
+		await expect(row).toHaveAttribute("data-rank-row", "me");
 	});
 
 	test("4.12b. players-of-month rankings should transition from skeleton to populated or empty state without a blank gap", async ({ page }, testInfo) => {
@@ -395,51 +285,12 @@ test.describe("TOTW Page Tests", () => {
 
 		const monthHeading = page.getByTestId("players-of-month-month-heading");
 		const emptyState = page.getByText(/No rankings available for/i);
-		const tableReady = await page.getByRole("columnheader", { name: /Player Name/i }).first().isVisible({ timeout: 8000 }).catch(() => false);
+		const tableReady = await page.getByTestId("podium-1").isVisible({ timeout: 8000 }).catch(() => false);
 		const monthHeadingVisible = await monthHeading.isVisible({ timeout: 5000 }).catch(() => false);
 		const emptyStateVisible = await emptyState.isVisible({ timeout: 5000 }).catch(() => false);
 
 		if (!(monthHeadingVisible || emptyStateVisible || tableReady)) {
 			test.skip(true, "PoM rankings did not reach a terminal heading/table/empty state after skeleton.");
-			return;
-		}
-	});
-
-	test("4.13. rank 1 in This Month FTP Ranking should also appear in This Season FTP Ranking when both tables have data", async ({ page }, testInfo) => {
-		const mobile = isMobileProject(testInfo);
-		await navigateToMainPage(page, "totw");
-		await goToTOTWSubPage(page, "players-of-month");
-		if (!(await page.getByRole("heading", { name: "Players of the Month" }).isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, "Players of the Month page did not become ready.");
-			return;
-		}
-		await waitForTotwSkeletonsGone(page, mobile ? 25000 : 60000);
-		const monthSection = page.getByTestId("players-of-month-month-column");
-		const monthTable = monthSection.locator("table").first();
-		if (!(await monthTable.isVisible({ timeout: 12000 }).catch(() => false))) {
-			test.skip(true, "Month FTP ranking table not visible - skipping rank-1 cross-check.");
-			return;
-		}
-		const rank1Row = monthTable.locator("tbody tr").filter({ hasNotText: "..." }).filter({ hasNotText: /^$/ }).first();
-		if (!(await rank1Row.isVisible({ timeout: 5000 }).catch(() => false))) {
-			test.skip(true, "No rank-1 row visible in month FTP table - skipping.");
-			return;
-		}
-		let topName = "";
-		try {
-			topName = (await rank1Row.locator("td").nth(1).innerText({ timeout: 8000 })).trim();
-		} catch {
-			test.skip(true, "Could not read player name from month FTP rank-1 row - skipping.");
-			return;
-		}
-		if (topName.length < 2) {
-			test.skip(true, "Could not read player name from month FTP rank-1 row - skipping.");
-			return;
-		}
-		const seasonSection = page.getByTestId("players-of-month-season-column");
-		const seasonCell = seasonSection.getByRole("cell", { name: topName });
-		if (!(await seasonCell.isVisible({ timeout: 15000 }).catch(() => false))) {
-			test.skip(true, `Rank-1 month player "${topName}" not found in season FTP table.`);
 			return;
 		}
 	});

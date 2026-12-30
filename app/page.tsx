@@ -74,31 +74,19 @@ import PlayerPhoto from "@/components/ui/PlayerPhoto";
 import CrestForgeOpener from "@/components/motion/CrestForgeOpener";
 import PullToRefresh from "@/components/motion/PullToRefresh";
 import SinceLastVisit from "@/components/motion/SinceLastVisit";
+import { WelcomeBack } from "@/components/motion/scenes/choose";
+import { getStatValue } from "@/lib/stats/compareScore";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
+import { EMPTY_RECENT_PLAYERS, readRecentPlayers, RECENT_PLAYERS_KEY } from "@/lib/utils/recentPlayers";
 import { clearPlayerStatsBootstrapCache } from "@/lib/utils/playerStatsBootstrapCache";
 
-const RECENT_PLAYERS_KEY = "dorkinians-recent-players";
 const recentPlayersListeners = new Set<() => void>();
-/** Stable empty snapshot — useSyncExternalStore requires getServerSnapshot to return a cached reference. */
-const EMPTY_RECENT_PLAYERS: string[] = [];
 
 function subscribeRecentPlayers(onStoreChange: () => void) {
 	recentPlayersListeners.add(onStoreChange);
 	return () => {
 		recentPlayersListeners.delete(onStoreChange);
 	};
-}
-
-function readRecentPlayers(): string[] {
-	if (typeof window === "undefined") return EMPTY_RECENT_PLAYERS;
-	try {
-		const saved = localStorage.getItem(RECENT_PLAYERS_KEY);
-		if (!saved) return EMPTY_RECENT_PLAYERS;
-		const players = JSON.parse(saved);
-		return Array.isArray(players) ? players : EMPTY_RECENT_PLAYERS;
-	} catch {
-		return EMPTY_RECENT_PLAYERS;
-	}
 }
 
 let recentPlayersSnapshot: string[] = EMPTY_RECENT_PLAYERS;
@@ -119,7 +107,6 @@ function getRecentPlayersServerSnapshot(): string[] {
 	return EMPTY_RECENT_PLAYERS;
 }
 
-/** The chosen player's name. A name picked from the list flies up and lands here. */
 /** A player who was just picked is announced: a yellow bar sweeps across and leaves the name behind it. */
 function PlayerHeading({ name, announce }: { name: string; announce: boolean }) {
 	return (
@@ -139,6 +126,9 @@ function writeRecentPlayers(players: string[]) {
 	}
 }
 
+/** Someone is welcomed back once each time the app is opened, not every time they come to this page. */
+let welcomed = false;
+
 export default function HomePage() {
 	const {
 		currentMainPage,
@@ -156,6 +146,7 @@ export default function HomePage() {
 		isFilterSidebarOpen,
 		isAllGamesModalOpen,
 		loadFilterData,
+		cachedPlayerData,
 	} = useNavigationStore();
 	const router = useAppRouter();
 
@@ -175,6 +166,12 @@ export default function HomePage() {
 	const motionOn = useMotionOn(); // the picked name is announced on its own, so the old one gets out of the way
 	const matchday = useMatchday();
 	const [pickedPlayer, setPickedPlayer] = useState<string | null>(null);
+	const [welcoming, setWelcoming] = useState(() => !welcomed);
+	// Going anywhere else first means the moment has gone.
+	if (welcoming && currentMainPage !== "home") setWelcoming(false);
+	useEffect(() => {
+		if (!welcoming) welcomed = true;
+	}, [welcoming]);
 	/** Bumped by pull to refresh: remounts the page so it loads its data again. */
 	const [refreshCount, setRefreshCount] = useState(0);
 	const contentRef = useRef<HTMLDivElement>(null);
@@ -187,6 +184,8 @@ export default function HomePage() {
 		!!selectedPlayer &&
 		!isEditMode &&
 		chatbotRevealReady;
+	/** A player chosen on an earlier visit is greeted first, with the questions one tap away. */
+	const welcomeBack = matchday && welcoming && showChatbot;
 
 	// Register cold-start toast callbacks with the page-level toast stack (once per mount).
 	useEffect(() => {
@@ -272,6 +271,7 @@ export default function HomePage() {
 
 	const handlePlayerSelect = (playerName: string, source: "picker" | "recent" = "picker") => {
 		setPickedPlayer(playerName);
+		setWelcoming(false);
 		// Announced once: coming back to this page later shows them as they are.
 		clearTimeout(announced.current);
 		announced.current = setTimeout(() => setPickedPlayer(null), 3000);
@@ -294,6 +294,7 @@ export default function HomePage() {
 	};
 
 	const handleEditClick = () => {
+		setWelcoming(false);
 		enterEditMode();
 	};
 
@@ -368,13 +369,14 @@ export default function HomePage() {
 											onClearPlayer={handleClearPlayer}
 											selectedPlayer={selectedPlayer}
 											isEditMode={isEditMode}
+											recentPlayers={recentPlayers}
 										/>
 									</motion.div>
 								)}
 							</AnimatePresence>
 
 							{/* Recently Selected Players */}
-							{!isPlayerSelected && recentPlayers.length > 0 && (
+							{!matchday && !isPlayerSelected && recentPlayers.length > 0 && (
 								<motion.div
 									initial={{ opacity: 0, y: 20 }}
 									animate={{ opacity: 1, y: 0 }}
@@ -399,7 +401,23 @@ export default function HomePage() {
 
 							{/* Player Name Display when chatbot is visible and not in edit mode */}
 							<AnimatePresence mode='wait'>
-								{showChatbot && !isEditMode && selectedPlayer && (
+								{/* Waits for the opening to finish, so its arrival is seen. */}
+								{welcomeBack && selectedPlayer ? !openerDone ? null : (
+									<motion.div key='welcome-back' initial={false} exit={{ opacity: 0, y: -20, transition: { duration: motionOn ? 0.2 : 0 } }} className='pb-4'>
+										<WelcomeBack
+											name={selectedPlayer}
+											figures={
+												cachedPlayerData?.playerData
+													? { games: getStatValue(cachedPlayerData.playerData, "APP"), goals: getStatValue(cachedPlayerData.playerData, "AllGSC"), assists: getStatValue(cachedPlayerData.playerData, "A") }
+													: null
+											}
+											onStats={() => setMainPage("stats")}
+											onAsk={() => setWelcoming(false)}
+											onChange={handleEditClick}>
+											<SinceLastVisit playerName={selectedPlayer} />
+										</WelcomeBack>
+									</motion.div>
+								) : showChatbot && !isEditMode && selectedPlayer ? (
 									<motion.div
 										key='player-name-display'
 										initial={{ opacity: 0, y: 20 }}
@@ -434,13 +452,13 @@ export default function HomePage() {
 										/>
 										<SinceLastVisit playerName={selectedPlayer} />
 									</motion.div>
-								)}
+								) : null}
 							</AnimatePresence>
 						</div>
 
 						{/* Chatbot Interface - Positioned at top below player name */}
 						<AnimatePresence mode='wait'>
-							{showChatbot && (
+							{showChatbot && !welcomeBack && (
 								<motion.div
 									key='chatbot'
 									initial={{ opacity: 0, y: 20 }}

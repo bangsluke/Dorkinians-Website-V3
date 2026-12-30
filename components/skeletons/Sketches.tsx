@@ -408,19 +408,17 @@ export function ClubStatsSketch() {
 	);
 }
 
+/** What comes under the two players: which view, then a bar for every stat. */
 export function CompareSketch() {
 	return (
-		<div className='mx-auto w-full md:max-w-4xl'>
-			<div className='relative mb-4 grid h-16 grid-cols-2 items-center justify-items-center overflow-hidden rounded-xl bg-white/10'>
-				<Bone height={16} width={88} />
-				<Bone height={16} width={78} />
-				<Bone circle height={40} width={40} containerClassName='absolute left-1/2 top-3 -translate-x-1/2' />
-			</div>
-			<Bone height={44} width={184} className='mx-auto mb-5' />
-			<h3 className='mb-4 text-sm font-semibold text-white md:text-base'>Radar Comparison</h3>
-			<Bone height={36} width={176} className='mx-auto mb-4' />
-			<Bone height={14} width={188} className='mx-auto mb-3' />
-			<RadarArt />
+		<div className='mx-auto w-full' data-testid='compare-sketch'>
+			<Bone height={50} className='mx-auto mb-4 max-w-[420px]' />
+			{times(6, (i) => (
+				<div key={i} className='border-b border-white/10 pb-2.5 pt-2'>
+					<Bone height={14} width={i % 2 ? 118 : 92} className='mx-auto mb-2.5' />
+					<Bone height={34} />
+				</div>
+			))}
 		</div>
 	);
 }
@@ -429,22 +427,37 @@ export function CompareSketch() {
 
 export const StarManArt = () => <Art d={art.starMan()} w={176} h={240} className='w-[176px]' />;
 
-export function PodiumSketch({ podium = true }: { podium?: boolean }) {
+/** A bar for each thing the points came from. */
+export const PointsSketch = ({ count = 5 }: { count?: number }) => (
+	<div className='grid gap-[9px]' role='status' data-testid='points-sketch'>
+		<span className='sr-only'>Loading...</span>
+		{times(count, (i) => (
+			<div key={i} className='grid gap-1'>
+				<div className='flex h-[25px] items-center justify-between'>
+					<Bone height={14} width={i % 2 ? 84 : 122} />
+					<Bone height={16} width={20} />
+				</div>
+				<Bone height={9} />
+			</div>
+		))}
+	</div>
+);
+
+/** The podium, or for a season gone by its winner on their own, and how the points were made. */
+export function PodiumSketch({ champion = false }: { champion?: boolean }) {
 	return (
 		<>
-			{podium ? <Art d={art.podium()} w={358} h={318} className='mx-auto mb-1 max-w-[380px]' /> : null}
-			<div className='flex h-[34px] items-center justify-between border-b-2 border-dorkinians-yellow px-2'>
-				<Bone height={13} width={74} className='ml-7' />
-				<Bone height={13} width={64} />
-			</div>
-			{times(9, (i) => (
-				<div key={i} className={cn("flex items-center gap-4 border-b border-green-500 px-2", i === 5 ? "h-[26px]" : "h-[43px]", i === 7 ? "bg-dorkinians-yellow/25" : "bg-white/10")}>
-					<Bone height={15} width={12} />
-					<Bone height={15} width={104} containerClassName='flex-1' />
-					<Bone height={15} width={22} />
+			{champion ? (
+				<div className='mb-4 mt-2.5 grid justify-items-center'>
+					<Bone circle height={104} width={104} />
+					<Bone height={22} width={150} className='mt-3' />
+					<Bone height={14} width={190} className='mt-2.5' />
 				</div>
-			))}
-			<Bone height={15} width={118} className='mx-auto mt-5' />
+			) : (
+				<Art d={art.podium()} w={358} h={318} className='mx-auto mb-1 max-w-[380px]' />
+			)}
+			<Bone height={16} width={178} className='mb-3 mt-1' />
+			<PointsSketch />
 		</>
 	);
 }
@@ -677,15 +690,18 @@ export function BadgesSketch() {
 			</div>
 			<div className='rounded-xl border border-white/10 bg-black/15 p-3'>
 				<Bone height={14} width={176} className='mb-4' />
-				<div className='grid grid-cols-3 gap-3 md:grid-cols-4'>
-					{times(12, (i) => (
-						<div key={i} className='flex h-[151px] md:h-[137px] flex-col items-center gap-2 rounded-lg border border-dashed border-white/20 pt-2.5'>
-							<span className='relative grid h-[78px] w-[78px] place-items-center'>
-								<Bone circle height={78} width={78} containerClassName='absolute inset-0' />
+				<div className='mo-badges'>
+					{times(10, (i) => (
+						<div key={i} className='mo-badge'>
+							<span className='relative grid h-14 w-14 flex-none place-items-center'>
+								<Bone circle height={56} width={56} containerClassName='absolute inset-0' />
 								<BlankMedal index={i} />
 							</span>
-							<Bone height={12} width={60} />
-							<Bone height={11} width={42} />
+							<span className='flex-1'>
+								<Bone height={14} width={i % 2 ? 108 : 136} />
+								<Bone height={9} className='my-2' />
+								<Bone height={12} width={122} />
+							</span>
 						</div>
 					))}
 				</div>
@@ -775,7 +791,7 @@ const PAGES: Record<string, ReactNode> = {
 	comparison: statsPage("Player Comparison", null, null),
 	"league-information": clubPage("League Information", <><Dropdown w={320} h={44} /><LeagueTableSketch /></>),
 	"club-awards": clubPage("Club Captains and Awards", <div className='rounded-lg bg-white/10 p-3'><Dropdown /><CaptainsSketch /></div>),
-	"players-of-month": clubPage("Players of the Month", <><Dropdown w={330} /><div className='rounded-lg bg-white/10 p-2'><PodiumSketch /></div></>),
+	"players-of-month": clubPage("Players of the Month", <div className='mx-auto max-w-2xl'><Bone height={50} className='mx-auto mb-3.5 max-w-[420px]' /><Bone height={20} width={150} className='mx-auto mb-5 mt-3.5' /><PodiumSketch /></div>),
 };
 
 export const hasPageSketch = (page: string): boolean => page in PAGES;

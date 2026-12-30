@@ -1,8 +1,7 @@
 "use client";
 
-import { CompareSketch, ListSketch, Sketch } from "@/components/skeletons/Sketches";
+import { CompareSketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef, useMemo } from "react";
-import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
 import RadarShape from "@/components/motion/RadarShape";
 import Reveal from "@/components/motion/Reveal";
 import PushBar from "@/components/motion/PushBar";
@@ -16,7 +15,11 @@ import { Listbox } from "@headlessui/react";
 import { ChevronUpDownIcon, CheckIcon } from "@heroicons/react/20/solid";
 import FilterPills from "@/components/filters/FilterPills";
 import { statObject, statsPageConfig } from "@/config-and-release/config";
-import { TeamMappingUtils } from "@/lib/services/chatbotUtils/teamMappingUtils";
+import { finalScore, getStatValue, statWinner, toNumber } from "@/lib/stats/compareScore";
+import { COMPARISON_VIEWS, useComparisonView } from "@/lib/stats/comparisonView";
+import { readRecentPlayers } from "@/lib/utils/recentPlayers";
+import { Versus } from "@/components/motion/scenes/choose";
+import Segments from "@/components/ui/Segments";
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";
 import { createPortal } from "react-dom";
@@ -32,26 +35,6 @@ import PlayerPhoto from "@/components/ui/PlayerPhoto";
 interface Player {
 	playerName: string;
 	mostPlayedForTeam: string;
-}
-
-function toNumber(val: any): number {
-	if (val === null || val === undefined) return 0;
-	if (typeof val === "number") {
-		if (isNaN(val)) return 0;
-		return val;
-	}
-	if (typeof val === "object") {
-		if ("toNumber" in val && typeof val.toNumber === "function") {
-			return val.toNumber();
-		}
-		if ("low" in val && "high" in val) {
-			const low = val.low || 0;
-			const high = val.high || 0;
-			return low + high * 4294967296;
-		}
-	}
-	const num = Number(val);
-	return isNaN(num) ? 0 : num;
 }
 
 function formatStatValue(value: any, statFormat: string, decimalPlaces: number, statUnit?: string): string {
@@ -81,16 +64,6 @@ function formatStatValue(value: any, statFormat: string, decimalPlaces: number, 
 	}
 
 	return statUnit ? `${formattedValue} ${statUnit}` : formattedValue;
-}
-
-function getStatValue(playerData: PlayerData | null, statKey: string): number {
-	if (!playerData) return 0;
-	
-	const stat = statObject[statKey as keyof typeof statObject];
-	if (!stat) return 0;
-	
-	const value = playerData[stat.statName as keyof PlayerData];
-	return toNumber(value);
 }
 
 function ComparisonStatRow({ 
@@ -140,87 +113,15 @@ function ComparisonStatRow({
 	const statHigherBetter = stat.statHigherBetterBoolean;
 	const maxValue = Math.max(player1Value, player2Value, 1);
 	
-	let player1IsWinner = false;
-	let player2IsWinner = false;
-	let player1DisplayValue: string | number = player1Value;
-	let player2DisplayValue: string | number = player2Value;
-	
-	// Special handling for MostPlayedForTeam: compare by team priority (higher team = better)
-	// Higher team means lower priority number (1s = 1, 2s = 2, etc.)
-	if (statKey === "MostPlayedForTeam") {
-		const player1Team = player1Data?.mostPlayedForTeam || "";
-		const player2Team = player2Data?.mostPlayedForTeam || "";
-		const player1Appearances = player1Data?.mostPlayedForTeamAppearances || 0;
-		const player2Appearances = player2Data?.mostPlayedForTeamAppearances || 0;
-		
-		// Set display values to team names in short format
-		player1DisplayValue = formatTeamNameForDisplay(player1Team);
-		player2DisplayValue = formatTeamNameForDisplay(player2Team);
-		
-		// Compare team priorities (lower priority number = higher team = better)
-		// For this stat, higher team always wins, regardless of appearance counts
-		const player1Priority = TeamMappingUtils.getTeamPriority(player1Team);
-		const player2Priority = TeamMappingUtils.getTeamPriority(player2Team);
-		
-		if (player1Priority < player2Priority) {
-			// Player 1 has higher team (lower priority number, e.g., 1s vs 2s)
-			player1IsWinner = true;
-		} else if (player2Priority < player1Priority) {
-			// Player 2 has higher team (lower priority number)
-			player2IsWinner = true;
-		} else {
-			// If teams are equal (same team), both win (both bars yellow)
-			player1IsWinner = true;
-			player2IsWinner = true;
-		}
-	} else if (statKey === "MostScoredForTeam") {
-		const player1Team = player1Data?.mostScoredForTeam || "";
-		const player2Team = player2Data?.mostScoredForTeam || "";
-		const player1Goals = player1Data?.mostScoredForTeamGoals || 0;
-		const player2Goals = player2Data?.mostScoredForTeamGoals || 0;
-		
-		// Set display values to team names in short format
-		player1DisplayValue = formatTeamNameForDisplay(player1Team);
-		player2DisplayValue = formatTeamNameForDisplay(player2Team);
-		
-		// Compare team priorities (lower priority number = higher team = better)
-		// For this stat, higher team always wins, regardless of goal counts
-		const player1Priority = TeamMappingUtils.getTeamPriority(player1Team);
-		const player2Priority = TeamMappingUtils.getTeamPriority(player2Team);
-		
-		if (player1Priority < player2Priority) {
-			// Player 1 has higher team (lower priority number, e.g., 1s vs 2s)
-			player1IsWinner = true;
-		} else if (player2Priority < player1Priority) {
-			// Player 2 has higher team (lower priority number)
-			player2IsWinner = true;
-		} else {
-			// If teams are equal (same team), both win (both bars yellow)
-			player1IsWinner = true;
-			player2IsWinner = true;
-		}
-	} else if (statHigherBetter) {
-		if (player1Value > player2Value) {
-			player1IsWinner = true;
-		} else if (player2Value > player1Value) {
-			player2IsWinner = true;
-		} else {
-			// Values are equal, both win (both bars yellow)
-			player1IsWinner = true;
-			player2IsWinner = true;
-		}
-	} else {
-		if (player1Value < player2Value) {
-			player1IsWinner = true;
-		} else if (player2Value < player1Value) {
-			player2IsWinner = true;
-		} else {
-			// Values are equal, both win (both bars yellow)
-			player1IsWinner = true;
-			player2IsWinner = true;
-		}
-	}
-	
+	const byTeam = statKey === "MostPlayedForTeam" || statKey === "MostScoredForTeam";
+	const winner = statWinner(statKey, Boolean(statHigherBetter), player1Data, player2Data);
+	// Level is a win for both (both bars yellow).
+	const player1IsWinner = winner !== "second";
+	const player2IsWinner = winner !== "first";
+	const teamOf = (data: PlayerData | null): string => formatTeamNameForDisplay((statKey === "MostPlayedForTeam" ? data?.mostPlayedForTeam : data?.mostScoredForTeam) || "");
+	const player1DisplayValue: string | number = byTeam ? teamOf(player1Data) : player1Value;
+	const player2DisplayValue: string | number = byTeam ? teamOf(player2Data) : player2Value;
+
 	// For MostPlayedForTeam and MostScoredForTeam, use appropriate values for width calculation
 	let player1Width = 0;
 	let player2Width = 0;
@@ -241,9 +142,10 @@ function ComparisonStatRow({
 		player2Width = maxValue > 0 ? (player2Value / maxValue) * 100 : 0;
 	}
 
-	// A better team settles these two whatever the numbers, so the line only has to land on the right side.
-	const byTeam = statKey === "MostPlayedForTeam" || statKey === "MostScoredForTeam";
-	const pushedTo = !byTeam ? pushShare(player1Value, player2Value, Boolean(statHigherBetter)) : player1IsWinner === player2IsWinner ? 0.5 : player1IsWinner ? 0.64 : 0.36;
+	// Where a better team settles it, or one of them has never done it at all, the line only has to land on the right side.
+	const share = pushShare(player1Value, player2Value, Boolean(statHigherBetter));
+	const agrees = winner === "level" ? share === 0.5 : winner === "first" ? share > 0.5 : share < 0.5;
+	const pushedTo = !byTeam && agrees ? share : winner === "level" ? 0.5 : winner === "first" ? 0.64 : 0.36;
 
 	const findScrollContainers = (element: HTMLElement | null): HTMLElement[] => {
 		const containers: HTMLElement[] = [];
@@ -418,7 +320,7 @@ function ComparisonStatRow({
 							share={player1Data && player2Data ? pushedTo : 0.5}
 							first={player1Data ? player1Formatted : "-"}
 							second={player2Data ? player2Formatted : "-"}
-							winner={player1IsWinner === player2IsWinner ? "level" : player1IsWinner ? "first" : "second"}
+							winner={winner}
 						/>
 					</Reveal>
 				) : (
@@ -523,6 +425,7 @@ export default function Comparison() {
 	const [playersLoaded, setPlayersLoaded] = useState(false);
 	const [query, setQuery] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const { view, show } = useComparisonView();
 	const [selectedStatCategory, setSelectedStatCategory] = useState<string>("Appearance Stats");
 
 	useEffect(() => {
@@ -894,6 +797,213 @@ export default function Comparison() {
 		}, 100);
 	};
 
+	const radar = (
+		<div id='comparison-radar-chart' className='mb-6'>
+		<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Radar Comparison</h3>
+				
+				{/* Stat Category Dropdown */}
+				<div className='mb-4'>
+					<Listbox value={selectedStatCategory} onChange={setSelectedStatCategory}>
+						<div className='relative w-1/2 md:w-[30%] mx-auto'>
+							<Listbox.Button className='relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-sm md:text-base'>
+								<span className='block truncate text-white'>
+									{selectedStatCategory}
+								</span>
+								<span className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2'>
+									<ChevronUpDownIcon className='h-4 w-4 text-yellow-300' aria-hidden='true' />
+								</span>
+							</Listbox.Button>
+							<Listbox.Options className='absolute z-[9999] mt-1 max-h-60 w-full overflow-auto dark-dropdown py-1 text-sm md:text-base shadow-lg ring-1 ring-yellow-400 ring-opacity-20 focus:outline-none'>
+								{["Appearance Stats", "Performance Stats", "Attacking Stats", "Defensive Stats", "Penalty Stats", "Goalkeeping Stats", "Per 90 Stats"].map((category) => (
+									<Listbox.Option
+										key={category}
+										className={({ active }) =>
+											`relative cursor-default select-none dark-dropdown-option ${active ? "bg-yellow-400/10 text-yellow-300" : "text-white"}`
+										}
+										value={category}>
+										{({ selected }) => (
+											<span className={`block truncate ${selected ? "font-medium" : "font-normal"}`}>
+												{category}
+											</span>
+										)}
+									</Listbox.Option>
+								))}
+							</Listbox.Options>
+						</div>
+					</Listbox>
+					{selectedStatCategory === "Per 90 Stats" && (
+						<p className='mt-2 text-xs text-white/70'>Per-90 metrics require a minimum of 360 minutes and show as 0 below threshold.</p>
+					)}
+				</div>
+
+				{/* Legend */}
+				<div className='flex items-center justify-center gap-4 md:gap-6 mb-4'>
+					<div className='flex items-center gap-2'>
+						<div className='w-4 h-4 rounded' style={{ backgroundColor: '#1C8841' }}></div>
+						<span className='text-white text-xs md:text-sm'>{selectedPlayer || "Player 1"}</span>
+					</div>
+					<div className='flex items-center gap-2'>
+						<div className='w-4 h-4 rounded' style={{ backgroundColor: '#F9ED32' }}></div>
+						<span className='text-white text-xs md:text-sm'>{secondPlayer || "Player 2"}</span>
+					</div>
+				</div>
+
+				{/* Radar Chart */}
+				{radarChartData.length > 0 ? (
+					<Reveal playKey={`radar:${selectedPlayer}:${secondPlayer}:${selectedStatCategory}`} length={3600} className='chart-container -my-2' style={{ touchAction: 'pan-y' }} data-testid='comparison-radar'>
+						<ResponsiveContainer width='100%' height={300}>
+							<RadarChart 
+								data={radarChartData}
+								margin={{ top: 0, right: 25, bottom: 0, left: 25 }}
+							>
+								<PolarGrid />
+								<PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} />
+								<Radar
+									{...radarOf(0)}
+									name={selectedPlayer || "Player 1"}
+									dataKey="player1"
+									stroke="#1C8841"
+									fill="#1C8841"
+									fillOpacity={0.3}
+								/>
+								<Radar
+									{...radarOf(1)}
+									name={secondPlayer || "Player 2"}
+									dataKey="player2"
+									stroke="#F9ED32"
+									fill="#F9ED32"
+									fillOpacity={0.3}
+								/>
+								<PolarAngleAxis 
+									dataKey='category' 
+									tick={(props: any) => {
+										const { x, y, payload } = props;
+										const text = payload.value;
+										
+										// Aggressive wrapping for mobile - split on spaces and limit characters per line
+										const splitText = (str: string, maxChars: number): string[] => {
+											if (!radarCompactLabels && !matchday) return [str];
+											const words = str.split(' ');
+											const lines: string[] = [];
+											let currentLine = '';
+											
+											words.forEach((word, index) => {
+												if (currentLine.length + word.length + 1 <= maxChars || currentLine === '') {
+													currentLine += (currentLine ? ' ' : '') + word;
+												} else {
+													if (currentLine) lines.push(currentLine);
+													currentLine = word;
+												}
+												if (index === words.length - 1 && currentLine) {
+													lines.push(currentLine);
+												}
+											});
+											
+											return lines.length > 0 ? lines : [str];
+										};
+										
+										const lines = splitText(text, radarCompactLabels ? (matchday ? 14 : 8) : matchday ? 14 : 20);
+										const lineHeight = radarCompactLabels ? (matchday ? 13 : 10) : 12;
+										const startY = -(lines.length - 1) * lineHeight / 2;
+										
+										return (
+											<g transform={`translate(${x},${y})`}>
+												<text
+													x={0}
+													y={startY}
+													dy={16}
+													textAnchor="middle"
+													fill="#fff"
+													fontSize={radarCompactLabels ? 10 : 12}
+												>
+													{lines.map((line, index) => (
+														<tspan
+															key={index}
+															x={0}
+															dy={index === 0 ? 0 : lineHeight}
+															textAnchor="middle"
+														>
+															{line}
+														</tspan>
+													))}
+												</text>
+											</g>
+										);
+									}}
+								/>
+								<Tooltip content={radarTooltip} />
+							</RadarChart>
+						</ResponsiveContainer>
+					</Reveal>
+				) : (
+					<div className='flex items-center justify-center h-64'>
+						<p className='text-white text-sm'>No data available for comparison</p>
+					</div>
+				)}
+		</div>
+	);
+	const everyStat = (
+		<>
+			<div id='comparison-full-comparison'>
+				<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Full Comparison</h3>
+
+				<div className='text-xs md:text-sm text-white/70 italic mb-4 text-center'>
+					<span className='md:hidden'>Press and hold on any stat row to see an explanation of the stat</span>
+					<span className='hidden md:inline'>Click on any stat row to see an explanation of the stat</span>
+				</div>
+			</div>
+			{matchday && selectedPlayer && secondPlayer ? (
+				<div className='mo-push-names' aria-hidden='true'>
+					<span>{selectedPlayer}</span>
+					<span>{secondPlayer}</span>
+				</div>
+			) : null}
+			{filteredStatEntries.map(([key, stat]) => (
+				<ComparisonStatRow
+					key={key}
+					statKey={key}
+					stat={stat}
+					player1Data={player1Data}
+					player2Data={secondPlayerData}
+					player1Name={selectedPlayer}
+					player2Name={secondPlayer}
+				/>
+			))}
+		</>
+	);
+	/** Always the last thing on the page. */
+	const shareButton =
+		secondPlayer && secondPlayer !== selectedPlayer ? (
+			<div className='pk-share flex justify-center pb-3 pt-6'>
+				<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} testId='share-comparison-button' />
+			</div>
+		) : null;
+
+	if (matchday) {
+		const ready = Boolean(secondPlayer && player1Data && secondPlayerData && !isLoadingSecondPlayer);
+		const score = ready ? finalScore(filteredStatEntries.map(([key, stat]) => statWinner(key, Boolean((stat as { statHigherBetterBoolean?: boolean }).statHigherBetterBoolean), player1Data, secondPlayerData))) : null;
+		return (
+			<div className='h-full overflow-y-auto overflow-x-hidden px-3 pb-6 pt-2 md:px-4 md:pt-4' style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>
+				<div className='mx-auto w-full max-w-3xl'>
+					<h2 className='page-title mb-4 text-center text-xl font-bold text-dorkinians-yellow md:text-2xl'>Player Comparison</h2>
+					<FilterPills playerFilters={playerFilters} filterData={filterData} currentStatsSubPage={currentStatsSubPage} />
+					<Versus first={selectedPlayer} second={secondPlayer} players={allPlayers} loading={!playersLoaded} recent={readRecentPlayers()} score={score} onFirst={handleEditClick} onSecond={(name) => (name ? setSecondPlayer(name) : handleClearSecondPlayer())} />
+					{!secondPlayer ? null : isLoadingSecondPlayer ? (
+						<CompareSketch />
+					) : !ready ? (
+						<p className='py-8 text-center text-sm text-white'>No data available for comparison</p>
+					) : (
+						<>
+							<Segments options={COMPARISON_VIEWS} value={view} onChange={show} label='How to compare them' />
+							<div className='space-y-1'>{view === "Radar" ? radar : everyStat}</div>
+							{shareButton}
+						</>
+					)}
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div className='h-full flex flex-col overflow-hidden'>
 			<div className='flex-shrink-0 p-2 md:p-4 md:max-w-2xl md:mx-auto w-full' style={{ overflow: 'visible' }}>
@@ -905,7 +1015,7 @@ export default function Comparison() {
 				<div className='flex flex-row gap-3 md:gap-4 mb-4'>
 					{/* Player 1 (Current Selection) - 40% width */}
 					<div className='flex-1' style={{ flexBasis: '40%', minWidth: 0 }}>
-						<div className='pick-head flex items-center gap-2 mb-2'>
+						<div className='flex items-center gap-2 mb-2'>
 							<label className='text-sm md:text-base font-medium text-white/90'>First Player</label>
 							<Button
 								variant="icon"
@@ -918,18 +1028,18 @@ export default function Comparison() {
 						<div className='py-3 text-left text-yellow-300 text-sm md:text-base truncate'>
 							{selectedPlayer}
 						</div>
-						<PlayerPhoto key={`1-${secondPlayer}`} playerName={selectedPlayer} size={80} className={secondPlayer ? "mt-2 mo-tape-left" : "mt-2"} />
+						<PlayerPhoto key={`1-${secondPlayer}`} playerName={selectedPlayer} size={80} className="mt-2" />
 					</div>
 
 					{/* Player 2 Selection - 60% width */}
 					<div className='flex-1' style={{ flexBasis: '60%', minWidth: 0 }}>
-						<div className='pick-head flex items-center gap-2 mb-2'>
+						<div className='flex items-center gap-2 mb-2'>
 							<label className='text-sm md:text-base font-medium text-white/90 mt-1 mb-2'>Select Second Player</label>
 							{secondPlayer && (
 								<HoverTooltip content='Clear player 2 selection'>
 									<button
 										onClick={handleClearSecondPlayer}
-										className='pick-clear relative flex items-center justify-center w-5 h-5 md:w-6 md:h-6 text-yellow-300 hover:text-yellow-200 hover:bg-yellow-400/10 rounded-full transition-colors flex-shrink-0'
+										className='relative flex items-center justify-center w-5 h-5 md:w-6 md:h-6 text-yellow-300 hover:text-yellow-200 hover:bg-yellow-400/10 rounded-full transition-colors flex-shrink-0'
 										aria-label='Clear player 2 selection'>
 									<XMarkIcon className='h-3 w-3 md:h-4 md:w-4' />
 									</button>
@@ -983,7 +1093,7 @@ export default function Comparison() {
 											className='dark-input w-full text-sm'
 										/>
 									</div>
-									{!playersLoaded && isLoadingPlayers && <Sketch as={<ListSketch />} old={<div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>} />}
+									{!playersLoaded && isLoadingPlayers && <div className='px-3 py-2 text-yellow-300 text-sm'>Loading players...</div>}
 									{playersLoaded && query.length < 3 && (
 										<div className='px-3 py-2 text-yellow-300 text-sm'>Type at least 3 characters to filter players</div>
 									)}
@@ -1007,7 +1117,7 @@ export default function Comparison() {
 								</Listbox.Options>
 							</div>
 						</Listbox>
-						<PlayerPhoto key={`2-${secondPlayer}`} playerName={secondPlayer} size={80} className='mt-2 mo-tape-right' />
+						<PlayerPhoto key={`2-${secondPlayer}`} playerName={secondPlayer} size={80} className='mt-2' />
 					</div>
 				</div>
 			</div>
@@ -1015,7 +1125,7 @@ export default function Comparison() {
 			<div className='flex-1 px-2 md:px-4 pb-4 min-h-0 overflow-y-auto overflow-x-hidden' style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
 				{isLoadingSecondPlayer ? (
 					<div className='w-full md:max-w-4xl md:mx-auto'>
-						<Sketch as={<CompareSketch />} old={<RadarChartSkeleton />} />
+						<RadarChartSkeleton />
 					</div>
 				) : !secondPlayer ? (
 					<div className='flex items-center justify-center h-full'>
@@ -1023,183 +1133,10 @@ export default function Comparison() {
 					</div>
 				) : (
 					<div className='w-full md:max-w-4xl md:mx-auto'>
-						<TaleOfTheTape first={selectedPlayer} second={secondPlayer} />
-						{secondPlayer !== selectedPlayer && (
-							<div className='mb-4 flex justify-center'>
-								<ShareStatsButton name={selectedPlayer} secondPlayer={secondPlayer} testId='share-comparison-button' />
-							</div>
-						)}
 						<div className='space-y-1'>
-							{/* Radar Comparison Header and Radar Chart */}
-							<div id='comparison-radar-chart' className='mb-6'>
-							<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Radar Comparison</h3>
-									
-									{/* Stat Category Dropdown */}
-									<div className='mb-4'>
-										<Listbox value={selectedStatCategory} onChange={setSelectedStatCategory}>
-											<div className='relative w-1/2 md:w-[30%] mx-auto'>
-												<Listbox.Button className='relative w-full cursor-default dark-dropdown py-2 pl-3 pr-8 text-left shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-opacity-75 focus-visible:ring-offset-2 focus-visible:ring-offset-yellow-300 text-sm md:text-base'>
-													<span className='block truncate text-white'>
-														{selectedStatCategory}
-													</span>
-													<span className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2'>
-														<ChevronUpDownIcon className='h-4 w-4 text-yellow-300' aria-hidden='true' />
-													</span>
-												</Listbox.Button>
-												<Listbox.Options className='absolute z-[9999] mt-1 max-h-60 w-full overflow-auto dark-dropdown py-1 text-sm md:text-base shadow-lg ring-1 ring-yellow-400 ring-opacity-20 focus:outline-none'>
-													{["Appearance Stats", "Performance Stats", "Attacking Stats", "Defensive Stats", "Penalty Stats", "Goalkeeping Stats", "Per 90 Stats"].map((category) => (
-														<Listbox.Option
-															key={category}
-															className={({ active }) =>
-																`relative cursor-default select-none dark-dropdown-option ${active ? "bg-yellow-400/10 text-yellow-300" : "text-white"}`
-															}
-															value={category}>
-															{({ selected }) => (
-																<span className={`block truncate ${selected ? "font-medium" : "font-normal"}`}>
-																	{category}
-																</span>
-															)}
-														</Listbox.Option>
-													))}
-												</Listbox.Options>
-											</div>
-										</Listbox>
-										{selectedStatCategory === "Per 90 Stats" && (
-											<p className='mt-2 text-xs text-white/70'>Per-90 metrics require a minimum of 360 minutes and show as 0 below threshold.</p>
-										)}
-									</div>
-
-									{/* Legend */}
-									<div className='flex items-center justify-center gap-4 md:gap-6 mb-4'>
-										<div className='flex items-center gap-2'>
-											<div className='w-4 h-4 rounded' style={{ backgroundColor: '#1C8841' }}></div>
-											<span className='text-white text-xs md:text-sm'>{selectedPlayer || "Player 1"}</span>
-										</div>
-										<div className='flex items-center gap-2'>
-											<div className='w-4 h-4 rounded' style={{ backgroundColor: '#F9ED32' }}></div>
-											<span className='text-white text-xs md:text-sm'>{secondPlayer || "Player 2"}</span>
-										</div>
-									</div>
-
-									{/* Radar Chart */}
-									{radarChartData.length > 0 ? (
-										<Reveal playKey={`radar:${selectedPlayer}:${secondPlayer}:${selectedStatCategory}`} length={3600} className='chart-container -my-2' style={{ touchAction: 'pan-y' }} data-testid='comparison-radar'>
-											<ResponsiveContainer width='100%' height={300}>
-												<RadarChart 
-													data={radarChartData}
-													margin={{ top: 0, right: 25, bottom: 0, left: 25 }}
-												>
-													<PolarGrid />
-													<PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} />
-													<Radar
-														{...radarOf(0)}
-														name={selectedPlayer || "Player 1"}
-														dataKey="player1"
-														stroke="#1C8841"
-														fill="#1C8841"
-														fillOpacity={0.3}
-													/>
-													<Radar
-														{...radarOf(1)}
-														name={secondPlayer || "Player 2"}
-														dataKey="player2"
-														stroke="#F9ED32"
-														fill="#F9ED32"
-														fillOpacity={0.3}
-													/>
-													<PolarAngleAxis 
-														dataKey='category' 
-														tick={(props: any) => {
-															const { x, y, payload } = props;
-															const text = payload.value;
-															
-															// Aggressive wrapping for mobile - split on spaces and limit characters per line
-															const splitText = (str: string, maxChars: number): string[] => {
-																if (!radarCompactLabels && !matchday) return [str];
-																const words = str.split(' ');
-																const lines: string[] = [];
-																let currentLine = '';
-																
-																words.forEach((word, index) => {
-																	if (currentLine.length + word.length + 1 <= maxChars || currentLine === '') {
-																		currentLine += (currentLine ? ' ' : '') + word;
-																	} else {
-																		if (currentLine) lines.push(currentLine);
-																		currentLine = word;
-																	}
-																	if (index === words.length - 1 && currentLine) {
-																		lines.push(currentLine);
-																	}
-																});
-																
-																return lines.length > 0 ? lines : [str];
-															};
-															
-															const lines = splitText(text, radarCompactLabels ? (matchday ? 14 : 8) : matchday ? 14 : 20);
-															const lineHeight = radarCompactLabels ? (matchday ? 13 : 10) : 12;
-															const startY = -(lines.length - 1) * lineHeight / 2;
-															
-															return (
-																<g transform={`translate(${x},${y})`}>
-																	<text
-																		x={0}
-																		y={startY}
-																		dy={16}
-																		textAnchor="middle"
-																		fill="#fff"
-																		fontSize={radarCompactLabels ? 10 : 12}
-																	>
-																		{lines.map((line, index) => (
-																			<tspan
-																				key={index}
-																				x={0}
-																				dy={index === 0 ? 0 : lineHeight}
-																				textAnchor="middle"
-																			>
-																				{line}
-																			</tspan>
-																		))}
-																	</text>
-																</g>
-															);
-														}}
-													/>
-													<Tooltip content={radarTooltip} />
-												</RadarChart>
-											</ResponsiveContainer>
-										</Reveal>
-									) : (
-										<div className='flex items-center justify-center h-64'>
-											<p className='text-white text-sm'>No data available for comparison</p>
-										</div>
-									)}
-							</div>
-
-							<div id='comparison-full-comparison'>
-								<h3 className='section-title text-white font-semibold text-sm md:text-base mb-4'>Full Comparison</h3>
-
-								<div className='text-xs md:text-sm text-white/70 italic mb-4 text-center'>
-									<span className='md:hidden'>Press and hold on any stat row to see an explanation of the stat</span>
-									<span className='hidden md:inline'>Click on any stat row to see an explanation of the stat</span>
-								</div>
-							</div>
-							{matchday && selectedPlayer && secondPlayer ? (
-								<div className='mo-push-names' aria-hidden='true'>
-									<span>{selectedPlayer}</span>
-									<span>{secondPlayer}</span>
-								</div>
-							) : null}
-							{filteredStatEntries.map(([key, stat]) => (
-								<ComparisonStatRow
-									key={key}
-									statKey={key}
-									stat={stat}
-									player1Data={player1Data}
-									player2Data={secondPlayerData}
-									player1Name={selectedPlayer}
-									player2Name={secondPlayer}
-								/>
-							))}
+							{radar}
+							{everyStat}
+							{shareButton}
 							<div className='pb-8 md:pb-12'></div>
 						</div>
 					</div>

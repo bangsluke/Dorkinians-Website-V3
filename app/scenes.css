@@ -235,11 +235,6 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 :is([data-mo="play"], [data-mo="armed"]) .sc-podium .sc-podium-who { animation: mo-drop 0.65s ease-out calc(var(--i) * 480ms + 460ms) backwards; }
 :is([data-mo="play"], [data-mo="armed"]) .sc-podium .sc-podium-crown { animation: sc-crown 0.6s linear 1.85s backwards; }
 @keyframes sc-crown { 0% { opacity: 0; translate: 0 -120px; rotate: -30deg; animation-timing-function: ease-in; } 62% { opacity: 1; translate: 0 5px; rotate: 6deg; animation-timing-function: ease-out; } 82% { translate: 0 -7px; } 100% { translate: 0 0; rotate: 0deg; } }
-:is([data-mo="play"], [data-mo="armed"]).sc-podium-rows tbody > tr { animation: sc-from-right 0.4s var(--mo-out) backwards; }
-:is([data-mo="play"], [data-mo="armed"]).sc-podium-rows tbody > tr:nth-child(2) { animation-delay: 80ms; }
-:is([data-mo="play"], [data-mo="armed"]).sc-podium-rows tbody > tr:nth-child(3) { animation-delay: 160ms; }
-:is([data-mo="play"], [data-mo="armed"]).sc-podium-rows tbody > tr:nth-child(4) { animation-delay: 240ms; }
-:is([data-mo="play"], [data-mo="armed"]).sc-podium-rows tbody > tr:nth-child(n + 5) { animation-delay: 320ms; }
 
 /* ---------- League: the latest result as a TV graphic ---------- */
 .sc-tv { position: relative; display: grid; gap: 4px; padding: 8px 0 0; border-radius: 8px; overflow: hidden; background: linear-gradient(#0f7a36, #0a5a27); }
@@ -356,12 +351,6 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 @keyframes sc-kick-ball { 0% { left: 4%; opacity: 1; rotate: 0deg; } 50% { left: 72%; animation-timing-function: ease-in; } 100% { left: 110%; opacity: 1; rotate: 900deg; } }
 @keyframes sc-kick-arrow { to { translate: 60px 0; } }
 
-/* ---------- Home: previous conversations ---------- */
-.sc-chats { position: relative; display: grid; gap: 12px; }
-.sc-chats > button { position: relative; display: grid; justify-items: start; gap: 9px; width: 100%; padding: 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; background: #000; color: #fff; font-size: 15px; line-height: 1.4; text-align: left; }
-.sc-chat-q { padding: 9px 12px; border-radius: 12px 12px 12px 3px; background: #f9ed32; color: #111; font-weight: 700; }
-.sc-chats time { justify-self: end; color: rgba(255, 255, 255, 0.7); font-size: 12px; }
-
 /* ---------- Home: the calendar of games ---------- */
 .sc-cal-square { display: flex; align-items: center; justify-content: center; gap: 1px; border-radius: 6px; font-weight: 700; }
 :is([data-mo="play"], [data-mo="armed"]) .sc-cal-row { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0 34px, transparent 34px 38px); }
@@ -376,14 +365,6 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 .sc-map-seen .sc-pin-new i { animation: sc-pin-ring 0.5s ease-out calc(var(--i) * var(--gap) + 380ms); }
 @keyframes sc-pin-drop { 0% { translate: 0 -420px; animation-timing-function: ease-in; } 54% { translate: 0 0; scale: 1 1; } 68% { scale: 1 0.7; } 84% { scale: 1 1.12; } 100% { scale: 1 1; } }
 @keyframes sc-pin-ring { from { scale: 0.2; opacity: 1; } to { scale: 2.2; opacity: 0; } }
-
-/* ---------- Profile: badge rings ---------- */
-.sc-ring-wrap { position: relative; display: grid; place-items: center; width: 80px; height: 80px; }
-.sc-ring-wrap > * { position: relative; }
-.sc-ring-wrap > .sc-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
-:is([data-mo="play"], [data-mo="armed"]) .sc-ring-fill { animation: sc-ring-fill 0.9s ease-out calc(var(--i, 0) * 100ms + 150ms) backwards; }
-:is([data-mo="play"], [data-mo="armed"]) .sc-ring-wrap > :not(.sc-ring) { animation: mo-pop 0.5s var(--mo-spring) calc(var(--i, 0) * 100ms + 300ms) backwards; }
-@keyframes sc-ring-fill { from { stroke-dasharray: 0 200; } }
 
 /* ---------- Settings: the app lands ---------- */
 .sc-landing { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); animation: mo-fade 0.25s ease-out; }

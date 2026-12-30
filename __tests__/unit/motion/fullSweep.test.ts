@@ -150,7 +150,7 @@ it("draws a top five of five rows with room for its button, and a pop-up without
 it("never says there are no rankings before they have been asked for", () => {
 	const page = read("components/totw/PlayersOfMonth.tsx");
 	expect(page).toContain("setMonthAnswered(`${selectedSeason}|${selectedMonth}`)");
-	expect(page).toMatch(/appConfig\.forceSkeletonView \|\| \(monthWaiting && !monthRankingsChanging\) \|\| seasonWaiting/);
+	expect(page).toMatch(/appConfig\.forceSkeletonView \|\| monthWaiting \|\| seasonWaiting/);
 });
 
 describe("one style, nothing cut off", () => {
@@ -166,8 +166,6 @@ describe("one style, nothing cut off", () => {
 		["components/stats/TopPlayersModal.tsx", "pop-close"],
 		["components/motion/BadgeFlip.tsx", "pop-close"],
 		["components/filters/FilterSidebar.tsx", "pop-x"],
-		["components/totw/PlayersOfMonth.tsx", "pom-chev"],
-		["components/stats/Comparison.tsx", "pick-clear"],
 	])("%s wears .%s", (file, name) => {
 		expect(read(file)).toContain(name);
 		expect(house).toContain(`.${name}`);

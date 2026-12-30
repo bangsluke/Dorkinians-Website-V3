@@ -17,7 +17,6 @@ import BadgeFlip, { type FlipBadge } from "@/components/motion/BadgeFlip";
 import BadgeUnlock from "@/components/motion/BadgeUnlock";
 import BadgeDot from "@/components/stats/BadgeDot";
 import Reveal from "@/components/motion/Reveal";
-import { BadgeRing } from "@/components/motion/scenes/home";
 import { Burst, step } from "@/components/motion/scenes/shared";
 import { useMatchday } from "@/lib/motion/preference";
 import { TooltipSurface } from "@/components/ui/Tooltip";
@@ -72,6 +71,18 @@ function tierThresholdLabel(def: BadgeDefinition, badgeKey: string, tier: string
 	const t = def.tiers[tier as keyof typeof def.tiers];
 	if (!t) return undefined;
 	return formatBadgeMetricValue(t.threshold, badgeKey);
+}
+
+const TIER_COLOUR: Record<string, string> = { bronze: "#cd7f32", silver: "#c0c8cc", gold: "#e8c547", diamond: "#9be8ff", none: "#93a59a" };
+
+/** Where someone is on a badge, in a few words: "Gold, 7,760 to diamond". */
+export function badgeStanding(tier: string | undefined, prog: Pick<ProgressRow, "nextTier" | "remaining"> | undefined, badgeKey: string): string {
+	const has = tier ? tier[0].toUpperCase() + tier.slice(1) : "";
+	if (prog && prog.remaining > 0) {
+		const left = badgeKey === "fines_paid" ? `£${Math.ceil(prog.remaining).toLocaleString("en-GB")}` : prog.remaining.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+		return `${has ? `${has}, ` : ""}${left} to ${prog.nextTier}`;
+	}
+	return has ? `${has}, the top there is` : "Not started";
 }
 
 /** As large as the number can be and still sit inside the badge. */
@@ -392,7 +403,7 @@ export default function PlayerBadgeMilestoneGrid({
 				return (
 					<Reveal key={category} playKey={`rings:${category}`} length={2600} className='rounded-xl border border-white/10 bg-black/15 p-3'>
 						<p className='text-white/90 text-sm font-semibold mb-3'>{getCategoryHeading(category)}</p>
-						<div className='grid grid-cols-3 md:grid-cols-4 gap-3'>
+						<div className={matchday ? "mo-badges" : "grid grid-cols-3 md:grid-cols-4 gap-3"}>
 							{keys
 								.sort((a, b) => {
 									const defA = BADGE_DEFINITIONS[a];
@@ -426,21 +437,24 @@ export default function PlayerBadgeMilestoneGrid({
 									const now = getBadgeCurrentValue(badgeKey, prog);
 									const short = now == null ? "-" : shortBadgeValue(now, badgeKey);
 									return (
-										<MilestoneHoverShell key={badgeKey} {...shell} className={`mo-badge ${got ? "border border-white/10 bg-white/5" : "border border-dashed border-white/25"}`}>
-											<div className='sc-ring-wrap' style={step(place)}>
-												<BadgeRing index={place} progress={prog ? prog.progressPercent / 100 : got ? 1 : 0} tier={prog ? prog.nextTier : (got?.tier ?? "bronze")} />
+										<MilestoneHoverShell key={badgeKey} {...shell} className='mo-badge'>
+											<span className='relative flex-none' style={step(place)}>
 												{got ? (
 													<BadgeDot tier={got.tier} title='' aria-label={aria} size='md' className='mo-badge-dot' innerLabel={short} labelClass={`mo-badge-value ${badgeValueSize(short)}`} />
 												) : (
-													<span className='mo-badge-dot grid place-items-center rounded-full border-2 border-dashed border-white/30 bg-black/15'>
-														<span className={`mo-badge-value text-white/85 ${badgeValueSize(short)}`}>{short}</span>
+													<span className='mo-badge-dot grid place-items-center rounded-full border-2 border-dashed border-white/40 bg-black/15'>
+														<span className={`mo-badge-value text-white ${badgeValueSize(short)}`}>{short}</span>
 													</span>
 												)}
-												{!prog && got ? <Burst at={place * 100 + 1000} count={30} speed={360} /> : null}
-											</div>
-											<span className='mo-badge-name'>{def.name}</span>
-											{got ? <span className='text-xs font-semibold capitalize text-dorkinians-yellow'>{got.tier}</span> : null}
-											<span className='text-xs text-white/70'>{prog && prog.remaining > 0 ? `${shortBadgeValue(prog.remaining, badgeKey)} to ${prog.nextTier}` : got ? "Top tier" : "Not started"}</span>
+												{!prog && got ? <Burst at={place * 80 + 700} count={30} speed={360} /> : null}
+											</span>
+											<span className='mo-badge-line'>
+												<b>{def.name}</b>
+												<i style={step(place, { "--tier": TIER_COLOUR[got?.tier ?? "none"] ?? TIER_COLOUR.none })} aria-hidden='true'>
+													<i style={{ width: `${Math.min(100, Math.max(0, prog ? prog.progressPercent : got ? 100 : 0))}%` }} />
+												</i>
+												<small>{badgeStanding(got?.tier, prog, badgeKey)}</small>
+											</span>
 										</MilestoneHoverShell>
 									);
 								}

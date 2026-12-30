@@ -639,21 +639,11 @@ test.describe("Club Info Page Tests", () => {
 		const expected = usefulLinks.filter((l) =>
 			VISIBLE_USEFUL_LINK_CATEGORIES.includes(l.category as (typeof VISIBLE_USEFUL_LINK_CATEGORIES)[number]),
 		);
-		for (const cat of VISIBLE_USEFUL_LINK_CATEGORIES) {
-			const labels: Record<string, string> = {
-				official: "Official Club Links",
-				social: "Social Media",
-				other: "Other Resources",
-			};
-			const links = usefulLinks.filter((l) => l.category === cat);
-			if (links.length === 0) continue;
-			await expect(page.getByRole("heading", { name: labels[cat] })).toBeVisible({ timeout: 10000 });
-		}
 		// Scope to Useful Links cards (h4 titles) — page shell can include other target=_blank links.
 		const cards = page.locator("a[target='_blank']").filter({ has: page.locator("h4") });
 		expect(await cards.count()).toBe(expected.length);
 		for (const link of expected) {
-			await expect(page.getByRole("heading", { name: link.title, level: 4 })).toBeVisible({ timeout: 5000 });
+			await expect(cards.and(page.locator(`a[href="${link.url}"]`))).toBeVisible({ timeout: 5000 });
 		}
 	});
 

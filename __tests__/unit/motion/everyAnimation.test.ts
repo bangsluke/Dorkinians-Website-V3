@@ -54,7 +54,6 @@ import StatTable from "@/components/motion/StatTable";
 import StatTiles from "@/components/motion/StatTiles";
 import StreakFlame from "@/components/motion/Streaks";
 import SubBoard from "@/components/motion/SubBoard";
-import TaleOfTheTape from "@/components/motion/TaleOfTheTape";
 import TitleCards from "@/components/motion/TitleCards";
 import TopFive from "@/components/motion/TopFive";
 import TopPlayersShuffle from "@/components/motion/TopPlayersShuffle";
@@ -62,6 +61,8 @@ import TopRing from "@/components/motion/TopRing";
 import Unfold from "@/components/motion/Unfold";
 import VarScreen from "@/components/motion/VarScreen";
 import WrappedOpening from "@/components/motion/WrappedOpening";
+import * as ask from "@/components/motion/scenes/ask";
+import * as choose from "@/components/motion/scenes/choose";
 import * as club from "@/components/motion/scenes/club";
 import * as clubinfo from "@/components/motion/scenes/clubinfo";
 import * as home from "@/components/motion/scenes/home";
@@ -142,7 +143,6 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	StatTiles: () => el(StatTiles, { playKey: "a" }, h("div", { key: 1 }, el(RollingNumber, { value: 63 }))),
 	StreakFlame: () => inside(el(StreakFlame, { current: 4, best: true })),
 	SubBoard: () => el(SubBoard, { off: "3.7.1", on: "3.7.2" }),
-	TaleOfTheTape: () => el(TaleOfTheTape, { first: N[0], second: N[1] }),
 	TitleCards: () => el(TitleCards, { cards: [{ label: "Goals", value: "9", detail: "Best season" }], playKey: "a" }, p("Below")),
 	TopFive: () => inside(el(TopFive, { rows: 2, winner: true }, h("table", { key: 1 }, h("tbody", {}, h("tr", { "data-place": 1 }, h("td", {}, "One")), h("tr", { "data-place": 2 }, h("td", {}, "Two")))))),
 	TopPlayersShuffle: () => el(TopPlayersShuffle, { loading: false, players: five, statType: "appearances", skeleton: null, playKey: "a" }),
@@ -168,9 +168,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	LinkKick: () => el(clubinfo.LinkKick, { kicked: 1 }, p("Link")),
 	TrophyTurn: () => h("div", {}, el(clubinfo.TrophyTurn), p("Cup winners")),
 	PixhamDrop: () => el(clubinfo.PixhamDrop, { href: "/map" }),
-	ConversationStack: () => el(home.ConversationStack, { chats: [{ id: 1, question: "Goals?", answer: "63", time: "Today" }], onPick: none }),
 	InstallLanding: () => el(home.InstallLanding, { onDone: none }),
-	BadgeRing: () => inside(el(home.BadgeRing, { progress: 0.6, tier: "gold", index: 0 })),
 	MedalsDrop: () => el(honours.MedalsDrop, { playKey: "a", medals: [{ label: "TOTW", count: 14 }, { label: "Star Man", count: 3 }] }),
 	CaptainHuddle: () => el(honours.CaptainHuddle, { playKey: "a", teams: [{ team: "Club Captain", captains: [N[0]] }, { team: "1st XI", captains: [N[1], N[2]] }], onPick: none }),
 	StreakFuses: () => el(honours.StreakFuses, { playKey: "a", rows: [{ category: "wins", label: "Winning run", playerName: N[1], value: 9 }], run: "games", tips: {}, tip: "", range: () => "Oct to Feb" }),
@@ -209,6 +207,14 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	PlayerReceipt: () => el(week.PlayerReceipt, { name: N[0], games: [{ title: "v Oxted", lines: [{ stat: "Goals", value: 2, points: 10 }] }], total: 10 }),
 	MonthPodium: () => el(week.MonthPodium, { top: N.slice(0, 3).map((playerName, i) => ({ playerName, score: 40 - i })) }),
 	PitchBall: () => el(week.PitchBall, { pitch: createRef() }),
+	PointsFrom: () => el(week.PointsFrom, { playKey: "a", lines: [{ stat: "Goals", count: 3, points: 12 }, { stat: "Yellow Cards", count: 1, points: -1 }] }),
+	FacePicker: () => el(choose.FacePicker, { recent: [N[0], N[1]], players: [], loading: false, onPick: none }),
+	WelcomeBack: () => el(choose.WelcomeBack, { name: N[0], figures: { games: 120, goals: 63, assists: 20 }, onStats: none, onAsk: none, onChange: none }),
+	Versus: () => el(choose.Versus, { first: N[0], second: N[1], players: [], loading: false, score: { first: 4, second: 2, level: 1 }, onFirst: none, onSecond: none }),
+	LinkTiles: () => el(choose.LinkTiles, { links: [{ id: "main-website", title: "Club", url: "/", description: "News", category: "official" }], onOpen: none, ball: (_: string, inside: ReactElement) => inside }),
+	TopicPicker: () => el(ask.TopicPicker, { onAsk: none }),
+	ChatThread: () => el(ask.ChatThread, { asked: 1, waiting: null, turns: [{ id: 1, question: "Goals?", answer: "You scored 63 goals.", value: "63" }] }),
+	AskNext: () => el(ask.AskNext, { questions: ["What are my full stats?"], onAsk: none }),
 	FlapScore: () => inside(el(week.FlapScore, { value: 12, index: 0 })),
 };
 

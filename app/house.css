@@ -89,7 +89,6 @@ html[data-matchday="true"] td.font-mono { font-weight: 600; }
 @media (max-width: 359px) {
 	html[data-matchday="true"] button.dark-dropdown[aria-haspopup="listbox"] { padding: 0 26px 0 10px; font-size: 13px; }
 	html[data-matchday="true"] .small-fit { zoom: 0.78; }
-	html[data-matchday="true"] #player-achievement-badges .grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	html[data-matchday="true"] [data-testid="totw-player"] .truncate { white-space: normal; line-height: 1.15; letter-spacing: -0.02em; }
 	.mo-last li { gap: 6px; padding: 0 8px; }
 	.mo-last-stamp { margin-right: 6px; padding: 0 6px; font-size: 16px; }
@@ -154,15 +153,8 @@ html[data-matchday="true"] body:has([role="listbox"]) .mo-top { opacity: 0; poin
 html[data-matchday="true"] { --tooltip-bg: #0b0b0b; }
 
 /* ---------- Players of the Month: the "more" arrow sits at the end of the row, clear of the place number ---------- */
-html[data-matchday="true"] .pom-line { padding-right: 26px; }
-html[data-matchday="true"] .pom-chev { left: auto; right: 6px; top: 13px; bottom: auto; }
 
 /* ---------- Comparison: the two headings level, and the clear button big enough to see and tap ---------- */
-html[data-matchday="true"] .pick-head { height: 32px; }
-html[data-matchday="true"] .pick-head label { margin: 0; }
-html[data-matchday="true"] .pick-clear { width: 24px; height: 24px; }
-html[data-matchday="true"] .pick-clear svg { width: 16px; height: 16px; }
-html[data-matchday="true"] .pick-clear::after { content: ""; position: absolute; inset: -10px; }
 
 /* ---------- Small round controls: a tap area well past their edge ---------- */
 html[data-matchday="true"] :is([data-testid^="wrapped-dot-"], [role="switch"]) { position: relative; }

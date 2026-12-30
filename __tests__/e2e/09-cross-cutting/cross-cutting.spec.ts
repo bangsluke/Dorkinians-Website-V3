@@ -95,12 +95,11 @@ test.describe("Cross-Cutting Tests", () => {
 		await setupPlayerStatsPage(page, process.env.E2E_PLAYER_NAME || "Luke Bangs");
 		expect(await clickStatsSubPage(page, "comparison")).toBe(true);
 		const share = page.getByTestId("share-comparison-button");
-		await expect(page.getByText("Select Second Player to begin the comparison")).toBeVisible({ timeout: 30000 });
+		await expect(page.getByTestId("versus-list")).toBeVisible({ timeout: 30000 });
 		await expect(share).toHaveCount(0);
 
-		await page.getByRole("button", { name: "Select Second Player" }).click();
-		await page.getByPlaceholder(/characters|filter players/).fill("Oli Goddard");
-		await page.getByRole("option", { name: /Oli Goddard/ }).click();
+		await page.getByTestId("versus-search").fill("Oli Goddard");
+		await page.getByTestId("versus-option").filter({ hasText: "Oli Goddard" }).click();
 		const drawn = page.waitForResponse((response) => response.url().includes("/api/share/comparison"), { timeout: 60000 });
 		await share.click({ timeout: 30000 });
 		expect(new URL((await drawn).url()).searchParams.get("with")).toBe("Oli Goddard");

@@ -172,3 +172,19 @@ export function calculateFTPBreakdown(match: MatchDetailForFTP): FTPBreakdown[] 
 	return breakdown;
 }
 
+
+export type PointsLine = { stat: string; count: number; points: number };
+
+/** Where a player's points came from over any number of games, most first and anything lost at the end. Minutes are counted in games. */
+export function pointsBySource(matches: readonly MatchDetailForFTP[]): PointsLine[] {
+	const lines = new Map<string, PointsLine>();
+	for (const match of matches) {
+		for (const { stat, value, points } of calculateFTPBreakdown(match)) {
+			const line = lines.get(stat) ?? { stat, count: 0, points: 0 };
+			line.count += stat === "Minutes played" ? (Number(value) > 0 ? 1 : 0) : Number(value);
+			line.points += points;
+			lines.set(stat, line);
+		}
+	}
+	return [...lines.values()].filter((l) => l.points !== 0).sort((a, b) => b.points - a.points);
+}

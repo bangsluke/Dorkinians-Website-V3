@@ -20,7 +20,7 @@ test.describe("Navigation Tests", () => {
 		await expectMainPageReady(page);
 		await expect(page).toHaveURL(/\/?$/);
 		// Home is identified by the player picker hero - user has not entered Stats yet.
-		await expect(page.getByTestId("player-selection-button").or(page.getByRole("button", { name: /Choose a player/i }))).toBeVisible({
+		await expect(page.getByTestId("player-selection-input").or(page.getByRole("button", { name: /Choose a player/i }))).toBeVisible({
 			timeout: 15000,
 		});
 	});
@@ -100,10 +100,10 @@ test.describe("Navigation Tests", () => {
 			timeout: 20000,
 		});
 
-		// Comparison tab: radar placeholder, empty prompt, or “select player” helper text.
+		// Comparison tab: two sides, empty prompt, or “select player” helper text.
 		await clickStatsSubPage(page, "comparison");
 		await expect(
-			page.locator("#comparison-radar-chart").or(page.getByText(/No data available for comparison/i)).or(page.getByText(/Select a player to display data here/i))
+			page.getByTestId("versus").or(page.getByText(/No data available for comparison/i)).or(page.getByText(/Select a player to display data here/i))
 		).toBeVisible({ timeout: 20000 });
 
 		// Return to default Player Stats tab for a clean end state.

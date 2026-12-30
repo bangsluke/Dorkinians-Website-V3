@@ -21,13 +21,15 @@ interface PlayerPhotoProps {
 	onLand?: () => void;
 	/** Show the floodlit figure when there is no photo. Off where the caller draws its own. */
 	fallback?: boolean;
+	/** Opens full screen when tapped. Off inside something that is itself a button. */
+	zoom?: boolean;
 }
 
 /**
  * Square, rounded player photo that opens a full-screen lightbox when clicked.
  * A player with no hosted photo gets the floodlit figure instead (nothing on versions without it, or while the manifest loads).
  */
-export default function PlayerPhoto({ playerName, size = 96, className, priority = false, onLand, fallback = true }: PlayerPhotoProps) {
+export default function PlayerPhoto({ playerName, size = 96, className, priority = false, onLand, fallback = true, zoom = true }: PlayerPhotoProps) {
 	const photo = usePlayerPhoto(playerName);
 	const matchday = useMatchday();
 	const [open, setOpen] = useState(false);
@@ -77,6 +79,35 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 		);
 	}
 
+	const picture = (
+		<>
+			{matchday && fallback && loadedSrc !== urls.thumb ? <PhotoSketch className='absolute inset-0' /> : null}
+			{/* eslint-disable-next-line @next/next/no-img-element -- remote CDN image, resized by Netlify Image CDN */}
+			<img
+				src={urls.thumb}
+				alt={`Photo of ${playerName}`}
+				width={size}
+				height={size}
+				loading={priority ? "eager" : "lazy"}
+				fetchPriority={priority ? "high" : "auto"}
+				decoding='async'
+				onLoad={() => setLoadedSrc(urls.thumb)}
+				onError={() => setFailedSrc(urls.thumb)}
+				className={cn(
+					"relative h-full w-full object-cover transition-opacity duration-300",
+					loadedSrc === urls.thumb ? "opacity-100" : "opacity-0",
+				)}
+			/>
+		</>
+	);
+	if (!zoom) {
+		return (
+			<span data-testid='player-photo' data-player={playerName} className={cn("relative block shrink-0 overflow-hidden rounded-xl bg-white/10", className)} style={{ width: size, height: size }}>
+				{picture}
+			</span>
+		);
+	}
+
 	return (
 		<>
 			<button
@@ -97,23 +128,7 @@ export default function PlayerPhoto({ playerName, size = 96, className, priority
 					className,
 				)}
 				style={{ width: size, height: size }}>
-				{matchday && fallback && loadedSrc !== urls.thumb ? <PhotoSketch className='absolute inset-0' /> : null}
-				{/* eslint-disable-next-line @next/next/no-img-element -- remote CDN image, resized by Netlify Image CDN */}
-				<img
-					src={urls.thumb}
-					alt={`Photo of ${playerName}`}
-					width={size}
-					height={size}
-					loading={priority ? "eager" : "lazy"}
-					fetchPriority={priority ? "high" : "auto"}
-					decoding='async'
-					onLoad={() => setLoadedSrc(urls.thumb)}
-					onError={() => setFailedSrc(urls.thumb)}
-					className={cn(
-						"relative h-full w-full object-cover transition-opacity duration-300",
-						loadedSrc === urls.thumb ? "opacity-100" : "opacity-0",
-					)}
-				/>
+				{picture}
 			</button>
 			{open && (
 				<PlayerPhotoLightbox

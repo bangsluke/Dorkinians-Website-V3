@@ -245,7 +245,7 @@ function formatAgentReportMarkdown(report: AuditReport): string {
 }
 
 export async function waitForUsefulHome(page: Page, timeoutMs: number): Promise<void> {
-	await page.getByTestId("home-welcome-heading").or(page.getByTestId("player-selection-button")).first().waitFor({
+	await page.getByTestId("home-welcome-heading").or(page.getByTestId("player-selection-input")).first().waitFor({
 		state: "visible",
 		timeout: timeoutMs,
 	});
