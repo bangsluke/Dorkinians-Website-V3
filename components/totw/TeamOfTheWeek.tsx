@@ -25,7 +25,7 @@ import Reveal from "@/components/motion/Reveal";
 import { ChalkLines, StarCover } from "@/components/motion/scenes/picks";
 import { Burst, step } from "@/components/motion/scenes/shared";
 import PointsFly from "@/components/motion/PointsFly";
-import { flapEnd, FlapScore, PitchBall, settle, useWeekChange } from "@/components/motion/scenes/week";
+import { PitchBall, settle, useWeekChange } from "@/components/motion/scenes/week";
 import { useMatchday } from "@/lib/motion/preference";
 import { dayAndMonth } from "@/lib/motion/shortDate";
 import { paintSvgs } from "@/lib/motion/still";
@@ -1403,10 +1403,10 @@ export default function TeamOfTheWeek() {
 							<h3 className='section-title text-center lg:text-left text-gray-200 font-semibold text-xs md:text-sm mb-2'>Previous 10 Weeks</h3>
 							<Reveal
 								playKey={`totw-strip:${previousTenWeeks.map((w) => `${w.week}-${w.totwScore}`).join("/")}`}
-								length={flapEnd(previousTenWeeks.length) + 900}
+								length={1200}
 								className='grid grid-cols-5 md:grid-cols-10 lg:grid-cols-2 gap-2'
-								style={step(0, { "--at": `${flapEnd(previousTenWeeks.length) + 60}ms` })}>
-								{previousTenWeeks.map((weekItem, weekIndex) => (
+								style={step(0, { "--at": "250ms" })}>
+								{previousTenWeeks.map((weekItem) => (
 									<button
 										key={weekItem.week}
 										type='button'
@@ -1419,10 +1419,10 @@ export default function TeamOfTheWeek() {
 										aria-label={`Open Team of the Week for week ${weekItem.week}${weekItem.dateLookup ? `, ${weekItem.dateLookup}` : ""}`}>
 										<p className='text-[10px] md:text-xs lg:text-[10px] text-white/80'>W{weekItem.week}</p>
 										<p className='text-sm md:text-base lg:text-sm font-semibold text-dorkinians-yellow leading-tight'>
-											{matchday ? <FlapScore value={Math.round(Number(weekItem.totwScore || 0))} index={weekIndex} /> : Math.round(Number(weekItem.totwScore || 0))}
+											{Math.round(Number(weekItem.totwScore || 0))}
 										</p>
 										<p className='text-[9px] md:text-[10px] text-white/60 truncate'>{matchday ? dayAndMonth(weekItem.dateLookup) : weekItem.dateLookup || ""}</p>
-										{matchday && weekItem === bestPreviousWeek ? <Burst at={flapEnd(previousTenWeeks.length) + 120} count={36} speed={420} /> : null}
+										{matchday && weekItem === bestPreviousWeek ? <Burst at={310} count={36} speed={420} /> : null}
 									</button>
 								))}
 								{matchday && bestPreviousWeek ? (

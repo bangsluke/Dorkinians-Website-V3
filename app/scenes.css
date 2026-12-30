@@ -675,8 +675,6 @@ html[data-motion="full"] [data-mo="done"] .sc-opp-card-again { animation: mo-pop
 @keyframes sc-radar-team { from { opacity: 0.3; } 45% { opacity: 1; scale: 1.25; } }
 
 /* ---------- Team of the Week: previous ten weeks ---------- */
-.sc-flap { display: inline-block; }
-.sc-flap > span { display: inline-block; font-variant-numeric: tabular-nums; }
 button.sc-week-best.sc-week-best { border-color: #f9ed32; background: rgba(249, 237, 50, 0.16); box-shadow: 0 0 0 1px #f9ed32; }
 :is([data-mo="play"], [data-mo="armed"]) .sc-week-best { animation: sc-week-best 0.55s var(--mo-spring) var(--at) backwards; }
 @keyframes sc-week-best { from { border-color: rgba(255, 255, 255, 0.2); box-shadow: none; background: rgba(255, 255, 255, 0.05); } 45% { scale: 1.14; } }
@@ -717,12 +715,15 @@ button.sc-week-best.sc-week-best { border-color: #f9ed32; background: rgba(249, 
 /* ---------- Match details: the line-up runs out ---------- */
 .sc-lineup { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; min-height: 380px; padding: 16px 6px 20px; }
 .sc-lineup-pitch { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; }
-.sc-lineup-row { position: relative; display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 10px 2px; }
-.sc-lineup-player { position: relative; flex: 0 1 18.5%; min-width: 3.3rem; max-width: 6rem; }
+.sc-lineup-row { position: relative; display: flex; justify-content: space-evenly; gap: 10px 2px; }
+/* An even share each, but a long name borrows room from the short ones beside it. */
+.sc-lineup-player { position: relative; flex: 0 1 max(calc(100% / var(--n) - 2px), calc(var(--ems) * 12px + 4px)); min-width: min(2.75rem, calc(100% / var(--n) - 2px)); max-width: 7.5rem; }
 .sc-lineup-player > button { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; }
-.sc-lineup-shirt { width: 46px; height: 44px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
+.sc-lineup-shirt { width: 42px; height: 55px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
 .sc-lineup-rating { position: absolute; top: 12px; left: 50%; translate: -50% 0; min-width: 29px; padding: 0 4px; border: 1.5px solid; border-radius: 9px; font-size: 12px; line-height: 17px; font-weight: 800; text-align: center; }
-.sc-lineup-name { max-width: calc(100% + 8px); margin: 3px -4px 0; padding: 0 3px; border-radius: 5px; background: rgba(5, 22, 11, 0.78); color: #fff; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+/* A long name gets smaller lettering, never a second line. */
+.sc-lineup-name { container-type: inline-size; align-self: stretch; margin: 3px -1px 0; text-align: center; }
+.sc-lineup-name > span { display: inline-block; max-width: 100%; padding: 0 2px; overflow: hidden; border-radius: 5px; background: rgba(5, 22, 11, 0.78); color: #fff; font-size: clamp(7px, calc((100cqw - 5px) / var(--ems)), 12px); line-height: 16px; font-weight: 600; letter-spacing: -0.02em; text-overflow: ellipsis; vertical-align: top; white-space: nowrap; }
 .sc-lineup-goals { position: absolute; top: -7px; left: calc(50% + 11px); display: flex; }
 .sc-lineup-ball { display: block; }
 .sc-lineup-ball + .sc-lineup-ball { margin-left: -9px; }

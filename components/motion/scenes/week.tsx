@@ -268,7 +268,7 @@ export function MonthPodium({ top, on, onPick }: { top: TopThree; /** Whose poin
 	);
 }
 
-/** Where someone's points came from: a bar for each thing, the biggest first. What was lost is grey, and at the end. */
+/** Where someone's points came from: the sum behind each line and a bar for it, the biggest first. What was lost is grey, and at the end. Then the total. */
 export function PointsFrom({ lines, playKey }: { lines: PointsLine[]; playKey: string }) {
 	const most = Math.max(1, ...lines.map((l) => Math.abs(l.points)));
 	return (
@@ -277,50 +277,18 @@ export function PointsFrom({ lines, playKey }: { lines: PointsLine[]; playKey: s
 				<div key={l.stat} style={step(i)} data-lost={l.points < 0 || undefined}>
 					<span>
 						{l.stat}
-						{l.count > 0 ? <small>{l.stat === "Minutes played" ? `${l.count} ${l.count === 1 ? "game" : "games"}` : l.count}</small> : null}
+						{l.working ? <small>{l.working}</small> : null}
 					</span>
+					<b>{l.points}</b>
 					<i>
 						<i style={{ width: `${Math.max(3, (Math.abs(l.points) / most) * 100)}%` }} />
 					</i>
-					<b>{l.points}</b>
 				</div>
 			))}
+			<div className='pk-total' style={step(lines.length)} data-testid='points-total'>
+				<span>Total</span>
+				<b>{lines.reduce((sum, l) => sum + l.points, 0)}</b>
+			</div>
 		</Reveal>
 	);
-}
-
-/* ---------- Previous ten weeks: the scores flap over ---------- */
-
-/** A score that flaps through a few others like an old scoreboard before it stops on its own. */
-export function FlapScore({ value, index }: { value: number; index: number }) {
-	const ref = useRef<HTMLSpanElement>(null);
-	useOnReveal(() => {
-		const el = ref.current;
-		const text = el?.firstChild;
-		if (!el || !text) return;
-		const flips = 5 + index;
-		const timers = Array.from({ length: flips }, (_, k) =>
-			setTimeout(() => {
-				text.nodeValue = String(k === flips - 1 ? value : Math.max(0, value - 30 + ((index * 17 + k * 23) % 61)));
-				el.style.opacity = "1";
-				el.animate?.([{ transform: "perspective(200px) rotateX(-80deg)" }, { transform: "perspective(200px) rotateX(0)" }], { duration: 95 });
-			}, 250 + index * 90 + k * 110),
-		);
-		el.style.opacity = "0";
-		return () => {
-			timers.forEach(clearTimeout);
-			text.nodeValue = String(value);
-			el.style.opacity = "";
-		};
-	});
-	return (
-		<span className='sc-flap'>
-			<span ref={ref}>{value}</span>
-		</span>
-	);
-}
-
-/** When the last of `count` scores has stopped, in ms. */
-export function flapEnd(count: number): number {
-	return 250 + Math.max(0, count - 1) * 90 + (4 + Math.max(0, count - 1)) * 110;
 }

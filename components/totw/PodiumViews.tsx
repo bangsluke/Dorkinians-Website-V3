@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 import Reveal from "@/components/motion/Reveal";
 import Unfold from "@/components/motion/Unfold";
-import { Burst, Face, ordinal, step } from "@/components/motion/scenes/shared";
+import { Burst, Face, step } from "@/components/motion/scenes/shared";
 import { MonthPodium, PointsFrom } from "@/components/motion/scenes/week";
 import { PodiumSketch, PointsSketch } from "@/components/skeletons/Sketches";
 import Segments from "@/components/ui/Segments";
@@ -14,7 +14,7 @@ import { useRankClimb } from "@/lib/motion/rankClimb";
 import { useFoldedRows } from "@/lib/motion/unfold";
 import { getCurrentSeasonFromStorage } from "@/lib/services/currentSeasonService";
 import { useNavigationStore } from "@/lib/stores/navigation";
-import { pointsBySource, type MatchDetailForFTP, type PointsLine } from "@/lib/utils/fantasyPoints";
+import { POINTS_WORTH, pointsBySource, type MatchDetailForFTP, type PointsLine } from "@/lib/utils/fantasyPoints";
 import { cachedFetch, generatePageCacheKey } from "@/lib/utils/pageCache";
 import { trackEvent } from "@/lib/utils/trackEvent";
 
@@ -57,7 +57,56 @@ const scoreOf = (game: Game): string => (game.matchSummary ?? "").trim().replace
 export function linesFor(games: readonly MatchDetailForFTP[], total: number): PointsLine[] {
 	const lines = pointsBySource(games);
 	const over = total - lines.reduce((sum, l) => sum + l.points, 0);
-	return over === 0 || games.length === 0 ? lines : [...lines, { stat: "Other", count: 0, points: over }];
+	return over === 0 || games.length === 0 ? lines : [...lines, { stat: "Other", count: 0, points: over, working: "Brings it to the official score" }];
+}
+
+/** What each thing is worth, folded away until someone wants it. */
+function Worth() {
+	const [open, setOpen] = useState(false);
+	const cell = (n: number): string => (n === 0 ? "-" : String(n));
+	return (
+		<>
+			<button type='button' className='pk-link -ml-3' aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid='pom-worth'>
+				{open ? "Hide what everything is worth" : "What is everything worth?"}
+			</button>
+			<Unfold open={open}>
+				<table className='pk-worth'>
+					<thead>
+						<tr>
+							<th scope='col'>Points for</th>
+							<th scope='col'>GK, DEF</th>
+							<th scope='col'>MID</th>
+							<th scope='col'>FWD</th>
+						</tr>
+					</thead>
+					<tbody>
+						{POINTS_WORTH.map((w) => (
+							<tr key={w.what}>
+								<td>{w.what}</td>
+								<td>{cell(w.back)}</td>
+								<td>{cell(w.mid)}</td>
+								<td>{cell(w.front)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</Unfold>
+		</>
+	);
+}
+
+/** Whoever is chosen, and the sum that makes their score. */
+function PointsBreakdown({ who, when, title }: { who: Ranked; when: { season: string; month?: string }; title: string }) {
+	return (
+		<section className='pk-break' aria-live='polite' data-testid='pom-breakdown'>
+			<h3>Points Breakdown</h3>
+			<p>
+				{who.playerName}, {title}
+			</p>
+			<Breakdown key={who.playerName} name={who.playerName} score={who.score} when={when} />
+			<Worth />
+		</section>
+	);
 }
 
 function Breakdown({ name, score, when }: { name: string; score: number | null; when: { season: string; month?: string } }) {
@@ -196,7 +245,7 @@ function Stepper({ label, before, after, back, on, value, onPick, children, test
 	);
 }
 
-/** The top three, and how whoever is tapped got their points. */
+/** The top three, and the points of whoever is tapped. */
 function Podium({ rankings, when, title }: { rankings: Ranked[]; when: { season: string; month?: string }; title: string }) {
 	const [at, setAt] = useState(0);
 	const top = rankings.slice(0, 3);
@@ -207,12 +256,7 @@ function Podium({ rankings, when, title }: { rankings: Ranked[]; when: { season:
 		<>
 			<MonthPodium top={top} on={at} onPick={setAt} />
 			{podium ? (
-				<section aria-live='polite'>
-					<h3 className='pk-how' data-testid='pom-how'>
-						How {who.playerName} got {Math.round(who.score ?? 0)}
-					</h3>
-					<Breakdown key={who.playerName} name={who.playerName} score={who.score} when={when} />
-				</section>
+				<PointsBreakdown who={who} when={when} title={title} />
 			) : null}
 		</>
 	);
@@ -232,8 +276,7 @@ function Champion({ best, season }: { best: Ranked | undefined; season: string }
 					<b>{Math.round(best.score ?? 0).toLocaleString("en-GB")}</b> points, the most in {season}
 				</p>
 			</Reveal>
-			<h3 className='pk-how'>How they got them</h3>
-			<Breakdown key={best.playerName} name={best.playerName} score={best.score} when={{ season }} />
+			<PointsBreakdown who={best} when={{ season }} title={season} />
 		</>
 	);
 }
@@ -328,10 +371,6 @@ export default function PodiumViews() {
 					{missing ? (
 						<p className='mb-2 text-center text-sm text-white/85'>
 							{me} has no fantasy points for {title}.
-						</p>
-					) : me && view === "Past" && rankings.some((r) => r.playerName === me) ? (
-						<p className='mb-2 text-center text-sm text-white/85'>
-							{me} came {ordinal(rankings.find((r) => r.playerName === me)?.rank ?? 0)}.
 						</p>
 					) : null}
 					{view === "Past" ? <Champion best={rankings[0]} season={title} /> : <Podium key={view} rankings={rankings} when={when} title={title} />}

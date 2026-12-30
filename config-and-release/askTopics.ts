@@ -40,15 +40,19 @@ const ABOUT: [RegExp, string][] = [
 	[/\bteams?\b|league|\bxi\b|\b\d(st|nd|rd|th)?s\b/i, "Teams"],
 	[/goal|score|hat-?trick|assist/i, "Goals"],
 ];
-const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+const plain = (question: string): string => question.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+/** The same question, however it was typed. */
+export const sameQuestion = (a: string, b: string): boolean => plain(a) === plain(b);
+/** Leaves out any question that is in `done`. */
+export const notAsked = (questions: readonly string[], done: readonly string[]): string[] => questions.filter((q) => !done.some((d) => sameQuestion(d, q)));
 
 /** Two questions to ask after this one: another on the same thing, and one from the next topic along. Never one already asked. */
 export function nextQuestions(asked: string, before: readonly string[] = []): string[] {
 	const done = [...before, asked];
-	const listed = askTopics.findIndex((t) => t.questions.some((q) => same(q, asked)));
+	const listed = askTopics.findIndex((t) => t.questions.some((q) => sameQuestion(q, asked)));
 	const about = ABOUT.find(([words]) => words.test(asked))?.[1];
 	const at = Math.max(0, listed >= 0 ? listed : askTopics.findIndex((t) => t.topic === about));
-	const left = askTopics.map((_, i) => askTopics[(at + i) % askTopics.length].questions.filter((q) => !done.some((d) => same(d, q))));
+	const left = askTopics.map((_, i) => notAsked(askTopics[(at + i) % askTopics.length].questions, done));
 	const [here, ...others] = left;
 	return [here[0], ...others.map((qs) => qs[0]), ...left.flat()].filter((q, i, all): q is string => Boolean(q) && all.indexOf(q) === i).slice(0, 2);
 }

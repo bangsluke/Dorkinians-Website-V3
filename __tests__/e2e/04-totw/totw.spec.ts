@@ -246,7 +246,7 @@ test.describe("TOTW Page Tests", () => {
 		const second = page.getByTestId("podium-2");
 		await second.click();
 		await expect(second).toHaveAttribute("aria-pressed", "true");
-		await expect(page.getByTestId("pom-how")).toContainText(/^How .+ got \d+$/);
+		await expect(page.getByTestId("pom-breakdown")).toContainText("Points Breakdown");
 		await expect(page.getByTestId("points-from").first()).toBeVisible({ timeout: 20000 });
 	});
 

@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import CockerelLoader from "@/components/motion/Cockerel";
 import { step } from "@/components/motion/scenes/shared";
-import { askTopics } from "@/config-and-release/askTopics";
+import { askTopics, notAsked } from "@/config-and-release/askTopics";
 import { isMotionOn } from "@/lib/motion/preference";
 
-/** Pick a topic along the top, then a question about it. */
-export function TopicPicker({ onAsk }: { onAsk: (question: string, card: HTMLElement) => void }) {
-	const [topic, setTopic] = useState(askTopics[0].topic);
-	const questions = askTopics.find((t) => t.topic === topic)?.questions ?? [];
+/** Pick a topic along the top, then a question about it. A question in `hide` is left out, and so is a topic with none left. */
+export function TopicPicker({ onAsk, hide = [] }: { onAsk: (question: string, card: HTMLElement) => void; hide?: readonly string[] }) {
+	const [picked, setPicked] = useState(askTopics[0].topic);
+	const topics = askTopics.map((t) => ({ ...t, questions: notAsked(t.questions, hide) })).filter((t) => t.questions.length > 0);
+	const shown = topics.find((t) => t.topic === picked) ?? topics[0];
+	if (!shown) return null;
+	const { topic, questions } = shown;
 	return (
 		<div data-testid='topic-picker'>
 			<h3 className='section-title mb-2 text-white'>Choose a topic</h3>
 			<div className='pk-chips' role='group' aria-label='Topics'>
-				{askTopics.map((t) => (
-					<button key={t.topic} type='button' className='house-pill' aria-pressed={t.topic === topic} onClick={() => setTopic(t.topic)}>
+				{topics.map((t) => (
+					<button key={t.topic} type='button' className='house-pill' aria-pressed={t.topic === topic} onClick={() => setPicked(t.topic)}>
 						{t.topic}
 					</button>
 				))}
@@ -41,7 +45,7 @@ export type ChatTurn = {
 };
 
 /** Questions on the right, answers on the left. The newest question is brought to the top of the screen, so its answer lands in view. */
-export function ChatThread({ turns, waiting, asked }: { turns: ChatTurn[]; waiting: { question: string; note: ReactNode } | null; /** How many have been asked since the page opened. Old conversations stay where they are. */ asked: number }) {
+export function ChatThread({ turns, waiting, asked }: { turns: ChatTurn[]; waiting: { question: string; note: string } | null; /** How many have been asked since the page opened. Old conversations stay where they are. */ asked: number }) {
 	const last = useRef<HTMLDivElement>(null);
 	const answered = waiting === null;
 	useEffect(() => {
@@ -66,14 +70,7 @@ export function ChatThread({ turns, waiting, asked }: { turns: ChatTurn[]; waiti
 			{waiting ? (
 				<div ref={last} data-waiting>
 					<p className='pk-said'>{waiting.question}</p>
-					<div className='pk-reply pk-thinking'>
-						<span aria-hidden='true'>
-							<i />
-							<i />
-							<i />
-						</span>
-						{waiting.note}
-					</div>
+					<CockerelLoader message={waiting.note} delay={300} />
 				</div>
 			) : null}
 		</div>

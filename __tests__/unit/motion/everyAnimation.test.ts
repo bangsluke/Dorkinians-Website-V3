@@ -215,7 +215,6 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	TopicPicker: () => el(ask.TopicPicker, { onAsk: none }),
 	ChatThread: () => el(ask.ChatThread, { asked: 1, waiting: null, turns: [{ id: 1, question: "Goals?", answer: "You scored 63 goals.", value: "63" }] }),
 	AskNext: () => el(ask.AskNext, { questions: ["What are my full stats?"], onAsk: none }),
-	FlapScore: () => inside(el(week.FlapScore, { value: 12, index: 0 })),
 };
 
 /** Says or offers something different when animation is off, on purpose. */

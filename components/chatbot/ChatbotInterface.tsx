@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChatbotResponse } from "@/lib/services/chatbotService";
 import { useNavigationStore } from "@/lib/stores/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { nextQuestions } from "@/config-and-release/askTopics";
+import { nextQuestions, notAsked } from "@/config-and-release/askTopics";
 import { answerHeadline } from "@/lib/utils/answerHeadline";
 import { homepageQuestions, questionTypes, QuestionType, allExampleQuestions } from "@/config-and-release/config";
 import Reveal from "@/components/motion/Reveal";
@@ -95,9 +95,9 @@ export default function ChatbotInterface() {
 		}, 0);
 	};
 	const [isLoading, setIsLoading] = useState(false);
-	/** The question being answered, and how many have been asked since this opened. */
+	/** The question being answered, and every one asked since this opened, with who it was about. */
 	const [asking, setAsking] = useState("");
-	const [asked, setAsked] = useState(0);
+	const [asked, setAsked] = useState<{ question: string; player: string | null }[]>([]);
 	const [loadingMessage, setLoadingMessage] = useState("Thinking...");
 	const [response, setResponse] = useState<ChatbotResponse | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -222,7 +222,7 @@ export default function ChatbotInterface() {
 		if (!questionToSubmit.trim() || isLoading) return; // If the question is empty or the chatbot is loading, return
 
 		setAsking(questionToSubmit.trim());
-		setAsked((n) => n + 1);
+		setAsked((all) => [...all, { question: questionToSubmit.trim(), player: selectedPlayer }]);
 		const submissionSource: ChatbotSubmissionSource = opts?.submissionSource ?? "custom";
 
 		// Client-side logging for debugging
@@ -643,15 +643,18 @@ export default function ChatbotInterface() {
 	if (matchday) {
 		const latest = conversationHistory[conversationHistory.length - 1];
 		const talking = Boolean(latest) || isLoading;
-		const instead = latest ? insteadOf(latest.response) : [];
+		// Never offered again: anything asked about this player since the page opened, and the conversation still on screen.
+		const done = [...asked.filter((a) => a.player === selectedPlayer).map((a) => a.question), ...conversationHistory.map((c) => c.question)];
+		const instead = latest ? notAsked(insteadOf(latest.response), done).slice(0, 3) : [];
+		const next = !latest || isLoading ? [] : instead.length > 0 ? instead : nextQuestions(latest.question, done);
 		const ask = (q: string): void => void submitQuestion(q, { submissionSource: "example" });
 		return (
 			<div className='pk-ask max-w-2xl xl:max-w-3xl'>
 				{talking ? (
 					<ChatThread
 						key='thread'
-						asked={asked}
-						waiting={isLoading ? { question: asking, note: <p>{loadingMessage}</p> } : null}
+						asked={asked.length}
+						waiting={isLoading ? { question: asking, note: loadingMessage } : null}
 						turns={conversationHistory.map((c) => {
 							const value = answerHeadline(c.response);
 							// One number on its own is already the biggest thing in the answer.
@@ -661,12 +664,12 @@ export default function ChatbotInterface() {
 					/>
 				) : null}
 				{latest && !isLoading ? (
-					<AskNext key='next' title={instead.length > 0 ? "Try one of these instead" : "Ask next"} questions={instead.length > 0 ? instead.slice(0, 3) : nextQuestions(latest.question, conversationHistory.map((c) => c.question))} onAsk={ask} />
+					<AskNext key='next' title={instead.length > 0 ? "Try one of these instead" : "Ask next"} questions={next} onAsk={ask} />
 				) : null}
 				{form}
 				{isLoading ? null : (
-					<div key='topics'>
-						<TopicPicker onAsk={(q, card) => (talking ? ask(q) : askFly(card, q, () => ask(q)))} />
+					<div key='topics' className='pb-6'>
+						<TopicPicker hide={[...done, ...next]} onAsk={(q, card) => (talking ? ask(q) : askFly(card, q, () => ask(q)))} />
 						<div className='mt-4 flex justify-center'>
 							<Button variant='ghost' size='sm' onClick={() => setShowExampleQuestionsModal(true)} data-testid='chatbot-show-more-example-questions' className='house-btn text-yellow-300 underline hover:text-yellow-200'>
 								Show more example questions

@@ -172,19 +172,68 @@ export function calculateFTPBreakdown(match: MatchDetailForFTP): FTPBreakdown[] 
 	return breakdown;
 }
 
+export type PointsLine = { stat: string; count: number; points: number; /** How the points were worked out, in words: "4 × 5 points". */ working?: string };
 
-export type PointsLine = { stat: string; count: number; points: number };
+/** What each thing is worth, for the three kinds of position. Kept in step with calculateFTPBreakdown by a test. */
+export const POINTS_WORTH: { what: string; back: number; mid: number; front: number }[] = [
+	{ what: "60 minutes or more", back: 2, mid: 2, front: 2 },
+	{ what: "Under 60 minutes", back: 1, mid: 1, front: 1 },
+	{ what: "Goal", back: 6, mid: 5, front: 4 },
+	{ what: "Assist", back: 3, mid: 3, front: 3 },
+	{ what: "Clean sheet", back: 4, mid: 1, front: 0 },
+	{ what: "Man of the Match", back: 3, mid: 3, front: 3 },
+	{ what: "Every 3 saves", back: 1, mid: 1, front: 1 },
+	{ what: "Penalty saved", back: 5, mid: 5, front: 5 },
+	{ what: "Every 2 conceded", back: -1, mid: 0, front: 0 },
+	{ what: "Yellow card", back: -1, mid: -1, front: -1 },
+	{ what: "Red card", back: -3, mid: -3, front: -3 },
+	{ what: "Own goal", back: -2, mid: -2, front: -2 },
+	{ what: "Penalty missed", back: -2, mid: -2, front: -2 },
+];
+
+const POSITION: Record<string, string> = { GK: "in goal", DEF: "in defence", MID: "in midfield", FWD: "up front" };
+const times = (n: number, each: number): string => `${n} × ${each} ${Math.abs(each) === 1 ? "point" : "points"}`;
 
 /** Where a player's points came from over any number of games, most first and anything lost at the end. Minutes are counted in games. */
 export function pointsBySource(matches: readonly MatchDetailForFTP[]): PointsLine[] {
-	const lines = new Map<string, PointsLine>();
+	const lines = new Map<string, PointsLine & { long: number; short: number; groups: Map<string, { n: number; each: number; where: Set<string> }> }>();
 	for (const match of matches) {
 		for (const { stat, value, points } of calculateFTPBreakdown(match)) {
-			const line = lines.get(stat) ?? { stat, count: 0, points: 0 };
-			line.count += stat === "Minutes played" ? (Number(value) > 0 ? 1 : 0) : Number(value);
+			const line = lines.get(stat) ?? { stat, count: 0, points: 0, long: 0, short: 0, groups: new Map() };
+			const n = Number(value);
 			line.points += points;
+			if (stat === "Minutes played") {
+				line.count += n > 0 ? 1 : 0;
+				if (n >= 60) line.long++;
+				else if (n > 0) line.short++;
+			} else if (n > 0) {
+				line.count += n;
+				const where = POSITION[match.class ?? ""] ?? "";
+				const each = points / n;
+				// The same rate counts as one sum wherever they played.
+				const group = line.groups.get(String(each)) ?? { n: 0, each, where: new Set<string>() };
+				group.n += n;
+				if (where) group.where.add(where);
+				line.groups.set(String(each), group);
+			}
 			lines.set(stat, line);
 		}
 	}
-	return [...lines.values()].filter((l) => l.points !== 0).sort((a, b) => b.points - a.points);
+	return [...lines.values()]
+		.filter((l) => l.points !== 0)
+		.sort((a, b) => b.points - a.points)
+		.map(({ stat, count, points, long, short, groups }) => {
+			const sums = [...groups.values()];
+			const working =
+				stat === "Minutes played"
+					? [long ? `${long} ${long === 1 ? "game" : "games"} of 60+ minutes × 2 points` : "", short ? `${short} shorter × 1 point` : ""].filter(Boolean).join(", ")
+					: stat === "Saves"
+						? `${count} saves, 1 point for every 3 in a game`
+						: stat === "Goals Conceded"
+							? `${count} conceded, -1 for every 2 in a game`
+							: sums.length === 1
+								? times(sums[0].n, sums[0].each)
+								: sums.map((g) => `${times(g.n, g.each)} ${[...g.where].join(" or ")}`.trim()).join(", ");
+			return { stat, count, points, working };
+		});
 }

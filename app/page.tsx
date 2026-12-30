@@ -551,7 +551,7 @@ export default function HomePage() {
 						<PullToRefresh hostRef={contentRef} onRefresh={handleRefresh} />
 						<div
 							ref={contentRef}
-							className='desktop-content-cap h-full overflow-y-auto'
+							className='desktop-content-cap h-full overflow-y-auto overflow-x-hidden'
 							style={{ 
 								WebkitOverflowScrolling: 'touch',
 								touchAction: 'pan-y'

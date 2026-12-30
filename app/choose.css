@@ -100,11 +100,22 @@ html[data-motion="full"] .pk-list li { animation: mo-rise 0.22s var(--mo-out) ca
 .pk-champion > p { font-size: 15px; }
 :is([data-mo="play"], [data-mo="armed"]).pk-champion > .pk-champion-face { animation: mo-slam 0.5s var(--mo-out) backwards; }
 :is([data-mo="play"], [data-mo="armed"]).pk-champion > :is(h2, p) { animation: mo-rise 0.4s var(--mo-out) 0.3s backwards; }
+/* Rows that slide in from the side must not make the page wider while they do. */
+.pk-ranks, .pk-points { overflow-x: clip; }
 .pk-how { margin: 4px 0 8px; color: #fff; font-size: 16px; font-weight: 600; }
-.pk-points { display: grid; gap: 9px; color: #fff; }
-.pk-points > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; font-size: 14px; }
-.pk-points small { margin-left: 8px; color: rgba(255, 255, 255, 0.8); font-size: 13px; }
+.pk-break { margin-bottom: 4px; padding: 14px 14px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: #fff; }
+.pk-break > h3 { font-size: 16px; font-weight: 600; }
+.pk-break > h3 + p { margin: 2px 0 14px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
+.pk-points { display: grid; gap: 12px; color: #fff; }
+.pk-points > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; font-size: 14px; font-weight: 600; }
+.pk-points small { display: block; margin-top: 1px; color: rgba(255, 255, 255, 0.85); font-size: 13px; font-weight: 400; line-height: 1.35; }
 .pk-points b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.pk-points > .pk-total { padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 16px; }
+.pk-points > .pk-total > b { color: #f9ed32; font-size: 22px; }
+.pk-worth { width: 100%; margin: 4px 0 10px; color: #fff; font-size: 13px; }
+.pk-worth th { padding: 5px 4px; color: rgba(255, 255, 255, 0.85); font-size: 12px; font-weight: 600; text-align: center; }
+.pk-worth td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-variant-numeric: tabular-nums; text-align: center; }
+.pk-worth :is(th, td):first-child { padding-left: 0; text-align: left; }
 .pk-points > div > i { grid-row: 2; grid-column: 1 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, 0.14); }
 .pk-points > div > i > i { display: block; height: 100%; border-radius: 5px; background: #f9ed32; transform-origin: 0 50%; }
 .pk-points > [data-lost] > i > i { background: #b9c3bc; }
@@ -157,13 +168,6 @@ html[data-motion="full"] .pk-questions > button { animation: sc-from-right 0.3s 
 .pk-reply > strong { display: block; color: #f9ed32; font-size: 26px; line-height: 1.15; font-weight: 900; font-style: italic; }
 html[data-motion="full"] .pk-chat > [data-waiting] > .pk-said { transform-origin: 100% 100%; animation: mo-pop 0.28s var(--mo-spring); }
 html[data-motion="full"] .pk-chat > [data-newest] > .pk-reply { transform-origin: 0 100%; animation: mo-pop 0.34s var(--mo-spring); }
-.pk-thinking { display: flex; align-items: center; gap: 12px; }
-.pk-thinking > span { display: flex; flex: none; gap: 5px; }
-.pk-thinking > span > i { width: 8px; height: 8px; border-radius: 50%; background: #f9ed32; }
-html[data-motion="full"] .pk-thinking > span > i { animation: pk-dot 1s ease-in-out infinite; }
-html[data-motion="full"] .pk-thinking > span > i:nth-child(2) { animation-delay: 0.15s; }
-html[data-motion="full"] .pk-thinking > span > i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes pk-dot { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } }
 
 /* ---------- Badges: a line each ---------- */
 .mo-badge { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 7px 0; color: #fff; }

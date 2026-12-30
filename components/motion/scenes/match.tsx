@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import Ball from "@/components/motion/Ball";
 import Reveal, { useOnReveal } from "@/components/motion/Reveal";
@@ -29,14 +30,12 @@ function Tunnel() {
 	return <span ref={ref} hidden />;
 }
 
-function Shirt({ keeper }: { keeper: boolean }) {
-	return (
-		<svg viewBox='0 0 92 88' className='sc-lineup-shirt' aria-hidden='true'>
-			<path d='M30 4C36 11 56 11 62 4L84 15L91 39L75 45L73 38V86H19V38L17 45L1 39L8 15Z' fill={keeper ? "#8b5cf6" : "#f9ed32"} stroke='rgba(0,0,0,.35)' strokeWidth='1.5' />
-			<path d='M30 4C36 11 56 11 62 4L57 2C52 6 40 6 35 2Z' fill={keeper ? "#4c1d95" : "#1c8841"} />
-			<path d='M1 39 17 45 18 40 2 34ZM91 39 75 45 74 40 90 34Z' fill={keeper ? "#4c1d95" : "#1c8841"} />
-		</svg>
-	);
+/** How wide each letter of the site's lettering is, in ems, measured at the weight line-ups use. */
+const LETTERS: [string, number][] = [["ijl ", 0.26], ["I.'\u2019", 0.33], ["ft", 0.35], ["r", 0.41], ["-", 0.47], ["s", 0.55], ["akxzLcJevyF", 0.58], ["w", 0.84], ["mM", 0.92], ["W", 1.04], ["ACUVGHNOQDXYK", 0.76]];
+
+/** How wide a name is, in ems, less the slightly closer spacing it is written with. */
+export function nameWidth(name: string): number {
+	return Array.from(name).reduce((sum, c) => sum + (LETTERS.find(([letters]) => letters.includes(c))?.[1] ?? 0.64) - 0.02, 0);
 }
 
 /** The team runs out into formation, then balls drop on the scorers and the assists are marked. Tap a shirt for its rating. */
@@ -54,15 +53,17 @@ export function LineupRunsOut({ playKey, rows, onPick, testId, renderPick }: { p
 			</svg>
 			<Tunnel />
 			{rows.map((row, r) => (
-				<div key={r} className='sc-lineup-row'>
+				<div key={r} className='sc-lineup-row' style={{ "--n": row.length } as CSSProperties}>
 					{row.map((p, i) => (
-						<div key={`${i}-${p.name}`} data-shirt className='sc-lineup-player'>
+						<div key={`${i}-${p.name}`} data-shirt className='sc-lineup-player' style={{ "--ems": nameWidth(p.shortName) } as CSSProperties}>
 							<button type='button' onClick={() => onPick(p.name)} data-testid={`${testId}-formation-player`} aria-label={`${p.name}, rating ${p.rating}${p.goals ? `, ${p.goals} scored` : ""}${p.assists ? `, ${p.assists} assisted` : ""}`}>
-								<Shirt keeper={p.keeper} />
+								<Image src={p.keeper ? "/totw-images/keeper-kit-small.webp" : "/totw-images/kit-small.webp"} alt='' width={160} height={212} unoptimized loading='eager' className='sc-lineup-shirt' />
 								<span className='sc-lineup-rating' style={p.ratingStyle}>
 									{p.rating}
 								</span>
-								<span className='sc-lineup-name'>{p.shortName}</span>
+								<span className='sc-lineup-name'>
+									<span>{p.shortName}</span>
+								</span>
 								{p.goals > 0 ? (
 									<span className='sc-lineup-goals'>
 										{Array.from({ length: p.goals }, (_, g) => {

@@ -13,7 +13,7 @@ import { FacePicker, LinkTiles, Versus, WelcomeBack } from "@/components/motion/
 import { MonthPodium, PointsFrom } from "@/components/motion/scenes/week";
 import { badgeStanding } from "@/components/stats/PlayerBadgeMilestoneGrid";
 import PodiumViews, { linesFor, rowsToShow, shortDay } from "@/components/totw/PodiumViews";
-import { askTopics, nextQuestions } from "@/config-and-release/askTopics";
+import { askTopics, nextQuestions, notAsked, sameQuestion } from "@/config-and-release/askTopics";
 import { usefulLinks } from "@/config-and-release/config";
 import { __resetMotionLevelForTests } from "@/lib/motion/preference";
 import { finalScore, statWinner } from "@/lib/stats/compareScore";
@@ -221,7 +221,7 @@ describe("players of the month: month, season and past", () => {
 		render(h(PodiumViews));
 		await settle(500);
 		expect(heading()).toBe("October 2026/27");
-		expect(screen.getByTestId("pom-how").textContent).toBe("How Luke Bangs got 50");
+		expect(screen.getByTestId("pom-breakdown").textContent).toContain("Points BreakdownLuke Bangs, October 2026/27");
 		expect((screen.getByRole("button", { name: "Later month" }) as HTMLButtonElement).disabled).toBe(true);
 		for (const wanted of ["September 2026/27", "April 2025/26", "March 2025/26"]) {
 			press("Earlier month");
@@ -244,7 +244,10 @@ describe("players of the month: month, season and past", () => {
 		await settle(500);
 		expect(screen.getByTestId("players-of-month-season-heading").textContent).toBe("2025/26");
 		expect(screen.getByTestId("pom-champion").textContent).toContain("Luke Bangs");
-		expect(screen.getByText("Ben Marlow came 5th.")).toBeTruthy();
+		expect(screen.queryByText(/ came \d/)).toBeNull();
+		expect(screen.getByTestId("pom-breakdown").textContent).toContain("Luke Bangs, 2025/26");
+		press("What is everything worth?");
+		expect(screen.getByRole("columnheader", { name: "MID" })).toBeTruthy();
 		press("Earlier season");
 		await settle(500);
 		expect(screen.getByTestId("players-of-month-season-heading").textContent).toBe("2024/25");
@@ -287,6 +290,21 @@ describe("questions", () => {
 		expect(askTopics[0].questions).toContain(nextQuestions("how many hat-tricks do I have?")[0]);
 		expect(askTopics[1].questions).toContain(nextQuestions("Who have I played the most games with?")[0]);
 	});
+	it("knows the same question however it was typed", () => {
+		expect(sameQuestion("What's the highest score I have had in a week?", "whats the highest score i have had in a week")).toBe(true)
+		expect(sameQuestion("How many goals have I scored?", "How many goals did I score?")).toBe(false);
+		expect(sameQuestion("How many leagues have I won?", " how many leagues have I won ")).toBe(true);
+		expect(notAsked(all, ["how many LEAGUES have i won"])).toHaveLength(all.length - 1);
+	});
+	it("leaves a question out of the topics once it has been asked or is offered next", () => {
+		const { container } = render(h(TopicPicker, { onAsk: jest.fn(), hide: [askTopics[0].questions[0].toLowerCase().replace("?", ""), ...askTopics[1].questions] }));
+		const listed = (): (string | null)[] => screen.getAllByTestId(/chatbot-example-question/).map((b) => b.textContent);
+		expect(listed()).toEqual(askTopics[0].questions.slice(1));
+		expect(screen.queryByRole("button", { name: askTopics[1].topic })).toBeNull();
+		cleanup();
+		expect(render(h(TopicPicker, { onAsk: jest.fn(), hide: all })).container.textContent).toBe("");
+		expect(container).toBeTruthy();
+	});
 	it("changes the questions with the topic", () => {
 		const onAsk = jest.fn();
 		render(h(TopicPicker, { onAsk }));
@@ -313,6 +331,7 @@ describe("questions", () => {
 		rerender(h(ChatThread, { turns, waiting: { question: "Q3", note: "Thinking" }, asked: 1 }));
 		expect(scrolled).toHaveBeenCalledTimes(1);
 		expect(screen.queryByTestId("chatbot-answer")).toBeNull();
+		expect(screen.getByTestId("cockerel-loader").textContent).toBe("Thinking");
 	});
 	it("offers what to ask next", () => {
 		const onAsk = jest.fn();

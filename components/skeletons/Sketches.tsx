@@ -429,12 +429,15 @@ export const StarManArt = () => <Art d={art.starMan()} w={176} h={240} className
 
 /** A bar for each thing the points came from. */
 export const PointsSketch = ({ count = 5 }: { count?: number }) => (
-	<div className='grid gap-[9px]' role='status' data-testid='points-sketch'>
+	<div className='grid gap-3' role='status' data-testid='points-sketch'>
 		<span className='sr-only'>Loading...</span>
 		{times(count, (i) => (
 			<div key={i} className='grid gap-1'>
-				<div className='flex h-[25px] items-center justify-between'>
-					<Bone height={14} width={i % 2 ? 84 : 122} />
+				<div className='flex h-[38px] items-center justify-between'>
+					<div className='grid gap-1.5'>
+						<Bone height={14} width={i % 2 ? 84 : 122} />
+						<Bone height={11} width={i % 2 ? 46 : 150} />
+					</div>
 					<Bone height={16} width={20} />
 				</div>
 				<Bone height={9} />
@@ -456,8 +459,11 @@ export function PodiumSketch({ champion = false }: { champion?: boolean }) {
 			) : (
 				<Art d={art.podium()} w={358} h={318} className='mx-auto mb-1 max-w-[380px]' />
 			)}
-			<Bone height={16} width={178} className='mb-3 mt-1' />
-			<PointsSketch />
+			<div className='rounded-lg bg-white/10 px-3.5 pb-3.5 pt-3.5'>
+				<Bone height={16} width={142} className='mb-2' />
+				<Bone height={12} width={178} className='mb-4' />
+				<PointsSketch />
+			</div>
 		</>
 	);
 }
