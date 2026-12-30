@@ -267,3 +267,16 @@ test.describe("Settings Page Tests", () => {
 		await expect(page.getByTestId("toast-container")).toBeAttached({ timeout: 10000 });
 	});
 });
+
+// The only place outside the load audit where the service worker runs (see playwright.config.ts).
+test.describe("Offline copy", () => {
+	test.use({ serviceWorkers: "allow" });
+
+	test("6.16. the service worker installs and takes over the page", async ({ page }, testInfo) => {
+		test.skip(testInfo.project.name.includes("Mobile"), "The same on every screen size, so once is enough.");
+		await page.goto("/settings", { waitUntil: "domcontentloaded" });
+		await expect
+			.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? ""), { timeout: 45000 })
+			.toContain("/sw.js");
+	});
+});

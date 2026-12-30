@@ -204,7 +204,8 @@ test.describe("Club Info Page Tests", () => {
 			return;
 		}
 
-		await appsOption.click({ force: true, timeout: 5000 });
+		// Not forced: a forced click does not wait for the list to stop moving, and misses.
+		await appsOption.click({ timeout: 15000 });
 		await expect(filterBtn).toContainText("Apps", { timeout: 8000 });
 	});
 
@@ -553,7 +554,8 @@ test.describe("Club Info Page Tests", () => {
 			test.skip(true, "Award receiver name button not visible - skipping award history modal.");
 			return;
 		}
-		await nameBtn.click({ force: true });
+		// Not forced: a forced click does not wait for the page to stop moving, and misses.
+		await nameBtn.click({ timeout: 15000 });
 		const dialog = page.getByRole("dialog", { name: /award history/i }).first();
 		await expect(dialog).toBeVisible({ timeout: 20000 });
 		await expect(dialog.getByText(/Total Awards/i)).toBeVisible({ timeout: 20000 });

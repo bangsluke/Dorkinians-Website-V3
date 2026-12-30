@@ -41,6 +41,10 @@ export default defineConfig({
 		baseURL: process.env.WEBSITE_URL || process.env.BASE_URL || 'http://localhost:3000',
 		/* Allow API request fixture against production when local Node cannot verify the cert chain. */
 		ignoreHTTPSErrors: true,
+		/* Every test starts with an empty browser, so the service worker would download its whole offline copy
+		 * (about 270 files) each time: some 80,000 requests a run from one address, after which the deployed site
+		 * stopped answering for minutes. Tests that are about the service worker or caching switch it back on. */
+		serviceWorkers: 'block',
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
 		trace: 'on-first-retry',
 		/* Screenshot on failure */

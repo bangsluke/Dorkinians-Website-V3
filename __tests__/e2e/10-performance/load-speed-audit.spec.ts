@@ -17,6 +17,9 @@ const SCENARIO_TIMEOUT_MS = 120_000;
 
 test.describe.configure({ mode: "serial" });
 
+// Measures what a visitor gets, offline copy included.
+test.use({ serviceWorkers: "allow" });
+
 test.describe("Load speed audit (agent track B)", () => {
 	test("collect cold/warm/SPA/route metrics and write AGENT_REPORT", async ({ page, context, baseURL }, testInfo) => {
 		test.setTimeout(SCENARIO_TIMEOUT_MS * 8);
