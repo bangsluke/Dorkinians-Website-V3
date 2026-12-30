@@ -209,7 +209,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	PitchBall: () => el(week.PitchBall, { pitch: createRef() }),
 	PointsFrom: () => el(week.PointsFrom, { playKey: "a", lines: [{ stat: "Goals", count: 3, points: 12 }, { stat: "Yellow Cards", count: 1, points: -1 }] }),
 	FacePicker: () => el(choose.FacePicker, { recent: [N[0], N[1]], players: [], loading: false, onPick: none }),
-	WelcomeBack: () => el(choose.WelcomeBack, { name: N[0], figures: { games: 120, goals: 63, assists: 20 }, onStats: none, onAsk: none, onChange: none }),
+	WelcomeBack: () => el(choose.WelcomeBack, { name: N[0], figures: [{ label: "Games", value: 120 }, { label: "Games won", value: 56, after: "%" }], onStats: none, onAsk: none, onChange: none }),
 	Versus: () => el(choose.Versus, { first: N[0], second: N[1], players: [], loading: false, score: { first: 4, second: 2, level: 1 }, onFirst: none, onSecond: none }),
 	LinkTiles: () => el(choose.LinkTiles, { links: [{ id: "main-website", title: "Club", url: "/", description: "News", category: "official" }], onOpen: none, ball: (_: string, inside: ReactElement) => inside }),
 	TopicPicker: () => el(ask.TopicPicker, { onAsk: none }),

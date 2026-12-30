@@ -29,6 +29,7 @@ export type LeagueLatestFixture = {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	homeScore: number;
 	awayScore: number;
 	dorkiniansGoals: number;
@@ -103,7 +104,7 @@ export async function fetchLeagueLatestResult(teamKey: string, season: string): 
 			     [g IN goalscorersRaw WHERE g IS NOT NULL AND g.playerName IS NOT NULL | g] as goalscorers,
 			     [m IN momPlayersRaw WHERE m IS NOT NULL] as momPlayers
 			RETURN f.id as fixtureId, f.date as date, f.opposition as opposition, f.homeOrAway as homeOrAway,
-			       f.result as result, f.homeScore as homeScore, f.awayScore as awayScore,
+			       f.result as result, f.status as status, f.homeScore as homeScore, f.awayScore as awayScore,
 			       f.dorkiniansGoals as dorkiniansGoals, f.conceded as conceded,
 			       f.compType as compType, f.oppoOwnGoals as oppoOwnGoals, ${CYPHER_FIXTURE_VEOLINK_COALESCE} as veoLink, goalscorers, momPlayers
 		`;
@@ -140,6 +141,7 @@ export async function fetchLeagueLatestResult(teamKey: string, season: string): 
 		opposition: fixtureRecord.get("opposition") ? String(fixtureRecord.get("opposition")) : "",
 		homeOrAway: fixtureRecord.get("homeOrAway") ? String(fixtureRecord.get("homeOrAway")) : "",
 		result: fixtureRecord.get("result") ? String(fixtureRecord.get("result")) : "",
+		status: fixtureRecord.get("status") ? String(fixtureRecord.get("status")) : null,
 		homeScore: Number(fixtureRecord.get("homeScore")) || 0,
 		awayScore: Number(fixtureRecord.get("awayScore")) || 0,
 		dorkiniansGoals: Number(fixtureRecord.get("dorkiniansGoals")) || 0,

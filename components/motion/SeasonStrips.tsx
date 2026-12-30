@@ -1,5 +1,6 @@
 "use client";
 
+import { pensSentence } from "@/lib/utils/shootout";
 import { useState } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Ball from "@/components/motion/Ball";
@@ -13,6 +14,8 @@ import { dayOf, recordOf, type SeasonOfGames, type StripGame } from "@/lib/stats
 const WORDS: Record<string, string> = { W: "won", D: "drew", L: "lost" };
 const colourOf = (result: string): string => RESULT_COLOURS[result as Outcome] ?? "#4c5a51";
 const gamesOf = (n: number): string => `${n} ${n === 1 ? "game" : "games"}`;
+/** "Won 4-3 on pens", for the line under the opposition: the score beside it has no room for it. */
+const pensLine = (g: StripGame): string => pensSentence({ result: g.result, ours: g.scored, theirs: g.conceded, status: g.status });
 const whereAndWhen = (g: StripGame): string => [dayOf(g.date), g.home == null ? "" : g.home ? "Home" : "Away"].filter(Boolean).join(", ");
 
 /** Every season as a card: its record, then a bar for every game, taller for a better rating, with a ball over the ones you scored in. Tap a season to open its results. */
@@ -77,6 +80,7 @@ export default function SeasonStrips({ seasons, playKey, onAll }: { seasons: Sea
 													{g.opposition || "Unknown"}
 													<small>
 														{whereAndWhen(g)}
+														{pensLine(g) ? <span>{pensLine(g)}</span> : null}
 														{g.goals > 0 ? (
 															<span className='mo-game-goals'>
 																<Ball size={12} />

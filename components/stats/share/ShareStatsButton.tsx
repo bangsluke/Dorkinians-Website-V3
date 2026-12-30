@@ -1,5 +1,6 @@
 "use client";
 
+import { wentToPens } from "@/lib/utils/shootout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SharePlane from "@/components/motion/SharePlane";
 import { isMotionOn, useMatchday } from "@/lib/motion/preference";
@@ -49,7 +50,7 @@ function useJson<T>(url: string | null): Loaded<T> {
 
 const SELECT_CLASS = "min-h-[44px] w-full min-w-0 rounded-lg border border-white/20 bg-[#1c1c1c] px-3 text-base text-white";
 
-type Game = { fixtureId: string; date: string; opposition: string; result: string; dorkiniansGoals: number; conceded: number };
+type Game = { fixtureId: string; date: string; opposition: string; result: string; status?: string | null; dorkiniansGoals: number; conceded: number };
 
 /** Starts on the player's best game; choosing a season lists its games, latest first. */
 function GamePicker({
@@ -106,7 +107,7 @@ function GamePicker({
 						{!known && <option value=''>{games ? "No games" : list.failed ? "Unavailable" : "Loading…"}</option>}
 						{[...(games ?? [])].reverse().map((game) => (
 							<option key={game.fixtureId} value={game.fixtureId}>
-								{`${game.date.slice(8, 10)}/${game.date.slice(5, 7)} ${game.opposition} (${game.result} ${game.dorkiniansGoals}-${game.conceded})`}
+								{`${game.date.slice(8, 10)}/${game.date.slice(5, 7)} ${game.opposition} (${game.result} ${game.dorkiniansGoals}-${game.conceded}${wentToPens({ result: game.result, ours: game.dorkiniansGoals, theirs: game.conceded, status: game.status }) ? " on pens" : ""})`}
 							</option>
 						))}
 					</select>

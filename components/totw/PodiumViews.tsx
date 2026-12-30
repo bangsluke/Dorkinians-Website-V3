@@ -51,7 +51,9 @@ export function shortDay(date: string | null | undefined): string {
 }
 
 /** The score on its own: some are written with the result in front. */
-const scoreOf = (game: Game): string => (game.matchSummary ?? "").trim().replace(/^[WDL]\s+/i, "");
+const scoreOf = (game: Game): string => (game.matchSummary ?? "").trim().replace(/^[WDL]\s+/i, "").replace(/\s*\(.*$/, "");
+/** "4-3 pens" for a game that a shootout settled. */
+const pensOf = (game: Game): string => /\((.*pens)\)/.exec(game.matchSummary ?? "")?.[1] ?? "";
 
 /** Where the points came from, topped up with one line if the scores were settled by hand and do not quite add up. */
 export function linesFor(games: readonly MatchDetailForFTP[], total: number): PointsLine[] {
@@ -135,6 +137,7 @@ function Breakdown({ name, score, when }: { name: string; score: number | null; 
 							<small>
 								<span>{g.team}</span>
 								<span>{shortDay(g.date)}</span>
+								{pensOf(g) ? <span>{pensOf(g)}</span> : null}
 							</small>
 						</span>
 						<span>{scoreOf(g) || "-"}</span>

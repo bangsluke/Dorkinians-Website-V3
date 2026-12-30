@@ -39,11 +39,29 @@ html[data-motion="full"] .pk-faces[data-typed] > .pk-face { animation: mo-pop 0.
 .pk-back-face { position: relative; display: block; line-height: 0; }
 .pk-back-hello { margin-top: 12px; font-size: 15px; }
 .pk-back > h2 { color: #f9ed32; font-size: 26px; line-height: 1.15; font-weight: 800; }
-.pk-back > dl { display: flex; gap: 30px; margin-top: 14px; }
-.pk-back > dl > div { display: flex; flex-direction: column-reverse; min-width: 52px; }
+.pk-back > dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; width: 100%; max-width: 21rem; margin-top: 14px; }
+.pk-back > dl > div { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; min-width: 0; }
 .pk-back dt { font-size: 13px; }
 .pk-back dd { min-height: 34px; color: #f9ed32; font-size: 28px; line-height: 34px; font-weight: 800; }
+.pk-back > dl > :nth-child(n + 4) dt { font-size: 12px; line-height: 18px; white-space: nowrap; }
+.pk-back > dl > :nth-child(n + 4) dd { min-height: 28px; font-size: 21px; line-height: 28px; }
+/* Three rows of figures if there is room for them above the buttons, then two, then one. */
+@media (max-height: 779px) { .pk-back > dl > :nth-child(n + 7) { display: none; } }
+@media (max-height: 699px) { .pk-back > dl > :nth-child(n + 4) { display: none; } }
+/* On the home screen of a phone the clock and the home bar take about another 80px. */
+@media (display-mode: standalone) and (max-height: 839px) { .pk-back > dl > :nth-child(n + 7) { display: none; } }
+@media (display-mode: standalone) and (max-height: 779px) { .pk-back > dl > :nth-child(n + 4) { display: none; } }
 .pk-back-go { display: grid; justify-items: center; gap: 10px; width: 100%; margin-top: 20px; }
+@media (min-height: 870px) {
+	.pk-back > dl { row-gap: 18px; margin-top: 18px; }
+	.pk-back > dl > :nth-child(n + 4) dd { min-height: 30px; font-size: 24px; line-height: 30px; }
+	.pk-back-go { margin-top: 26px; }
+}
+@media (min-height: 910px) {
+	.pk-back > dl { row-gap: 28px; margin-top: 28px; }
+	.pk-back-go { gap: 14px; margin-top: 36px; }
+}
+@media (max-width: 359px) { .pk-back > dl > :nth-child(n + 4) dt { line-height: 14px; white-space: normal; } }
 :is([data-mo="play"], [data-mo="armed"]).pk-back .pk-back-face { animation: mo-slam 0.5s var(--mo-out) 0.05s backwards; }
 :is([data-mo="play"], [data-mo="armed"]).pk-back > :is(.pk-back-hello, h2) { animation: mo-rise 0.45s var(--mo-out) 0.35s backwards; }
 :is([data-mo="play"], [data-mo="armed"]).pk-back > dl { animation: mo-rise 0.45s var(--mo-out) 0.5s backwards; }
@@ -154,6 +172,8 @@ html[data-motion="full"] .pk-list li { animation: mo-rise 0.22s var(--mo-out) ca
 /* ---------- Questions: topics, then a conversation ---------- */
 .pk-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
 .pk-chips > .house-pill { padding-inline: 11px; }
+.pk-next-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; margin-bottom: 4px; }
+.pk-next-head > .pk-link { margin-left: auto; margin-right: -12px; }
 .pk-questions { display: grid; gap: 8px; }
 .pk-questions > button { min-height: 48px; padding: 11px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.13); color: #fff; font-size: 15px; line-height: 1.35; font-weight: 600; text-align: left; }
 .pk-questions > button:hover { background: rgba(255, 255, 255, 0.2); }

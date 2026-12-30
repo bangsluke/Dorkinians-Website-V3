@@ -1,3 +1,4 @@
+import { summaryWithPens } from "@/lib/utils/shootout";
 import { NextRequest, NextResponse } from "next/server";
 import { neo4jService } from "@/lib/neo4j";
 import { MatchDetail } from "@/types";
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
 			MATCH (md:MatchDetail {graphLabel: $graphLabel, playerName: $playerName, season: $season})
 			WHERE md.date IS NOT NULL
 			OPTIONAL MATCH (f:Fixture {graphLabel: $graphLabel})-[r:HAS_MATCH_DETAILS]->(md)
-			RETURN md, f.fullResult as matchSummary, f.opposition as opposition, f.result as result
+			RETURN md, f.fullResult as matchSummary, f.opposition as opposition, f.result as result, f.status as status
 			ORDER BY md.date ASC
 		`;
 
@@ -95,7 +96,7 @@ export async function GET(request: NextRequest) {
 				penaltiesMissed: Number(properties.penaltiesMissed || 0),
 				penaltiesConceded: Number(properties.penaltiesConceded || 0),
 				penaltiesSaved: Number(properties.penaltiesSaved || 0),
-				matchSummary: matchSummary ? String(matchSummary) : null,
+				matchSummary: summaryWithPens(matchSummary, result, record.get("status")),
 				opposition: opposition ? String(opposition) : null,
 				result: result ? String(result) : null,
 			};

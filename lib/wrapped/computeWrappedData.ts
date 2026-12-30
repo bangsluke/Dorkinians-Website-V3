@@ -1,3 +1,4 @@
+import { withPens } from "@/lib/utils/shootout";
 import type { Record as Neo4jRecord } from "neo4j-driver";
 import { neo4jService } from "@/lib/neo4j";
 import { classifyPlayerType } from "@/lib/wrapped/classifyPlayerType";
@@ -569,6 +570,7 @@ export async function computeWrappedData(options: {
 			coalesce(md.yellowCards, 0) AS peakYellowCards,
 			coalesce(md.redCards, 0) AS peakRedCards,
 			coalesce(f.result, '') AS peakResult,
+			f.status AS peakStatus,
 			coalesce(f.dorkiniansGoals, 0) AS peakDorkiniansGoals,
 			coalesce(f.conceded, 0) AS peakConceded
 		`,
@@ -593,7 +595,7 @@ export async function computeWrappedData(options: {
 	const peakConceded = Math.round(toNumber(peakR?.get("peakConceded")));
 	const hasPeak = peakFromRow > 0 || peakMatchRating > 0;
 	const peakMatchResultLabel = hasPeak ? wrappedPeakResultLabel(peakResultRaw) : "-";
-	const peakMatchScoreline = hasPeak ? `${peakDorkGoals}-${peakConceded}` : "-";
+	const peakMatchScoreline = hasPeak ? withPens(`${peakDorkGoals}-${peakConceded}`, { result: peakResultRaw, ours: peakDorkGoals, theirs: peakConceded, status: peakR?.get("peakStatus") }) : "-";
 
 	const posRes = await neo4jService.runQuery(
 		`
@@ -666,6 +668,7 @@ export async function computeWrappedData(options: {
 			coalesce(f.opposition, '') AS opposition,
 			coalesce(toString(f.date), '') AS date,
 			coalesce(f.result, '') AS result,
+			f.status AS status,
 			coalesce(f.dorkiniansGoals, 0) AS goalsScored,
 			coalesce(f.conceded, 0) AS goalsConceded,
 			${CYPHER_FIXTURE_VEOLINK_COALESCE} AS veoLink
@@ -681,6 +684,7 @@ export async function computeWrappedData(options: {
 			opposition: rec.get("opposition") != null ? String(rec.get("opposition")) : "",
 			date: rec.get("date") != null ? String(rec.get("date")) : "",
 			result: rec.get("result") != null ? String(rec.get("result")) : "",
+			status: rec.get("status") ? String(rec.get("status")) : null,
 			goalsScored: Math.round(toNumber(rec.get("goalsScored"))),
 			goalsConceded: Math.round(toNumber(rec.get("goalsConceded"))),
 			veoLink: rec.get("veoLink") != null ? String(rec.get("veoLink")).trim() : "",

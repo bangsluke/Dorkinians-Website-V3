@@ -1,5 +1,6 @@
 "use client";
 
+import { withPens } from "@/lib/utils/shootout";
 import { RecentFormSketch, Sketch } from "@/components/skeletons/Sketches";
 import FormBoxes from "@/components/motion/FormBoxes";
 import Reveal from "@/components/motion/Reveal";
@@ -13,6 +14,7 @@ import { useNavigationStore } from "@/lib/stores/navigation";
 
 interface Fixture {
 	result: string;
+	status?: string | null;
 	date: string;
 	opposition: string;
 	homeOrAway: string;
@@ -488,7 +490,7 @@ export default function RecentGamesForm({ teamName, filters }: RecentGamesFormPr
 							{activeFixture.compType || 'Unknown'}
 						</span>
 						<span>
-							{activeFixture.goalsScored} - {activeFixture.goalsConceded}
+							{withPens(`${activeFixture.goalsScored} - ${activeFixture.goalsConceded}`, { result: activeFixture.result, ours: activeFixture.goalsScored, theirs: activeFixture.goalsConceded, status: activeFixture.status })}
 						</span>
 					</div>
 				</TooltipSurface>,

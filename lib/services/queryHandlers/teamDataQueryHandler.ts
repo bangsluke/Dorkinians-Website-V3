@@ -1,3 +1,4 @@
+import { withPens } from "@/lib/utils/shootout";
 import type { EnhancedQuestionAnalysis } from "../../config/enhancedQuestionAnalysis";
 import { neo4jService } from "../../../netlify/functions/lib/neo4j.js";
 import { TeamMappingUtils } from "../chatbotUtils/teamMappingUtils";
@@ -847,7 +848,7 @@ export class TeamDataQueryHandler {
 				  AND (f.status IS NULL OR NOT (f.status IN ['Void', 'Postponed', 'Abandoned']))
 				WITH f
 				ORDER BY f.date ASC
-				RETURN f.date as date, f.result as result, f.dorkiniansGoals as dorkiniansGoals, f.conceded as conceded
+				RETURN f.date as date, f.result as result, f.status as status, f.dorkiniansGoals as dorkiniansGoals, f.conceded as conceded
 			`;
 
 			const allTeamFixtures = await neo4jService.executeQuery(allTeamFixturesQuery, {
@@ -861,7 +862,7 @@ export class TeamDataQueryHandler {
 			const fixtureResults: Record<string, string> = {};
 			const fixtureScorelines: Record<string, string> = {};
 			const allFixtureDates: string[] = [];
-			(allTeamFixtures || []).forEach((fixture: { date: string; result: string; dorkiniansGoals: number | null; conceded: number | null }) => {
+			(allTeamFixtures || []).forEach((fixture: { date: string; result: string; status?: string | null; dorkiniansGoals: number | null; conceded: number | null }) => {
 				const date = fixture.date as string;
 				const result = fixture.result as string;
 				const dorkiniansGoals = fixture.dorkiniansGoals ?? 0;
@@ -871,7 +872,7 @@ export class TeamDataQueryHandler {
 				
 				// Create scoreline format: "W 3-1" (result + dorkiniansGoals-conceded)
 				if (dorkiniansGoals !== null && conceded !== null) {
-					fixtureScorelines[date] = `${result} ${dorkiniansGoals}-${conceded}`;
+					fixtureScorelines[date] = withPens(`${result} ${dorkiniansGoals}-${conceded}`, { result, ours: dorkiniansGoals, theirs: conceded, status: fixture.status });
 				} else {
 					fixtureScorelines[date] = result;
 				}

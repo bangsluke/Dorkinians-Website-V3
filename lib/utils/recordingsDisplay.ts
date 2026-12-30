@@ -1,8 +1,11 @@
+import { withPens } from "@/lib/utils/shootout";
+
 /** Shared row shape for team / player / club recordings tables. */
 export interface RecordingFixture {
 	fixtureId: string;
 	season: string;
 	result: string;
+	status?: string | null;
 	date: string;
 	opposition: string;
 	homeOrAway: string;
@@ -111,13 +114,9 @@ export function formatRecordingDateMobile(dateString: string): string {
 	}
 }
 
-export function formatRecordingScore(result: string, goalsFor: number, goalsAgainst: number): string {
+export function formatRecordingScore(result: string, goalsFor: number, goalsAgainst: number, status?: string | null): string {
 	const r = (result || "").trim();
-	if (r === "W" || r === "D" || r === "L") {
-		return `${r} ${goalsFor}-${goalsAgainst}`;
-	}
-	if (r) return `${r} ${goalsFor}-${goalsAgainst}`;
-	return `${goalsFor}-${goalsAgainst}`;
+	return withPens(`${r} ${goalsFor}-${goalsAgainst}`.trim(), { result: r, ours: goalsFor, theirs: goalsAgainst, status });
 }
 
 export function recordingCompBadgeClass(compType: string): string {

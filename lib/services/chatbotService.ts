@@ -1,3 +1,4 @@
+import { withPens } from "@/lib/utils/shootout";
 import { neo4jService } from "../../netlify/functions/lib/neo4j.js";
 import { findMetricByAlias, getMetricDisplayName } from "../config/chatbotMetrics";
 import { isStreakMetricKey } from "../config/streakMetrics";
@@ -5064,7 +5065,7 @@ export class ChatbotService {
 			} else {
 				const location = gameData.homeOrAway === "Home" ? "at home" : gameData.homeOrAway === "Away" ? "away" : "";
 				const formattedDate = DateUtils.formatDate(gameData.date);
-				answer = `${gameData.dorkiniansGoals}-${gameData.conceded} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
+				answer = `${withPens(`${gameData.dorkiniansGoals}-${gameData.conceded}`, { result: gameData.result, ours: gameData.dorkiniansGoals, theirs: gameData.conceded })} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
 				answerValue = answer;
 			}
 		} else if (data && data.type === "season_totw") {
@@ -5124,7 +5125,7 @@ export class ChatbotService {
 			} else {
 				const location = gameData.homeOrAway === "Home" ? "at home" : gameData.homeOrAway === "Away" ? "away" : "";
 				const formattedDate = DateUtils.formatDate(gameData.date);
-				answer = `${gameData.dorkiniansGoals}-${gameData.conceded} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
+				answer = `${withPens(`${gameData.dorkiniansGoals}-${gameData.conceded}`, { result: gameData.result, ours: gameData.dorkiniansGoals, theirs: gameData.conceded })} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
 				answerValue = gameData.dorkiniansGoals;
 				
 				// Create NumberCard visualization with goals icon
@@ -5160,7 +5161,7 @@ export class ChatbotService {
 			} else {
 				const location = gameData.homeOrAway === "Home" ? "at home" : gameData.homeOrAway === "Away" ? "away" : "";
 				const formattedDate = DateUtils.formatDate(gameData.date);
-				answer = `${gameData.dorkiniansGoals}-${gameData.conceded} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
+				answer = `${withPens(`${gameData.dorkiniansGoals}-${gameData.conceded}`, { result: gameData.result, ours: gameData.dorkiniansGoals, theirs: gameData.conceded })} vs ${gameData.opposition} ${location} on the ${formattedDate}`;
 				answerValue = gameData.conceded;
 				
 				// Create NumberCard visualization with goals conceded icon
@@ -5273,7 +5274,7 @@ export class ChatbotService {
 						Date: game.date ? new Date(game.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : "",
 						Opposition: game.opposition || "",
 						"Home/Away": game.homeOrAway || "",
-						Score: score,
+						Score: withPens(score, { result: game.result, ours: game.dorkiniansGoals, theirs: game.conceded }),
 						Result: game.result || "",
 					};
 				});

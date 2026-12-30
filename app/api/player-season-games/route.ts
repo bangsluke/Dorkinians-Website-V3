@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
 			WITH f, md
 			ORDER BY f.date ASC
 			RETURN f.id AS fixtureId, f.date AS date, f.opposition AS opposition,
-			       f.homeOrAway AS homeOrAway, f.result AS result,
+			       f.homeOrAway AS homeOrAway, f.result AS result, f.status AS status,
 			       f.dorkiniansGoals AS dorkiniansGoals, f.conceded AS conceded,
 			       f.compType AS compType, f.competition AS competition,
 			       f.homeScore AS homeScore, f.awayScore AS awayScore,
@@ -95,6 +95,7 @@ export async function GET(request: NextRequest) {
 				opposition: r.get("opposition") != null ? String(r.get("opposition")) : "",
 				homeOrAway: r.get("homeOrAway") != null ? String(r.get("homeOrAway")) : "",
 				result: r.get("result") != null ? String(r.get("result")) : "",
+				status: r.get("status") ? String(r.get("status")) : null,
 				dorkiniansGoals: toNum(r.get("dorkiniansGoals")),
 				conceded: toNum(r.get("conceded")),
 				compType: r.get("compType") != null ? String(r.get("compType")) : "",

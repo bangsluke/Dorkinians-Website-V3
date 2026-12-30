@@ -8,6 +8,7 @@ import Bone from "@/components/skeletons/Bone";
 import { Burst, CountUp, Face, step } from "@/components/motion/scenes/shared";
 import { fireSparks } from "@/lib/motion/particles";
 import { findPlayers } from "@/lib/utils/findPlayers";
+import { HEADLINE_LABELS, type HeadlineFigure } from "@/lib/stats/headlineFigures";
 import type { PlayerListItem } from "@/lib/utils/playersListCache";
 
 type SearchProps = { value: string; onChange: (value: string) => void; onEnter: () => void; placeholder: string; testId: string };
@@ -77,15 +78,9 @@ export function FacePicker({ recent, players, loading, onPick }: { recent: strin
 
 /* ---------- Home: welcome back ---------- */
 
-export type HeadlineFigures = { games: number; goals: number; assists: number };
-
 /** Someone who has been before is already chosen: carry on with one tap, or change player with another. */
-export function WelcomeBack({ name, figures, onStats, onAsk, onChange, children }: { name: string; figures: HeadlineFigures | null; onStats: () => void; onAsk: () => void; onChange: () => void; children?: ReactNode }) {
-	const three = [
-		["Games", figures?.games],
-		["Goals", figures?.goals],
-		["Assists", figures?.assists],
-	] as const;
+export function WelcomeBack({ name, figures, onStats, onAsk, onChange, children }: { name: string; figures: HeadlineFigure[] | null; onStats: () => void; onAsk: () => void; onChange: () => void; children?: ReactNode }) {
+	const shown = figures ?? HEADLINE_LABELS.map((label) => ({ label, value: null, after: undefined }));
 	return (
 		<Reveal playKey='welcome' length={1900} className='pk-back' data-testid='welcome-back'>
 			<span className='pk-back-face'>
@@ -95,10 +90,19 @@ export function WelcomeBack({ name, figures, onStats, onAsk, onChange, children 
 			<p className='pk-back-hello'>Welcome back</p>
 			<h2>{name}</h2>
 			<dl>
-				{three.map(([label, value]) => (
+				{shown.map(({ label, value, after }, i) => (
 					<div key={label}>
 						<dt>{label}</dt>
-						<dd>{value == null ? <Bone height={26} width={44} /> : <CountUp value={value} at={500} length={800} />}</dd>
+						<dd>
+							{value == null ? (
+								<Bone height={i < 3 ? 26 : 20} width={44} />
+							) : (
+								<>
+									<CountUp value={value} at={500} length={800} />
+									{after}
+								</>
+							)}
+						</dd>
 					</div>
 				))}
 			</dl>

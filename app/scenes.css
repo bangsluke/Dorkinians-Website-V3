@@ -238,7 +238,7 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 
 /* ---------- League: the latest result as a TV graphic ---------- */
 .sc-tv { position: relative; display: grid; gap: 4px; padding: 8px 0 0; border-radius: 8px; overflow: hidden; background: linear-gradient(#0f7a36, #0a5a27); }
-.sc-tv-chip { justify-self: center; width: 116px; margin-bottom: 4px; padding: 5px 0; border-radius: 6px; color: #0f0f0f; font-weight: 800; text-align: center; }
+.sc-tv-chip { justify-self: center; min-width: 116px; margin-bottom: 4px; padding: 5px 14px; border-radius: 6px; color: #0f0f0f; font-weight: 800; text-align: center; }
 .sc-tv-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 66px; margin-right: 0; padding: 0 34px 0 14px; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); overflow: hidden; }
 .sc-tv-bar > span.sc-big { min-width: 0; font-size: clamp(16px, 5vw, 22px); line-height: 1.05; }
 .sc-tv-bar > b { font-size: 48px; line-height: 1; }
@@ -284,6 +284,10 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 .sc-dominoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
 .sc-dominoes > button { display: grid; justify-items: center; align-content: center; min-height: 58px; border-radius: 7px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; transform-origin: 50% 100%; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 .sc-dominoes > button > b { font-size: 21px; }
+.sc-dominoes > button > small { font-size: 12px; line-height: 13px; }
+/* The third line, for a shootout, fits the same tile. */
+.sc-dominoes > button:has(> small) { line-height: 14px; }
+.sc-dominoes > button:has(> small) > b { font-size: 18px; line-height: 19px; }
 @media (min-width: 768px) { .sc-dominoes { grid-template-columns: repeat(11, minmax(0, 1fr)); } }
 :is([data-mo="play"], [data-mo="armed"]) .sc-dominoes > button { animation: sc-stand-up 0.45s var(--mo-spring) calc(var(--i) * var(--gap)) backwards; }
 @keyframes sc-stand-up { from { opacity: 0; transform: perspective(420px) rotateX(-92deg); } }

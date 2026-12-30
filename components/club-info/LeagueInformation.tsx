@@ -1,5 +1,6 @@
 "use client";
 
+import { withPens } from "@/lib/utils/shootout";
 import { LatestResultSketch, LeagueTableSketch, ProgressSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useRef } from "react";
 import { Fragment } from "react";
@@ -83,6 +84,7 @@ interface LatestResultFixture {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	homeScore: number;
 	awayScore: number;
 	dorkiniansGoals: number;
@@ -554,7 +556,7 @@ export default function LeagueInformation() {
 
 	const formatFixtureResult = (fixture: LatestResultFixture): string => {
 		if (fixture.result) {
-			return `${fixture.result} ${fixture.dorkiniansGoals}-${fixture.conceded}`;
+			return withPens(`${fixture.result} ${fixture.dorkiniansGoals}-${fixture.conceded}`, { result: fixture.result, ours: fixture.dorkiniansGoals, theirs: fixture.conceded, status: fixture.status });
 		}
 		if (fixture.homeScore !== null && fixture.awayScore !== null) {
 			const isHome = fixture.homeOrAway?.toLowerCase() === "home";
@@ -1827,6 +1829,7 @@ export default function LeagueInformation() {
 														ours={latestFixture.dorkiniansGoals}
 														theirs={latestFixture.conceded}
 														result={latestFixture.result}
+														status={latestFixture.status}
 														scorers={goalscorersText}
 													/>
 												) : (

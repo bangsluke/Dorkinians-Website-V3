@@ -1,4 +1,4 @@
-export type StripGame = { id: string; date: string; home: boolean | null; opposition: string; result: string; scored: number; conceded: number; rating: number | null; goals: number };
+export type StripGame = { id: string; date: string; home: boolean | null; opposition: string; result: string; status?: string; scored: number; conceded: number; rating: number | null; goals: number };
 export type SeasonOfGames = { season: string; games: StripGame[] };
 
 const num = (v: unknown): number => {
@@ -18,6 +18,7 @@ export function groupSeasonGames(rows: Record<string, unknown>[]): SeasonOfGames
 			home: row.homeOrAway ? /^h/i.test(String(row.homeOrAway).trim()) : null,
 			opposition: String(row.opposition ?? ""),
 			result: String(row.result ?? "").trim().charAt(0).toUpperCase(),
+			status: row.status ? String(row.status) : undefined,
 			scored: num(row.scored),
 			conceded: num(row.conceded),
 			rating: row.rating == null ? null : Math.round(num(row.rating) * 10) / 10,

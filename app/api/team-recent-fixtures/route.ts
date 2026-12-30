@@ -76,7 +76,7 @@ async function handlePost(request: NextRequest) {
 
 		// Order by date DESC and limit to 10
 		query += `
-			RETURN f.result as result, f.date as date, f.opposition as opposition, 
+			RETURN f.result as result, f.status as status, f.date as date, f.opposition as opposition, 
 			       f.homeOrAway as homeOrAway, f.dorkiniansGoals as goalsScored, 
 			       f.conceded as goalsConceded, f.compType as compType, ${CYPHER_FIXTURE_VEOLINK_COALESCE} as veoLink
 			ORDER BY f.date DESC
@@ -101,6 +101,7 @@ async function handlePost(request: NextRequest) {
 				date: date ? String(date) : "",
 				opposition: opposition ? String(opposition) : "",
 				homeOrAway: homeOrAway ? String(homeOrAway) : "",
+				status: record.get("status") ? String(record.get("status")) : null,
 				goalsScored: typeof goalsScored === "number" ? goalsScored : Number(goalsScored) || 0,
 				goalsConceded: typeof goalsConceded === "number" ? goalsConceded : Number(goalsConceded) || 0,
 				compType: compType ? String(compType) : "",

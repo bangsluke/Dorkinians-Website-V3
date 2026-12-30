@@ -1030,7 +1030,7 @@ export default function WrappedExperience({ playerSlug }: { playerSlug: string }
 							style={{ touchAction: "pan-y" }}
 							data-testid='wrapped-veo-list'>
 							{veoRows.map((row) => {
-								const scoreline = formatRecordingScore(row.result, row.goalsScored, row.goalsConceded);
+								const scoreline = formatRecordingScore(row.result, row.goalsScored, row.goalsConceded, row.status);
 								const metaBits = [row.team?.trim(), scoreline].filter(Boolean);
 								return (
 									<li key={`${row.fixtureId}-${row.veoLink}`} className='border-b border-white/10 pb-2'>

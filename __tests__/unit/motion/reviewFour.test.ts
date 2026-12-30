@@ -9,6 +9,7 @@ jest.mock("@/lib/features/appVersionGate", () => jest.requireActual("../../mocks
 jest.mock("@/lib/motion/seen", () => ({ ...jest.requireActual("@/lib/motion/seen"), claimEntrance: (key: string) => jest.requireActual("../../mocks/motionDom").claimEntrance(key) }));
 
 import { AskNext, ChatThread, TopicPicker } from "@/components/motion/scenes/ask";
+import { headlineFigures } from "@/lib/stats/headlineFigures";
 import { FacePicker, LinkTiles, Versus, WelcomeBack } from "@/components/motion/scenes/choose";
 import { MonthPodium, PointsFrom } from "@/components/motion/scenes/week";
 import { badgeStanding } from "@/components/stats/PlayerBadgeMilestoneGrid";
@@ -85,12 +86,17 @@ describe("home: faces from the first letter", () => {
 	});
 });
 
+const SEASONED = { appearances: 168, allGoalsScored: 63, assists: 41, mom: 14, cleanSheets: 39, gamesPercentWon: 55.6, minutes: 12240, fantasyPoints: 1206, numberSeasonsPlayedFor: 9 } as PlayerData;
+
 describe("home: welcome back", () => {
-	it("has the three figures and three ways on", () => {
+	it("shows nought, not a gap, for a figure that is missing", () => {
+		expect(headlineFigures({} as PlayerData).map((f) => f.value)).toEqual(Array(9).fill(0));
+	});
+	it("has the figures, most important first, and three ways on", () => {
 		device.reduced = true;
 		const [onStats, onAsk, onChange] = [jest.fn(), jest.fn(), jest.fn()];
-		render(h(WelcomeBack, { name: P[0], figures: { games: 168, goals: 63, assists: 41 }, onStats, onAsk, onChange }));
-		expect(Array.from(document.querySelectorAll("dl > div")).map((d) => d.textContent)).toEqual(["Games168", "Goals63", "Assists41"]);
+		render(h(WelcomeBack, { name: P[0], figures: headlineFigures(SEASONED), onStats, onAsk, onChange }));
+		expect(Array.from(document.querySelectorAll("dl > div")).map((d) => d.textContent)).toEqual(["Games168", "Goals63", "Assists41", "Man of the Match14", "Clean sheets39", "Games won56%", "Minutes12,240", "Fantasy points1,206", "Seasons9"]);
 		press("See my stats");
 		press("Ask a question");
 		press("Not Luke? Change player");
@@ -98,7 +104,7 @@ describe("home: welcome back", () => {
 	});
 	it("keeps the space for figures that have not arrived", () => {
 		render(h(WelcomeBack, { name: P[0], figures: null, onStats: none, onAsk: none, onChange: none }));
-		expect(document.querySelectorAll("dd .chalk")).toHaveLength(3);
+		expect(document.querySelectorAll("dd .chalk")).toHaveLength(9);
 	});
 });
 

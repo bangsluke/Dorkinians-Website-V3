@@ -6,6 +6,7 @@ export interface WrappedVeoFixture {
 	date: string;
 	veoLink: string;
 	result: string;
+	status?: string | null;
 	goalsScored: number;
 	goalsConceded: number;
 }

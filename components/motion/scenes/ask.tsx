@@ -77,12 +77,19 @@ export function ChatThread({ turns, waiting, asked }: { turns: ChatTurn[]; waiti
 	);
 }
 
-/** Where to go from this answer. */
-export function AskNext({ title = "Ask next", questions, onAsk }: { title?: string; questions: string[]; onAsk: (question: string, card: HTMLElement) => void }) {
-	if (questions.length === 0) return null;
+/** Where to go from this answer, or a fresh start. */
+export function AskNext({ title = "Ask next", questions, onAsk, onClear }: { title?: string; questions: string[]; onAsk: (question: string, card: HTMLElement) => void; onClear?: () => void }) {
+	if (questions.length === 0 && !onClear) return null;
 	return (
 		<div data-testid='ask-next'>
-			<h3 className='section-title mb-2 text-white'>{title}</h3>
+			<div className='pk-next-head'>
+				{questions.length > 0 ? <h3 className='section-title text-white'>{title}</h3> : null}
+				{onClear ? (
+					<button type='button' className='pk-link' data-testid='chat-clear' onClick={onClear}>
+						Clear conversation
+					</button>
+				) : null}
+			</div>
 			<div key={questions.join("|")} className='pk-questions' data-next>
 				{questions.map((q, i) => (
 					<button key={q} type='button' style={step(i)} data-testid='ask-next-question' onClick={(e) => onAsk(q, e.currentTarget)}>

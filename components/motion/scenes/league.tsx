@@ -1,5 +1,6 @@
 "use client";
 
+import { pensSentence, pensText } from "@/lib/utils/shootout";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PlayIcon } from "@heroicons/react/24/solid";
 import Reveal from "@/components/motion/Reveal";
@@ -10,7 +11,7 @@ import { useMotionOn } from "@/lib/motion/preference";
 import { RESULT_COLOURS } from "@/lib/motion/resultColours";
 import { useEncore } from "@/lib/motion/useEncore";
 
-export type SeasonGame = { fixtureId?: string; opposition?: string; result: string; dorkiniansGoals: number; conceded: number; compType?: string };
+export type SeasonGame = { fixtureId?: string; opposition?: string; result: string; status?: string | null; dorkiniansGoals: number; conceded: number; compType?: string };
 
 /** W, D or L however the result was written down; null for games without one. */
 export function outcomeOf(result: string | null | undefined): "W" | "D" | "L" | null {
@@ -32,9 +33,9 @@ export function bestUnbeaten(games: Pick<SeasonGame, "result">[]): number {
 
 /* ---------- A latest result as a TV score graphic ---------- */
 
-export function BroadcastScore({ team, opposition, ours, theirs, result, scorers, playKey }: { team: string; opposition: string; ours: number; theirs: number; result: string; scorers: string; playKey: string }) {
+export function BroadcastScore({ team, opposition, ours, theirs, result, status, scorers, playKey }: { team: string; opposition: string; ours: number; theirs: number; result: string; status?: string | null; scorers: string; playKey: string }) {
 	const outcome = outcomeOf(result) ?? (ours > theirs ? "W" : ours < theirs ? "L" : "D");
-	const word = { W: "WIN", D: "DRAW", L: "LOSS" }[outcome];
+	const word = pensSentence({ result: outcome, ours, theirs, status }).toUpperCase() || { W: "WIN", D: "DRAW", L: "LOSS" }[outcome];
 	return (
 		<Reveal playKey={`broadcast:${playKey}`} length={2600} className='sc-tv'>
 			<p className='sc-tv-chip' style={{ background: RESULT_COLOURS[outcome], color: outcome === "L" ? "#fff" : undefined }}>
@@ -72,18 +73,22 @@ export function SeasonTiles({ games, playKey, onPick }: { games: SeasonGame[]; p
 	return (
 		<Reveal playKey={`tiles:${playKey}`} length={gap * played.length + 1100} className='mb-6' style={step(0, { "--gap": `${gap}ms` })}>
 			<div className='sc-dominoes'>
-				{played.map((g, i) => (
+				{played.map((g, i) => {
+					const pens = pensText({ result: g.result, ours: g.dorkiniansGoals, theirs: g.conceded, status: g.status });
+					return (
 					<button
 						key={g.fixtureId || i}
 						type='button'
 						data-o={g.o}
 						style={step(i, { background: RESULT_COLOURS[g.o] })}
-						aria-label={`${{ W: "Won", D: "Drew", L: "Lost" }[g.o]} ${g.dorkiniansGoals}-${g.conceded} against ${g.opposition || "unknown"}, show this game`}
+						aria-label={`${{ W: "Won", D: "Drew", L: "Lost" }[g.o]} ${g.dorkiniansGoals}-${g.conceded}${pens ? `, ${pens},` : ""} against ${g.opposition || "unknown"}, show this game`}
 						onClick={() => g.fixtureId && onPick(g.fixtureId)}>
 						<b>{g.o}</b>
 						{g.dorkiniansGoals}-{g.conceded}
+						{pens ? <small>pens</small> : null}
 					</button>
-				))}
+					);
+				})}
 			</div>
 			<div className='mt-4 grid grid-cols-3 gap-2 text-center text-white'>
 				{(["W", "D", "L"] as const).map((o) => {

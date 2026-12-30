@@ -1,5 +1,6 @@
 "use client";
 
+import { withPens } from "@/lib/utils/shootout";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
@@ -32,6 +33,7 @@ interface Fixture {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	homeScore: number;
 	awayScore: number;
 	dorkiniansGoals: number;
@@ -148,7 +150,7 @@ export default function LeagueResultsModal({ isOpen, onClose, teamKey, teamDispl
 	// Format result for display
 	const formatResult = (fixture: Fixture): string => {
 		if (fixture.result) {
-			return `${fixture.result} ${fixture.dorkiniansGoals}-${fixture.conceded}`;
+			return withPens(`${fixture.result} ${fixture.dorkiniansGoals}-${fixture.conceded}`, { result: fixture.result, ours: fixture.dorkiniansGoals, theirs: fixture.conceded, status: fixture.status });
 		}
 		if (fixture.homeScore !== null && fixture.awayScore !== null) {
 			const isHome = fixture.homeOrAway?.toLowerCase() === "home";

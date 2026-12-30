@@ -77,6 +77,13 @@ interface CachedResponse {
 const chatbotCache = new LRUCache<string, CachedResponse>(50);
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
+/** A new session for this tab. Unguessable: the server keys each visitor's conversation context on it. */
+function newSession(): string {
+	const id = `session_${crypto.randomUUID()}`;
+	sessionStorage.setItem("chatbotSessionId", id);
+	return id;
+}
+
 export default function ChatbotInterface() {
 	const { selectedPlayer, setMainPage, setStatsSubPage } = useNavigationStore();
 	const { showError } = useToast();
@@ -106,16 +113,11 @@ export default function ChatbotInterface() {
 	const [showExampleQuestionsModal, setShowExampleQuestionsModal] = useState(false);
 	const [showProgressIndicator, setShowProgressIndicator] = useState(false);
 	const [loadingStartTime, setLoadingStartTime] = useState<number | null>(null);
+	const thread = useRef<HTMLDivElement>(null);
 	const previousPlayerRef = useRef<string | null>(null);
-	const [sessionId] = useState(() => {
+	const [sessionId, setSessionId] = useState(() => {
 		if (typeof window !== "undefined") {
-			let id = sessionStorage.getItem("chatbotSessionId");
-			if (!id) {
-				// Unguessable: the server keys each visitor's conversation context on this id.
-				id = `session_${crypto.randomUUID()}`;
-				sessionStorage.setItem("chatbotSessionId", id);
-			}
-			return id;
+			return sessionStorage.getItem("chatbotSessionId") || newSession();
 		}
 		return undefined;
 	});
@@ -549,6 +551,19 @@ export default function ChatbotInterface() {
 		await submitQuestion(question);
 	};
 
+	/** Starts again: nothing on screen, nothing kept on this device, and a new session so the next question is not read as a follow-up. */
+	const clearConversation = (): void => {
+		setConversationHistory([]);
+		setResponse(null);
+		setError(null);
+		setQuestion("");
+		setAsked([]);
+		setSessionId(newSession());
+		// The button has gone, so whoever is on a keyboard carries on from the top.
+		thread.current?.focus({ preventScroll: true });
+		thread.current?.scrollIntoView?.({ block: "nearest" });
+	};
+
 	const form = (
 		<form key='ask' onSubmit={handleSubmit} className='space-y-3 md:space-y-4'>
 			<div className='space-y-2'>
@@ -649,7 +664,7 @@ export default function ChatbotInterface() {
 		const next = !latest || isLoading ? [] : instead.length > 0 ? instead : nextQuestions(latest.question, done);
 		const ask = (q: string): void => void submitQuestion(q, { submissionSource: "example" });
 		return (
-			<div className='pk-ask max-w-2xl xl:max-w-3xl'>
+			<div ref={thread} tabIndex={-1} className='pk-ask max-w-2xl outline-none xl:max-w-3xl'>
 				{talking ? (
 					<ChatThread
 						key='thread'
@@ -664,7 +679,7 @@ export default function ChatbotInterface() {
 					/>
 				) : null}
 				{latest && !isLoading ? (
-					<AskNext key='next' title={instead.length > 0 ? "Try one of these instead" : "Ask next"} questions={next} onAsk={ask} />
+					<AskNext key='next' title={instead.length > 0 ? "Try one of these instead" : "Ask next"} questions={next} onAsk={ask} onClear={clearConversation} />
 				) : null}
 				{form}
 				{isLoading ? null : (

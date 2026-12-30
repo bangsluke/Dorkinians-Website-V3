@@ -1,5 +1,6 @@
 "use client";
 
+import { withPens } from "@/lib/utils/shootout";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Reveal from "@/components/motion/Reveal";
@@ -31,6 +32,7 @@ export type PlayerFormRecentMatch = {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	compType: string;
 	goalsScored: number;
 	goalsConceded: number;
@@ -290,7 +292,7 @@ export default function PlayerRecentFormBoxes({ matchesNewestFirst }: Props) {
 							<div className='mb-1 text-center font-medium text-white/90'>{active.opposition || "Unknown"}</div>
 							<div className='mb-1 text-center text-white/80'>{formatDate(active.date)}</div>
 							<div className='mb-2 text-center text-white/80'>
-								{active.homeOrAway} · {active.compType || "-"} · {active.result} · {active.goalsScored}-{active.goalsConceded}
+								{active.homeOrAway} · {active.compType || "-"} · {active.result} · {withPens(`${active.goalsScored}-${active.goalsConceded}`, { result: active.result, ours: active.goalsScored, theirs: active.goalsConceded, status: active.status })}
 							</div>
 							<div className='mb-1 font-medium text-dorkinians-yellow/90'>Match rating breakdown</div>
 							<ul className='space-y-0.5 font-mono text-white/80'>

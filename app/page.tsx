@@ -75,7 +75,7 @@ import CrestForgeOpener from "@/components/motion/CrestForgeOpener";
 import PullToRefresh from "@/components/motion/PullToRefresh";
 import SinceLastVisit from "@/components/motion/SinceLastVisit";
 import { WelcomeBack } from "@/components/motion/scenes/choose";
-import { getStatValue } from "@/lib/stats/compareScore";
+import { headlineFigures } from "@/lib/stats/headlineFigures";
 import { useMatchday, useMotionOn } from "@/lib/motion/preference";
 import { EMPTY_RECENT_PLAYERS, readRecentPlayers, RECENT_PLAYERS_KEY } from "@/lib/utils/recentPlayers";
 import { clearPlayerStatsBootstrapCache } from "@/lib/utils/playerStatsBootstrapCache";
@@ -406,11 +406,7 @@ export default function HomePage() {
 									<motion.div key='welcome-back' initial={false} exit={{ opacity: 0, y: -20, transition: { duration: motionOn ? 0.2 : 0 } }} className='pb-4'>
 										<WelcomeBack
 											name={selectedPlayer}
-											figures={
-												cachedPlayerData?.playerData
-													? { games: getStatValue(cachedPlayerData.playerData, "APP"), goals: getStatValue(cachedPlayerData.playerData, "AllGSC"), assists: getStatValue(cachedPlayerData.playerData, "A") }
-													: null
-											}
+											figures={cachedPlayerData?.playerData ? headlineFigures(cachedPlayerData.playerData) : null}
 											onStats={() => setMainPage("stats")}
 											onAsk={() => setWelcoming(false)}
 											onChange={handleEditClick}>

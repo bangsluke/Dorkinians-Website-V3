@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
 			     [g IN goalscorersRaw WHERE g IS NOT NULL AND g.playerName IS NOT NULL | g] as goalscorers,
 			     [m IN momPlayersRaw WHERE m IS NOT NULL] as momPlayers
 			RETURN f.id as fixtureId, f.date as date, f.opposition as opposition, f.homeOrAway as homeOrAway,
-			       f.result as result, f.homeScore as homeScore, f.awayScore as awayScore,
+			       f.result as result, f.status as status, f.homeScore as homeScore, f.awayScore as awayScore,
 			       f.dorkiniansGoals as dorkiniansGoals, f.conceded as conceded,
 			       f.compType as compType, f.oppoOwnGoals as oppoOwnGoals, ${CYPHER_FIXTURE_VEOLINK_COALESCE} as veoLink, goalscorers, momPlayers
 			ORDER BY f.date ASC
@@ -125,6 +125,7 @@ export async function GET(request: NextRequest) {
 				opposition: opposition ? String(opposition) : "",
 				homeOrAway: homeOrAway ? String(homeOrAway) : "",
 				result: resultValue ? String(resultValue) : "",
+				status: record.get("status") ? String(record.get("status")) : null,
 				homeScore: typeof homeScore === "number" ? homeScore : Number(homeScore) || 0,
 				awayScore: typeof awayScore === "number" ? awayScore : Number(awayScore) || 0,
 				dorkiniansGoals: typeof dorkiniansGoals === "number" ? dorkiniansGoals : Number(dorkiniansGoals) || 0,

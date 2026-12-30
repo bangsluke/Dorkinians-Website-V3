@@ -93,6 +93,39 @@ describe("UI integration coverage", () => {
 		expect(sessionStorage.getItem("chatbotSessionId")).toBeTruthy();
 	});
 
+	test("ChatbotInterface clears the conversation, what is kept on the device and the session", async () => {
+		const gate = jest.spyOn(require("@/lib/motion/preference"), "useMatchday").mockReturnValue(true);
+		const answers = (): void => void (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ answer: "You have 63 goals.", debug: { question: "q" } }) });
+		answers();
+		const ChatbotInterface = (await import("../../components/chatbot/ChatbotInterface")).default;
+		render(React.createElement(ChatbotInterface));
+		expect(screen.queryByTestId("chat-clear")).toBeNull();
+
+		const ask = (question: string): void => {
+			fireEvent.change(screen.getByTestId("chatbot-input"), { target: { value: question } });
+			fireEvent.click(screen.getByTestId("chatbot-submit"));
+		};
+		ask("How many goals in cup games?");
+		await waitFor(() => expect(screen.getByTestId("chat-clear")).toBeTruthy());
+		const before = sessionStorage.getItem("chatbotSessionId");
+		expect(JSON.parse(localStorage.getItem("chatbotConversations") ?? "[]")).toHaveLength(1);
+
+		fireEvent.click(screen.getByTestId("chat-clear"));
+		expect(screen.queryByTestId("chat-thread")).toBeNull();
+		expect(screen.queryByTestId("chat-clear")).toBeNull();
+		expect(localStorage.getItem("chatbotConversations")).toBe("[]");
+		expect(sessionStorage.getItem("chatbotSessionId")).not.toBe(before);
+
+		// The next question starts afresh: nothing from before goes with it.
+		ask("How many assists in cup games?");
+		await waitFor(() => expect(screen.getByTestId("chat-clear")).toBeTruthy());
+		const calls = (global.fetch as jest.Mock).mock.calls.filter(([url]) => String(url).includes("chatbot"));
+		const sent = JSON.parse(calls[calls.length - 1][1].body);
+		expect(sent.sessionId).toBe(sessionStorage.getItem("chatbotSessionId"));
+		expect(sent.conversationHistory ?? []).toHaveLength(0);
+		gate.mockRestore();
+	});
+
 	test("ChatbotInterface shows error state on API failure", async () => {
 		// Arrange: failed HTTP response from chat endpoint
 		(global.fetch as jest.Mock).mockResolvedValue({

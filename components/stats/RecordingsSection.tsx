@@ -193,7 +193,7 @@ export default function RecordingsSection({
 								</td>
 								<td className='rec-opp'>{fx.opposition || "-"}</td>
 								<td className='whitespace-nowrap font-semibold tabular-nums'>
-									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded)}</span>
+									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded, fx.status)}</span>
 								</td>
 								<td>
 									<div className='mo-veo-watch flex justify-center'>
@@ -318,7 +318,7 @@ export default function RecordingsSection({
 								</td>
 								<td
 									className={`whitespace-nowrap py-1.5 px-0.5 align-middle font-mono tabular-nums sm:py-2 sm:px-2 ${teamColumn ? "max-sm:text-[9px]" : ""}`}>
-									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded)}</span>
+									<span className='mo-veo-score inline-block'>{formatRecordingScore(fx.result, fx.goalsScored, fx.goalsConceded, fx.status)}</span>
 								</td>
 								<td
 									className={`whitespace-nowrap py-1 px-0 align-middle sm:w-auto sm:max-w-none sm:py-2 sm:px-1 ${teamColumn ? "w-[3.35rem] max-w-[3.35rem]" : "w-[3.5rem] max-w-[3.5rem]"}`}>

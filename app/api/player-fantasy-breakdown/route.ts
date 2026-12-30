@@ -1,3 +1,4 @@
+import { summaryWithPens } from "@/lib/utils/shootout";
 import { NextRequest, NextResponse } from "next/server";
 import { statsReadRateLimiter } from "@/lib/middleware/rateLimiter";
 import { withStatsCache } from "@/lib/utils/statsRouteCache";
@@ -264,6 +265,7 @@ async function handlePost(request: NextRequest) {
 				f.fullResult as matchSummary, 
 				f.opposition as opposition, 
 				f.result as result,
+				f.status as status,
 				f.conceded as fixtureConceded,
 				md.seasonWeek as seasonWeek,
 				md.seasonMonth as seasonMonth,
@@ -320,7 +322,7 @@ async function handlePost(request: NextRequest) {
 				team: properties.team || null,
 				opposition: record.get("opposition") || null,
 				result: record.get("result") || null,
-				matchSummary: record.get("matchSummary") || null,
+				matchSummary: summaryWithPens(record.get("matchSummary"), record.get("result"), record.get("status")),
 				fixtureConceded: fixtureConceded,
 			};
 		});

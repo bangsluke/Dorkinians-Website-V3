@@ -40,6 +40,7 @@ type FullMatchRow = RawMatch & {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	compType: string;
 	dorkiniansGoals: number;
 	fixtureConceded: number;
@@ -70,6 +71,7 @@ export type PlayerFormRecentMatch = {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	compType: string;
 	goalsScored: number;
 	goalsConceded: number;
@@ -217,6 +219,7 @@ async function handlePost(request: NextRequest) {
 				coalesce(f.opposition, "") AS opposition,
 				coalesce(f.homeOrAway, "") AS homeOrAway,
 				coalesce(f.result, "") AS result,
+				f.status AS status,
 				coalesce(f.compType, "") AS compType,
 				coalesce(f.dorkiniansGoals, 0) AS dorkiniansGoals,
 				coalesce(f.conceded, 0) AS fixtureConceded
@@ -250,6 +253,7 @@ async function handlePost(request: NextRequest) {
 				opposition: String(r.get("opposition") || ""),
 				homeOrAway: String(r.get("homeOrAway") || ""),
 				result: String(r.get("result") || ""),
+				status: r.get("status") ? String(r.get("status")) : null,
 				compType: String(r.get("compType") || ""),
 				fixtureConceded: toNumber(r.get("fixtureConceded"), 0),
 				dorkiniansGoals: toNumber(r.get("dorkiniansGoals"), 0),
@@ -294,6 +298,7 @@ async function handlePost(request: NextRequest) {
 				opposition: row.opposition,
 				homeOrAway: row.homeOrAway,
 				result: row.result,
+				status: row.status,
 				compType: row.compType,
 				goalsScored: row.dorkiniansGoals,
 				goalsConceded: row.fixtureConceded,

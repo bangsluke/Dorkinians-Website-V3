@@ -1,5 +1,6 @@
 "use client";
 
+import { withPens } from "@/lib/utils/shootout";
 import { FoldedSeasonsSketch, GamesSketch, LineupSketch, Sketch } from "@/components/skeletons/Sketches";
 import { useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +38,7 @@ interface GameSummary {
 	opposition: string;
 	homeOrAway: string;
 	result: string;
+	status?: string | null;
 	dorkiniansGoals: number;
 	conceded: number;
 	compType: string;
@@ -128,7 +130,7 @@ function formatDate(dateString: string): string {
 
 function formatResult(game: GameSummary): string {
 	if (game.result) {
-		return `${game.result} ${game.dorkiniansGoals}-${game.conceded}`;
+		return withPens(`${game.result} ${game.dorkiniansGoals}-${game.conceded}`, { result: game.result, ours: game.dorkiniansGoals, theirs: game.conceded, status: game.status });
 	}
 	if (game.homeScore != null && game.awayScore != null) {
 		const isHome = game.homeOrAway?.toLowerCase() === "home";
