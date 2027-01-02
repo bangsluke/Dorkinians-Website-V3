@@ -13,7 +13,7 @@ import LineRace from "@/components/motion/LineRace";
 import Reveal from "@/components/motion/Reveal";
 import { useMatchday } from "@/lib/motion/preference";
 import RollingNumber from "@/components/motion/RollingNumber";
-import { BroadcastScore, DealtTable, LastColumnCell, LastColumnHead, SeasonReplay } from "@/components/motion/scenes/league";
+import { BroadcastScore, DealtTable, LastColumnCell, LastColumnHead } from "@/components/motion/scenes/league";
 import { step } from "@/components/motion/scenes/shared";
 import LeagueResultsModal from "./LeagueResultsModal";
 import LastFinish, { NoTableYet } from "@/components/motion/LastFinish";
@@ -1158,9 +1158,6 @@ export default function LeagueInformation() {
 									) : (
 										<div className='text-center text-gray-300 py-4 mb-4'>{matchday && currentSeason ? "No table yet. It appears after the first round of games." : "No table data available. Team was removed from the league."}</div>
 									)}
-									{matchday && hasTableData && !currentSeason ? (
-										<SeasonReplay table={teamData.table} us={teamData.table.findIndex((e) => matchesThisTeam(e.team))} teamKey={teamKey} season={season} />
-									) : null}
 									{/* League Table Link and Show Results */}
 									{((teamData.url && teamData.url.trim() !== "") || season) && (
 										<div className='house-btns mt-4 text-center'>
@@ -1949,9 +1946,6 @@ export default function LeagueInformation() {
 														</DealtTable>
 															</>
 														)}
-														{matchday && hasTableData && !viewingLiveSeason && selectedSeason ? (
-															<SeasonReplay key={`${selectedSeason}:${teamKey}`} table={teamData.table} us={teamData.table.findIndex((e) => matchesThisTeam(e.team))} teamKey={teamKey} season={selectedSeason} />
-														) : null}
 														{/* League Table Link and Show Results - under table column only */}
 														{((teamData.url && teamData.url.trim() !== "") || selectedSeason) && (
 															<div className='house-btns mt-4 text-center'>

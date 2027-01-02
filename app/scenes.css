@@ -257,20 +257,6 @@ html[data-motion="full"] .sc-zones > div > i { transition: transform 0.75s cubic
 @keyframes sc-ours-up { 45% { scale: 1.035; } }
 @keyframes sc-ours-flash { 35% { background: #fffde0; } }
 
-/* ---------- League: season replay ---------- */
-.sc-replay { margin-top: 14px; padding: 12px; border-radius: 8px; background: #17251c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
-.sc-replay-bar { height: 6px; margin: 9px 0 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
-.sc-replay-bar > i { display: block; height: 100%; background: #f9ed32; transform-origin: 0 0; transition: scale 0.3s linear; }
-.sc-replay ol { position: relative; }
-.sc-replay li { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 7px; background: #46554b; color: #fff; font-size: 14px; font-weight: 600; transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.3s; }
-.sc-replay li > b:first-child { width: 22px; }
-.sc-replay li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-replay li > b { font-variant-numeric: tabular-nums; }
-.sc-replay li.sc-replay-us { z-index: 5; background: linear-gradient(90deg, #1c8841, #2ea457); box-shadow: 0 0 0 2px #f9ed32, 0 10px 26px rgba(0, 0, 0, 0.45); font-weight: 800; }
-.sc-replay ol[data-finished] li.sc-replay-us { scale: 1.02; }
-.sc-replay ol:has(.sc-replay-champions) li:not(.sc-replay-us):not(.sc-replay-champions) { opacity: 0.35; }
-.sc-replay li.sc-replay-champions { z-index: 6; top: 46%; display: block; background: none; color: #f9ed32; font-size: clamp(38px, 12vw, 58px); font-weight: 900; line-height: 1; text-align: center; text-shadow: 0 4px 0 #0e110f, 0 0 40px #000; rotate: -5deg; animation: mo-slam 0.4s ease-out 0.35s backwards; }
-
 /* ---------- League: a season of results ---------- */
 .sc-dominoes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
 .sc-dominoes > button { display: grid; justify-items: center; align-content: center; min-height: 58px; border-radius: 7px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; transform-origin: 50% 100%; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }

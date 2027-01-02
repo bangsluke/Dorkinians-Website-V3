@@ -1,13 +1,10 @@
 "use client";
 
 import { pensSentence, pensText } from "@/lib/utils/shootout";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PlayIcon } from "@heroicons/react/24/solid";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import Reveal from "@/components/motion/Reveal";
 import RollingNumber from "@/components/motion/RollingNumber";
 import { Burst, gapFor, step, StepCount } from "@/components/motion/scenes/shared";
-import { fireConfetti, fireSparks } from "@/lib/motion/particles";
-import { useMotionOn } from "@/lib/motion/preference";
 import { RESULT_COLOURS } from "@/lib/motion/resultColours";
 import { useEncore } from "@/lib/motion/useEncore";
 
@@ -107,127 +104,6 @@ export function SeasonTiles({ games, playKey, onPick }: { games: SeasonGame[]; p
 				</p>
 			) : null}
 		</Reveal>
-	);
-}
-
-/* ---------- Season replay ---------- */
-
-export type ReplayRow = { position: number; team: string; points: number };
-export type ReplayFrame = { points: number; order: number[] };
-
-/**
- * Where our points put us in the final table after each league game. Only our own results are held game by
- * game, so everybody else stays on their finishing total. The last frame is always the real final table.
- */
-export function seasonFrames(table: ReplayRow[], us: number, games: Pick<SeasonGame, "result" | "compType">[]): ReplayFrame[] {
-	const results = games.filter((g) => (g.compType ?? "League").toLowerCase() === "league").flatMap((g) => outcomeOf(g.result) ?? []);
-	const others = table.map((_, i) => i).filter((i) => i !== us);
-	let points = 0;
-	const frames = results.map((o) => {
-		points += o === "W" ? 3 : o === "D" ? 1 : 0;
-		const above = others.filter((i) => table[i].points >= points).length;
-		return { points, order: [...others.slice(0, above), us, ...others.slice(above)] };
-	});
-	if (frames.length > 0) frames[frames.length - 1] = { points: table[us].points, order: table.map((_, i) => i) };
-	return frames;
-}
-
-const ROW = 40;
-
-export function SeasonReplay({ table, us, teamKey, season }: { table: ReplayRow[]; us: number; teamKey: string; season: string }) {
-	const motionOn = useMotionOn();
-	const [games, setGames] = useState<SeasonGame[] | null>(null);
-	const [state, setState] = useState<"off" | "loading" | "failed" | "on">("off");
-	const [game, setGame] = useState(0);
-	const [run, setRun] = useState(0);
-	const mine = useRef<HTMLLIElement>(null);
-	const frames = useMemo(() => (games ? seasonFrames(table, us, games) : []), [games, table, us]);
-	const last = frames.length - 1;
-	const playing = state === "on" && last > 0;
-	const finished = playing && game >= last;
-	const champions = us === 0;
-
-	useEffect(() => {
-		if (!playing) return;
-		const each = Math.max(190, Math.min(420, 6500 / last));
-		const timer = setInterval(() => {
-			setGame((g) => {
-				if (g + 1 >= last) clearInterval(timer);
-				return Math.min(last, g + 1);
-			});
-		}, each);
-		return () => clearInterval(timer);
-	}, [playing, last, run]);
-
-	useEffect(() => {
-		if (!finished) return;
-		const t = setTimeout(() => {
-			if (us < 3) fireSparks(mine.current, { count: 70, speed: 560 });
-			if (champions) fireConfetti(mine.current, { count: 110, speed: 620 });
-		}, 420);
-		return () => clearTimeout(t);
-	}, [finished, champions, us]);
-
-	if (!motionOn || us < 0) return null;
-
-	const start = async (): Promise<void> => {
-		setGame(0);
-		setRun((r) => r + 1);
-		if (games) return setState("on");
-		setState("loading");
-		try {
-			const res = await fetch(`/api/league-fixtures?team=${encodeURIComponent(teamKey)}&season=${encodeURIComponent(season)}`);
-			if (!res.ok) throw new Error(String(res.status));
-			const data = (await res.json()) as { fixtures?: SeasonGame[] };
-			setGames(data.fixtures ?? []);
-			setState("on");
-		} catch {
-			setState("failed");
-		}
-	};
-
-	const frame = frames[Math.min(game, last)];
-	return (
-		<div className='mt-4'>
-			<div className='text-center'>
-				<button
-					type='button'
-					onClick={() => void start()}
-					disabled={state === "loading"}
-					data-testid={`season-replay-${teamKey}`}
-					className='inline-flex min-h-[44px] items-center gap-2 rounded-full bg-dorkinians-yellow px-5 text-sm font-bold text-black disabled:opacity-60'>
-					<PlayIcon className='h-4 w-4' aria-hidden='true' />
-					{state === "loading" ? "Loading..." : state === "on" ? "Replay again" : "Replay the season"}
-				</button>
-			</div>
-			{state === "failed" ? <p className='mt-2 text-center text-sm text-white/80'>Could not load the games. Please try again.</p> : null}
-			{state === "on" && last < 1 ? <p className='mt-2 text-center text-sm text-white/80'>There are no game by game results for this season.</p> : null}
-			{playing && frame ? (
-				<div className='sc-replay' onClick={() => setGame(last)}>
-					<div className='flex items-center justify-between'>
-						<b className='sc-big text-xl text-dorkinians-yellow'>{season.replace("-", "/")} SEASON</b>
-						<span className='rounded-full bg-dorkinians-yellow px-3 py-0.5 text-xs font-bold tabular-nums text-black'>Game {Math.min(game, last) + 1}</span>
-					</div>
-					<div className='sc-replay-bar'>
-						<i style={{ scale: `${(game + 1) / (last + 1)} 1` }} />
-					</div>
-					<ol style={{ height: table.length * ROW }} data-finished={finished || undefined}>
-						{table.map((row, i) => {
-							const place = frame.order.indexOf(i);
-							return (
-								<li key={row.team} ref={i === us ? mine : undefined} className={i === us ? "sc-replay-us" : undefined} style={{ transform: `translateY(${place * ROW}px)`, height: ROW - 3 }}>
-									<b>{place + 1}</b>
-									<span>{row.team}</span>
-									<b>{i === us ? frame.points : row.points}</b>
-								</li>
-							);
-						})}
-						{finished && champions ? <li className='sc-replay-champions sc-big'>CHAMPIONS</li> : null}
-					</ol>
-					<p className='mt-2 text-center text-xs text-white/70'>Our points game by game, against where everyone else finished.</p>
-				</div>
-			) : null}
-		</div>
 	);
 }
 

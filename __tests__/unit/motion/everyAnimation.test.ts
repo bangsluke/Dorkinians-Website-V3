@@ -174,7 +174,6 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 	StreakFuses: () => el(honours.StreakFuses, { playKey: "a", rows: [{ category: "wins", label: "Winning run", playerName: N[1], value: 9 }], run: "games", tips: {}, tip: "", range: () => "Oct to Feb" }),
 	BroadcastScore: () => el(league.BroadcastScore, { team: "3rd XI", opposition: "Oxted", ours: 4, theirs: 1, result: "W", scorers: N[0], playKey: "a" }),
 	SeasonTiles: () => el(league.SeasonTiles, { games, playKey: "a", onPick: none }),
-	SeasonReplay: () => el(league.SeasonReplay, { table: [1, 2, 3].map((position) => ({ position, team: `Team ${position}`, points: 40 - position * 5 })), us: 1, teamKey: "3s", season: "2025/26" }),
 	LastColumnHead: () => h("span", {}, el(league.LastColumnHead)),
 	LastColumnCell: () => inside(el(league.LastColumnCell, { row: { points: 30, won: 9, played: 12 }, index: 0 })),
 	DealtTable: () => el(league.DealtTable, { playKey: "a" }, h("table", { key: 1 }, h("tbody", {}, h("tr", {}, h("td", {}, "Row"))))),
@@ -218,7 +217,7 @@ const ANIMATIONS: Record<string, () => ReactElement> = {
 };
 
 /** Says or offers something different when animation is off, on purpose. */
-const DIFFERS = new Set(["MotionSettingsCard", "SeasonReplay"]);
+const DIFFERS = new Set(["MotionSettingsCard"]);
 /** Only ever shown by a caller that has checked animation is on. */
 const CALLER_CHECKS = new Set(["InstallLanding"]);
 /** Moments rather than parts of the page: there while they play and gone after, or never there without animation. */
